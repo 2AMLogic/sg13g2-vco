@@ -6,8 +6,9 @@
 - **Date**: 2026-10-10
 - **Decided by**: Builder agent, issue #184 (recommendation only; only the
   operator can ratify a change to row 2)
-- **Supersedes**: none. It resolves the handoff `design/README.md:526`
-  ("Decision needed (separate decision record; not made here)") left by the
+- **Supersedes**: none. It resolves the handoff `design/README.md`,
+  "Re-tune against the corrected netlist (#93)" ("Decision needed (separate
+  decision record; not made here)") left by the
   #93 re-tune, and builds on DR-005 (which created the shortfall) and
   DR-003 §Decision 2 (whose achievability arithmetic it re-derives).
 
@@ -55,12 +56,14 @@ Checks of (1) against the two records that already state numbers:
 - DR-003 §Decision 2 convention (`V` at Vctrl = 0, DR-001 `r` = 1.88):
   (1 - 1.3225/1.88)/0.3225 = **0.920**, reproducing "F <= 0.92·V". Good.
 - Floor with F = 0: `r >= 1.3225`. The measured bn=substrate cell is **1.350**
-  (14.07 -> 18.99 fF effective, `design/README.md:480`), whose F = 0 ceiling
-  is sqrt(1.350) = **1.162**, as the README states. Row 2 passes only in a
+  (14.07 -> 18.99 fF effective, `design/README.md`,
+  "Re-tune against the corrected netlist (#93)"), whose F = 0 ceiling is
+  sqrt(1.350) = **1.162**, as the README states. Row 2 passes only in a
   2 % sliver above the floor.
 - Same arithmetic at r = 1.350: F <= (1 - 0.97963)/0.3225 = **0.0632·V**, with
-  `V` the Vctrl = 0 (`Cmax`) capacitance. `design/README.md:526` writes this
-  as "F <= 0.085 V" and `:503` as 0.0848 x (300 x 14.07 fF). Those are the same
+  `V` the Vctrl = 0 (`Cmax`) capacitance. `design/README.md`, "Re-tune against
+  the corrected netlist (#93)", writes this
+  as "F <= 0.085 V" and as 0.0848 x (300 x 14.07 fF). Those are the same
   budget referenced to the **Cmin end** (14.07 fF): 0.0632 x 1.350 = 0.0853.
   The two statements agree numerically (0.0848 vs 0.0853 is the 1.3497 vs 1.350
   rounding) but use a different reference capacitance from DR-003's 0.92, so
@@ -88,8 +91,9 @@ cannot reach the stretch at any F.
 Absolute scale (derived, not measured): row 7 gives C_tot of about 88.5 fF at
 5 GHz band centre, so V is of order 90 fF; at r = 1.350 the F budget is about
 5.6 fF, against the baseline's `cap_cmim` alone at 20.57 fF
-(`design/README.md:112`; the PDK's smallest `cap_cmim` is about 2 fF at
-1.14 um) before any HBT-pair parasitic or routing. That is why the question
+(`design/README.md`, "Tank sizing, with its arithmetic"; the PDK's smallest
+`cap_cmim` is about 2 fF at 1.14 um) before any HBT-pair parasitic or
+routing. That is why the question
 is not only "what ratio" but "what ratio at a fixed-C budget the layout can
 plausibly meet": that budget is unmeasured and is the dominant unknown.
 
@@ -151,7 +155,8 @@ Proposed, for operator ratification.
 
 ## Alternatives considered
 
-- **(a) Supersede row 2 now** (`design/README.md:526`). Not chosen first:
+- **(a) Supersede row 2 now** (`design/README.md`, "Re-tune against the
+  corrected netlist (#93)"). Not chosen first:
   the evidence does not yet exclude every geometry. Only `mos_small` has been
   characterized at bn = substrate (the 1.35x in `sim/bn-substrate-tank/`);
   the other three DR-001 geometries (`sim/varactor-characterization/README.md`
