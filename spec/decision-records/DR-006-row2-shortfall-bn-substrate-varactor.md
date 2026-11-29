@@ -41,8 +41,11 @@ being prepared against a netlist whose ratified targets it cannot meet.
 
 ### Required Cmax/Cmin for row 2, with arithmetic
 
-Notation: `r` = varactor-cell `Cmax/Cmin` (Vctrl 0 vs 3.3 V); `V` = varactor
-capacitance at Vctrl = 0 (the `Cmax` end, junction included); `F` = all
+Notation: `r` = varactor-cell `Cmax/Cmin`, in oscillator coordinates (`Cmin`
+at Vctrl = 0, the high-frequency end; `Cmax` at Vctrl = 3.3 V, the
+low-frequency end; the bench's `V_rec = 3.3 - Vctrl` flip, see
+`sim/bn-substrate-tank/README.md:27`); `V` = varactor capacitance at the
+`Cmax` end, Vctrl = 3.3 V (junction included); `F` = all
 fixed tank capacitance (MIM + parasitics); `x` = 1/`r`. Constant L, so
 `f ~ 1/sqrt(C)`. Row 2 needs f_max/f_min >= 1.15, i.e. a capacitance ratio
 
@@ -55,14 +58,18 @@ and the ratio of tank capacitance is (F + V)/(F + x V) >= R. Solving:
 
 Checks of (1) against the two records that already state numbers:
 
-- DR-003 §Decision 2 convention (`V` at Vctrl = 0, DR-001 `r` = 1.88):
+- DR-003 §Decision 2 convention (`V` = the `Cmax` end, DR-001 `r` = 1.88;
+  DR-003 writes that end as "Vctrl = 0" because its MOS-accumulation varactor
+  has `Cmax` at Vctrl = 0, the opposite polarity to this record's bn=substrate
+  cell, so its denominator is the same `Cmax` quantity; no DR-003 change
+  needed):
   (1 - 1.3225/1.88)/0.3225 = **0.920**, reproducing "F <= 0.92·V". Good.
 - Floor with F = 0: `r >= 1.3225`. The measured bn=substrate cell is **1.350**
   (14.07 -> 18.99 fF effective, `design/README.md:480`), whose F = 0 ceiling
   is sqrt(1.350) = **1.162**, as the README states. Row 2 passes only in a
   2 % sliver above the floor.
 - Same arithmetic at r = 1.350: F <= (1 - 0.97963)/0.3225 = **0.0632·V**, with
-  `V` the Vctrl = 0 (`Cmax`) capacitance. `design/README.md:526` writes this
+  `V` the Vctrl = 3.3 V (`Cmax`) capacitance. `design/README.md:526` writes this
   as "F <= 0.085 V" and `:503` as 0.0848 x (300 x 14.07 fF). Those are the same
   budget referenced to the **Cmin end** (14.07 fF): 0.0632 x 1.350 = 0.0853.
   The two statements agree numerically (0.0848 vs 0.0853 is the 1.3497 vs 1.350
@@ -73,7 +80,7 @@ Checks of (1) against the two records that already state numbers:
 
 Required ratio as a function of the fixed-C fraction (from (2)):
 
-| F / V (at Vctrl = 0) | required r | note |
+| F / V (`V` = `Cmax`, at Vctrl = 3.3 V) | required r | note |
 |---|---|---|
 | 0 | 1.3225 | structural floor |
 | 0.02 | 1.331 | |
@@ -137,7 +144,8 @@ Ratified 2026-11-26 (operator, on #198), with the threshold set in Decision 1.
 
    A cell **clears** iff its worst `r_eff` across the required -40 and +27 C
    corners, with the *measured* J, meets `r_eff >= 1.427` (F/V = 0.227,
-   i.e. a fixed-C budget of ~20.5 fF at V ~ 90 fF, the size of the
+   `V` taken at the `Cmax` end, Vctrl = 3.3 V; i.e. a fixed-C budget of
+   ~20.5 fF at V ~ 90 fF, the size of the
    baseline's `cap_cmim` alone) **and** the bank meets row 5 (loaded Q >= 6
    by DR-003's 1/Q rule, parallel small cells) **and** the resulting centre
    can be brought into row 1 by cell count/MIM. The operator set this
