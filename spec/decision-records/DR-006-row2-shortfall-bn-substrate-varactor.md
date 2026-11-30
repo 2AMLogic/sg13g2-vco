@@ -39,8 +39,10 @@ being prepared against a netlist whose ratified targets it cannot meet.
 
 ### Required Cmax/Cmin for row 2, with arithmetic
 
-Notation: `r` = varactor-cell `Cmax/Cmin` (Vctrl 0 vs 3.3 V); `V` = varactor
-capacitance at Vctrl = 0 (the `Cmax` end, junction included); `F` = all
+Notation: `r` = varactor-cell `Cmax/Cmin` (for this bn=substrate netlist `Cmax` is at
+Vctrl = 3.3 V and `Cmin` at Vctrl = 0); `V` = `Cmax`, the varactor
+capacitance at its maximum-capacitance end (junction included), defined
+independently of which control voltage that is; `F` = all
 fixed tank capacitance (MIM + parasitics); `x` = 1/`r`. Constant L, so
 `f ~ 1/sqrt(C)`. Row 2 needs f_max/f_min >= 1.15, i.e. a capacitance ratio
 
@@ -53,18 +55,18 @@ and the ratio of tank capacitance is (F + V)/(F + x V) >= R. Solving:
 
 Checks of (1) against the two records that already state numbers:
 
-- DR-003 §Decision 2 convention (`V` at Vctrl = 0, DR-001 `r` = 1.88):
+- DR-003 §Decision 2 convention (`V` = `Cmax`, DR-001 `r` = 1.88):
   (1 - 1.3225/1.88)/0.3225 = **0.920**, reproducing "F <= 0.92·V". Good.
 - Floor with F = 0: `r >= 1.3225`. The measured bn=substrate cell is **1.350**
-  (14.07 -> 18.99 fF effective, `design/README.md`,
+  (14.07 fF at 0 V -> 18.99 fF at 3.3 V effective, `design/README.md`,
   "Re-tune against the corrected netlist (#93)"), whose F = 0 ceiling is
   sqrt(1.350) = **1.162**, as the README states. Row 2 passes only in a
   2 % sliver above the floor.
 - Same arithmetic at r = 1.350: F <= (1 - 0.97963)/0.3225 = **0.0632·V**, with
-  `V` the Vctrl = 0 (`Cmax`) capacitance. `design/README.md`, "Re-tune against
+  `V` = `Cmax` (18.99 fF, Vctrl = 3.3 V). `design/README.md`, "Re-tune against
   the corrected netlist (#93)", writes this
   as "F <= 0.085 V" and as 0.0848 x (300 x 14.07 fF). Those are the same
-  budget referenced to the **Cmin end** (14.07 fF): 0.0632 x 1.350 = 0.0853.
+  budget referenced to the **Cmin end** (14.07 fF, Vctrl = 0): 0.0632 x 1.350 = 0.0853.
   The two statements agree numerically (0.0848 vs 0.0853 is the 1.3497 vs 1.350
   rounding) but use a different reference capacitance from DR-003's 0.92, so
   the "11x tighter" comparison is really 0.92 / 0.0632 = **14.6x** in a
@@ -73,7 +75,7 @@ Checks of (1) against the two records that already state numbers:
 
 Required ratio as a function of the fixed-C fraction (from (2)):
 
-| F / V (at Vctrl = 0) | required r | note |
+| F / V (V = `Cmax`) | required r | note |
 |---|---|---|
 | 0 | 1.3225 | structural floor |
 | 0.02 | 1.331 | |
