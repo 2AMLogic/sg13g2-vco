@@ -8,6 +8,10 @@ Guide maintenance PRs are excluded.
 
 - [2026-09](work_log/WORK_LOG_2026-09.md)
 
+### 2026-11-30
+
+- **PR #479**: chore(loom): resync installed Loom to v0.20.59
+
 ### 2026-11-29
 
 - **PR #474**: chore: resync installed Loom surfaces
