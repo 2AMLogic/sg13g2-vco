@@ -59,10 +59,16 @@ and the ratio of tank capacitance is (F + V)/(F + x V) >= R. Solving:
 Checks of (1) against the two records that already state numbers:
 
 - DR-003 §Decision 2 convention (`V` = the `Cmax` end, DR-001 `r` = 1.88;
-  DR-003 writes that end as "Vctrl = 0" because its MOS-accumulation varactor
-  has `Cmax` at Vctrl = 0, the opposite polarity to this record's bn=substrate
-  cell, so its denominator is the same `Cmax` quantity; no DR-003 change
-  needed):
+  DR-003, and target-spec row 2's condition cell that quotes it, write that
+  end as "Vctrl = 0". There is no second device: it is the same `mos_small`
+  cell, and DR-005 changed only the `bn` pin, which cannot flip C(Vctrl). The
+  "Vctrl = 0" label is the characterization sweep's coordinate, where the
+  sweep sat on the well with the gate at 0 V (`V_rec = 3.3 - Vctrl`, the flip
+  cited above, `sim/bn-substrate-tank/README.md:27`). In oscillator
+  coordinates (`design/vco.spice:6`, both gates on `VCTRL`, well on the tank
+  node) that same `Cmax` end is Vctrl = 3.3 V. DR-003's denominator is
+  therefore the same `Cmax` quantity; no DR-003 change is needed, and the
+  spec row's "V at Vctrl=0" is read in the sweep coordinate, not edited here):
   (1 - 1.3225/1.88)/0.3225 = **0.920**, reproducing "F <= 0.92·V". Good.
 - Floor with F = 0: `r >= 1.3225`. The measured bn=substrate cell is **1.350**
   (14.07 -> 18.99 fF effective, `design/README.md:480`), whose F = 0 ceiling
