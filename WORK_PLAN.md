@@ -6,7 +6,7 @@ See each issue for its current dependencies. The generated region changes
 only when label state changes and the Guide debounce window has elapsed.
 
 <!-- guide:plan-body:start -->
-_Generated: 2026-12-01T02:46:54Z (snapshot; compare against live labels)_
+_Generated: 2026-12-01T09:26:30Z (snapshot; compare against live labels)_
 ## Operator Attention: Merge-Risk-Hold Pileup
 
 Judge-approved PRs under a hold (`loom:blocked` or `loom:operator`) — a human merge decision, or the prerequisite shown, is missing.
@@ -46,7 +46,6 @@ _None._
 Issues currently being built (`loom:building`).
 
 - **#477**: DR-006's design/README.md line citations are all ~46-50 lines stale
-- **#485**: WORK_PLAN.md's committed plan-body region is out of lockstep with the installed render_plan_body (stale blurbs, missing 'Issues with Open PRs' section, no *(held)* suffixes)
 
 ## PRs Awaiting Review
 
@@ -73,7 +72,6 @@ Issues carrying `loom:curated`.
 - **#144**: Auditor Capability Request: simulator-free validation tools missing on audit host *(curated)* *(held)*
 - **#260**: T1 item 7 (post-layout verification): klt pex of layout/vco.gds against the ratified oscillator rows *(curated)*
 - **#477**: DR-006's design/README.md line citations are all ~46-50 lines stale *(curated)*
-- **#485**: WORK_PLAN.md's committed plan-body region is out of lockstep with the installed render_plan_body (stale blurbs, missing 'Issues with Open PRs' section, no *(held)* suffixes) *(curated)*
 
 ## Proposed (Architect / Hermit)
 
@@ -92,11 +90,11 @@ _None._
 | Very important | 0 |
 | Important | 4 |
 | Ready (`loom:issue`, net of holds/building/open-linked-PRs) | 0 |
-| In Progress (`loom:building`) | 2 |
+| In Progress (`loom:building`) | 1 |
 | Held, no other bucket | 7 |
 | PRs awaiting review | 0 |
 | Approved PRs awaiting merge | 2 |
-| Curated | 9 |
+| Curated | 8 |
 | Architect / Hermit proposals | 2 |
 | Active epics | 0 |
 <!-- guide:plan-body:end -->

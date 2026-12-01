@@ -6,7 +6,15 @@ Guide maintenance PRs are excluded.
 
 ## Archives
 
+- [2026-10](work_log/WORK_LOG_2026-10.md)
 - [2026-09](work_log/WORK_LOG_2026-09.md)
+
+## Entries
+
+### 2026-12-01
+
+- **PR #486**: docs: regenerate WORK_PLAN.md plan-body region via update_work_plan()
+- **Issue #485** (closed): WORK_PLAN.md's committed plan-body region is out of lockstep with the installed render_plan_body (stale blurbs, missing 'Issues with Open PRs' section, no *(held)* suffixes)
 
 ### 2026-11-30
 
@@ -432,8 +440,3 @@ Guide maintenance PRs are excluded.
 - **PR #73**: feat: draw sg13g2-vco layout as a reproducible klt-generated GDS
 - **PR #74**: fix: clear the VCTRL tap metal1.space violations and commit DRC evidence
 - **PR #75**: fix: drive IHP's own DRC runset to zero findings on the vco layout
-
-### 2026-10-01
-
-- **Issue #63** (closed): Dedup design/run_elaborate.sh's read_osc() into sim/lib.sh's method-checked osc_metrics()
-- **PR #72**: refactor: dedup run_elaborate.sh extractors into sim/lib.sh helpers
