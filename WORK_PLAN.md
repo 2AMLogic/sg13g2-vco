@@ -6,14 +6,14 @@ See each issue for its current dependencies. The generated region changes
 only when label state changes and the Guide debounce window has elapsed.
 
 <!-- guide:plan-body:start -->
-_Generated: 2026-12-02T02:51:39Z (snapshot; compare against live labels)_
+_Generated: 2026-12-02T08:43:43Z (snapshot; compare against live labels)_
 ## Operator Attention: Merge-Risk-Hold Pileup
 
 Judge-approved PRs under a hold (`loom:blocked` or `loom:operator`) — a human merge decision, or the prerequisite shown, is missing.
 
 - **#465**: DR-006: ratify option (b) at r_eff >= 1.427 (#198) *(held: champion ratification hold)*
 - **#478**: docs: cite design/README.md by section heading in DR-004 and DR-006 *(held: champion ratification hold)*
-- **#489**: chore(loom): resync installed Loom to v0.20.69 *(held: champion merge-risk hold)*
+- **#491**: chore(loom): resync installed Loom to v0.20.70 *(held: champion merge-risk hold)*
 
 ## Very Important
 
@@ -47,6 +47,7 @@ _None._
 Issues currently being built (`loom:building`).
 
 - **#477**: DR-006's design/README.md line citations are all ~46-50 lines stale
+- **#494**: Extract shared surrogate tank deck/request builder out of tank A/B make_requests.py
 
 ## PRs Awaiting Review
 
@@ -60,7 +61,8 @@ PRs that passed review (`loom:pr`); unmarked PRs are queued for Champion auto-me
 
 - **#465**: DR-006: ratify option (b) at r_eff >= 1.427 (#198) *(held: champion ratification hold)*
 - **#478**: docs: cite design/README.md by section heading in DR-004 and DR-006 — closes #477 *(held: champion ratification hold)*
-- **#489**: chore(loom): resync installed Loom to v0.20.69 *(held: champion merge-risk hold)*
+- **#491**: chore(loom): resync installed Loom to v0.20.70 *(held: champion merge-risk hold)*
+- **#493**: chore(loom): resync installed Loom to v0.20.69
 
 ## Proposed
 
@@ -92,10 +94,10 @@ _None._
 | Very important | 0 |
 | Important | 4 |
 | Ready (`loom:issue`, net of holds/building/open-linked-PRs) | 0 |
-| In Progress (`loom:building`) | 1 |
+| In Progress (`loom:building`) | 2 |
 | Held, no other bucket | 7 |
 | PRs awaiting review | 0 |
-| Approved PRs awaiting merge | 3 |
+| Approved PRs awaiting merge | 4 |
 | Curated | 8 |
 | Architect / Hermit proposals | 2 |
 | Active epics | 0 |
