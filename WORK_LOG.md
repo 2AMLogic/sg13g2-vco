@@ -13,6 +13,8 @@ Guide maintenance PRs are excluded.
 
 ### 2026-12-02
 
+- **PR #503**: refactor: share corner validation and per-report reduction between tank A/B analyzers
+- **Issue #502** (closed): Extract shared corner validation and report reduction out of tank A/B analyze.py
 - **PR #498**: refactor: share the A/B reservation fixture and isolate its evidence store
 - **PR #497**: refactor: extract shared tank_surrogate helper for A/B decks
 - **Issue #496** (closed): Extract shared tank A/B reservation fixture out of test-tank-ab-reserve.sh and test-stub-ab-reserve.sh
@@ -440,10 +442,3 @@ Guide maintenance PRs are excluded.
 
 - **Issue #61** (closed): layout: DRC closure for sg13g2-vco GDS (T1 item 1/2, part 2/3)
 - **PR #76**: feat(layout): close native DRC with a reviewed coverage assertion
-
-### 2026-10-02
-
-- **Issue #60** (closed): layout: floorplan, device placement and routing — draw sg13g2-vco GDS/OASIS (T1 item 1/2, part 1/3)
-- **PR #73**: feat: draw sg13g2-vco layout as a reproducible klt-generated GDS
-- **PR #74**: fix: clear the VCTRL tap metal1.space violations and commit DRC evidence
-- **PR #75**: fix: drive IHP's own DRC runset to zero findings on the vco layout
