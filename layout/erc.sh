@@ -144,71 +144,9 @@ crc=0
 # Assemble the committed control record: both verdicts side by side, the
 # way layout/drc/vco-ring-check.json carries its own.  Deterministic: no
 # timestamps, repo-relative paths only.
-python3 - "${OUT}/vco-erc-control.json" "${OUT}/vco-erc.json" \
-          "${SCRATCH}/vco-erc-control.json" "${GDS}" "${SPEC}" <<'PY'
-import json, sys
-
-out, intact_p, broken_p, gds, spec = sys.argv[1:6]
-intact = json.load(open(intact_p))
-broken = json.load(open(broken_p))
-
-def verdicts(env):
-    nets = {n["name"]: n["matched_islands"] for n in env.get("nets") or []}
-    return {
-        "erc_status": env.get("erc_status"),
-        "finding_count": env.get("erc_finding_count"),
-        "rules": sorted({f.get("rule") for f in env.get("erc_findings") or []}),
-        "supply_islands": {k: v for k, v in nets.items()},
-    }
-
-intact_v = verdicts(intact)
-broken_v = verdicts(broken)
-names_zero = [
-    f for f in broken.get("erc_findings") or []
-    if f.get("rule") in ("erc.missing_tie", "erc.unconnected_net")
-    and f.get("net") == "0"
-]
-rejected = (
-    broken_v["erc_status"] == "violations"
-    and intact_v["erc_status"] == "clean"
-    and bool(names_zero)
-)
-rec = {
-    "schema_version": 1,
-    "file": gds,
-    "spec": spec,
-    "invocation": "klt erc <file> layout/erc/vco-erc-spec.json "
-                  "--top vco --deck sg13g2 --format json",
-    "negative_control": {
-        "script": "layout/scripts/break_ring.py",
-        "break": "deletes one of the guard ring's four SG13_dev/ptap1 bars",
-        "observed": "severs the ring's substrate tie from every `0` label: "
-                    "erc.missing_tie (the taps are no longer wired to `0`) "
-                    "and the unlabelled-conductor remainder fire together.  "
-                    "Since the TopMetal2 ground landing (#427) the second "
-                    "`0` label sits on the landing and survives the "
-                    "deletion, so `0` still resolves to one labelled island "
-                    "and erc.unconnected_net no longer fires (it did before "
-                    "#427, when the deleted bar carried the only `0` label)",
-    },
-    "committed_layout": intact_v,
-    "negative_control_verdict": broken_v,
-    "rejected": rejected,
-    "evidence": (
-        "the supply verdict is VERIFIED: clean on the committed layout, "
-        "rejected (violations, findings naming `0`) on the negative control"
-        if rejected else
-        "FAILED CONTROL: the negative control did not move the verdict, so "
-        "the committed run's clean verdict is indistinguishable from a "
-        "check that cannot fail -- do not cite this evidence"
-    ),
-}
-with open(out, "w") as fh:
-    json.dump(rec, fh, indent=2, sort_keys=True)
-    fh.write("\n")
-print("  control: committed=%s control=%s rejected=%s"
-      % (intact_v["erc_status"], broken_v["erc_status"], rejected))
-PY
+python3 -I "${HERE}/scripts/erc_record.py" control-record \
+  "${OUT}/vco-erc-control.json" "${OUT}/vco-erc.json" \
+  "${SCRATCH}/vco-erc-control.json" "${GDS}" "${SPEC}"
 
 # ------------------------------------------------------------ check gate --
 # The committed envelope must still re-hash clean against its recorded
@@ -220,42 +158,7 @@ echo "== check: klt erc --check ${OUT}/vco-erc.json"
 # Every expectation PROVENANCE.md section 16 records, re-derived from the
 # just-written files.  Any drift fails the run (CI), leaving the drifted
 # files in the tree for the reviewer to read.
-python3 - "${OUT}/vco-erc.json" "${OUT}/vco-erc-control.json" <<'PY'
-import json, sys
-
-env = json.load(open(sys.argv[1]))
-ctl = json.load(open(sys.argv[2]))
-bad = []
-
-def want(cond, msg):
-    if not cond:
-        bad.append(msg)
-
-want(env.get("erc_status") == "clean",
-     "committed envelope erc_status is %r, expected 'clean'" % env.get("erc_status"))
-want(env.get("erc_finding_count") == 0,
-     "committed envelope carries %r erc findings, expected 0"
-     % env.get("erc_finding_count"))
-for n in env.get("nets") or []:
-    want(n.get("matched_islands") == 1,
-         "supply %r resolves to %r islands, expected exactly 1"
-         % (n.get("name"), n.get("matched_islands")))
-    want(n.get("unlabelled_islands") == n.get("unlabelled_allowed_islands"),
-         "supply %r: unlabelled islands %r exceed the declared carve-out %r"
-         % (n.get("name"), n.get("unlabelled_islands"),
-            n.get("unlabelled_allowed_islands")))
-cov = env.get("erc_coverage") or {}
-want(not (cov.get("skipped") or []),
-     "erc_coverage.skipped is non-empty: %r" % (cov.get("skipped"),))
-wac = cov.get("well_assertion_coverage") or []
-want(wac and all(e.get("uncovered_tap_fraction") == 0.0 for e in wac),
-     "well_assertion_coverage is missing or does not span every drawn tap")
-ctl_ok = ctl.get("rejected") is True
-want(ctl_ok, "the negative control was not rejected: rejected=%r" % ctl.get("rejected"))
-
-for msg in bad:
-    print("ERC VERDICT DRIFT: %s" % msg, file=sys.stderr)
-sys.exit(1 if bad else 0)
-PY
+python3 -I "${HERE}/scripts/erc_record.py" assert-verdict \
+  "${OUT}/vco-erc.json" "${OUT}/vco-erc-control.json"
 
 echo "== erc evidence reproduced: verdicts match PROVENANCE.md section 16"
