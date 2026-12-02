@@ -11,6 +11,13 @@ Guide maintenance PRs are excluded.
 
 ## Entries
 
+### 2026-12-02
+
+- **PR #498**: refactor: share the A/B reservation fixture and isolate its evidence store
+- **PR #497**: refactor: extract shared tank_surrogate helper for A/B decks
+- **Issue #496** (closed): Extract shared tank A/B reservation fixture out of test-tank-ab-reserve.sh and test-stub-ab-reserve.sh
+- **Issue #494** (closed): Extract shared surrogate tank deck/request builder out of tank A/B make_requests.py
+
 ### 2026-12-01
 
 - **PR #486**: docs: regenerate WORK_PLAN.md plan-body region via update_work_plan()
