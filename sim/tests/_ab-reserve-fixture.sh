@@ -14,7 +14,7 @@ bad() { fail=$((fail + 1)); echo "FAIL - $1"; }
 # Keep the runner and its dependencies in the same layout as the source tree.
 EXP="$T/sim/$experiment"
 mkdir -p "$EXP" || exit 1
-cp "$SRC/lib.sh" "$SRC/store-evidence.sh" "$T/sim/" || exit 1
+cp "$SRC/lib.sh" "$SRC/_ab-runner.sh" "$SRC/store-evidence.sh" "$T/sim/" || exit 1
 cp "$SRC/$experiment/$runner" "$EXP/" || exit 1
 export STORE_EVIDENCE_ROOT="$T" "${prefix}_STORE=$T/sim/store-evidence.sh"
 cat > "$T/mkreq.py" <<'P'
@@ -160,6 +160,56 @@ if [ "$RC" = 0 ] && [ -n "$m" ] && grep -q '__good1.out.tar.gz' "$m" \
 run8 KLT_ARTIFACT_BROKER=http://broker.invalid PATH="$T/bin:$PATH" "${prefix}_STORE=false"
 [ "$RC" != 0 ] && grep -q "evidence store failed" "$T/err8" \
   && ok "failing store -> runner nonzero" || bad "store-fail rc=$RC"
+mkdir -p "$T/badtar"
+printf '#!/usr/bin/env bash\nexit 1\n' > "$T/badtar/tar"
+chmod +x "$T/badtar/tar"
+run8 KLT_ARTIFACT_BROKER=http://broker.invalid PATH="$T/badtar:$T/bin:$PATH"
+if [ "$RC" != 0 ] && [ ! -e "$T/manifests" ] && grep -q "packing .* failed" "$T/err8"; then
+  ok "packing failure -> runner nonzero, nothing stored"; else bad "pack-fail rc=$RC"; fi
+
+# 9. default client invocation, capacity flags, and multiword KLT override:
+# capture exact argv boundaries with fake uvx and klt first on PATH.
+mkdir -p "$T/defbin"
+for bin in uvx klt; do
+  cat > "$T/defbin/$bin" <<P
+#!/usr/bin/env bash
+printf 'BACKEND=%s ARGV:' "\${KLT_SIM_BACKEND:-unset}" >> "\${ARGV_LOG}"
+printf '<%s>' "$bin" "\$@" >> "\${ARGV_LOG}"
+printf '\n' >> "\${ARGV_LOG}"
+echo '{"ok":true}'
+P
+  chmod +x "$T/defbin/$bin"
+done
+case "$experiment" in
+  bn-substrate-tank)
+    exp_default='BACKEND=batch ARGV:<uvx><--from><klayout-tools==0.6.0><klt><sim><request.json><--backend><batch><--format><json><-o><out>'
+    exp_multi='BACKEND=batch ARGV:<uvx><--custom-opt><val><klt><sim><request.json><--backend><batch><--format><json><-o><out>'
+    ;;
+  tank-stub-load)
+    exp_default='BACKEND=batch ARGV:<klt><sim><request.json><--backend><batch><--wait-for-capacity><600><--format><json><-o><out>'
+    exp_multi='BACKEND=batch ARGV:<uvx><--custom-opt><val><klt><sim><request.json><--backend><batch><--wait-for-capacity><600><--format><json><-o><out>'
+    ;;
+  *) echo "unknown experiment: $experiment" >&2; exit 2 ;;
+esac
+export ARGV_LOG="$T/argv.log"
+run9() {
+  rm -rf "$T/sim/build" "$EXP/records" "$EXP/corners"; : > "$ARGV_LOG"
+  OUT="$(env -u KLT_SIM_BACKEND "$@" "${prefix}_ARGS=good1" bash "$EXP/$runner" 2>"$T/err9")"; RC=$?
+}
+run9 -u "${prefix}_KLT" PATH="$T/defbin:$PATH"
+got="$(cat "$ARGV_LOG")"
+if [ "$RC" = 0 ] && [ "$got" = "$exp_default" ]; then
+  ok "default client argv and boundaries match ($experiment)"
+else
+  bad "default client argv rc=$RC got='$got' expected='$exp_default'"
+fi
+run9 "${prefix}_KLT=$T/defbin/uvx --custom-opt val klt" PATH="$T/defbin:$PATH"
+got="$(cat "$ARGV_LOG")"
+if [ "$RC" = 0 ] && [ "$got" = "$exp_multi" ]; then
+  ok "multiword ${prefix}_KLT override preserves argv boundaries"
+else
+  bad "multiword override rc=$RC got='$got' expected='$exp_multi'"
+fi
 
 echo "passed=$pass failed=$fail"
 [ "$fail" -eq 0 ]
