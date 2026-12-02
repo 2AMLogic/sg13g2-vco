@@ -13,6 +13,8 @@ Guide maintenance PRs are excluded.
 
 ### 2026-12-02
 
+- **PR #507**: refactor: move DRC record writers and verdict checks into an offline CLI
+- **Issue #504** (closed): Move the DRC record writers and verdict gate out of layout/drc.sh heredocs into Python
 - **PR #503**: refactor: share corner validation and per-report reduction between tank A/B analyzers
 - **Issue #502** (closed): Extract shared corner validation and report reduction out of tank A/B analyze.py
 - **PR #498**: refactor: share the A/B reservation fixture and isolate its evidence store
