@@ -562,6 +562,33 @@ class AnalyzeTests(unittest.TestCase):
                         self.assertEqual([r["status"] for r in rows], ["ok"])
                     self.assertEqual(run_script(ANALYZE, self.rec, "--strict").returncode, 2)
 
+    def test_corner_error_row_is_isolated_and_minimal(self):
+        # Issue #502: a corner whose reduction raises (unhashable measurement
+        # name) is one NO-VALUE (error: <Type>) row carrying the unit identity
+        # only -- blank mim/temp_c/derived/job -- and never stops its sibling;
+        # it is one INVALID coverage gap.  This row contract is unchanged by
+        # moving the reduction into ../tools/record_inventory.py.
+        bad = {"process": "cap_typ", "temperature_c": 27, "status": "pass",
+               "measurements": [{"name": ["f0"], "value": 5e9}]}
+        rpt = multi_report([("cap_bcs", 27) + self.GOOD])
+        rpt["corners"].insert(0, bad)
+        add_point(self.rec, "bn-tank", "tt", 1.5, rpt)
+        p = run_script(ANALYZE, self.rec)
+        self.assertEqual(p.returncode, 0, p.stderr)
+        rows = read_csv(os.path.join(self.rec, "tank-ab.csv"))
+        self.assertEqual(rows, [
+            {"variant": "bn-tank", "mos": "tt", "vctrl_v": "1.5", "mim": "", "temp_c": "",
+             "status": "NO-VALUE (error: TypeError)", "f0_ghz": "", "zpk_ohm": "",
+             "q_phase45": "", "job": ""},
+            {"variant": "bn-tank", "mos": "tt", "vctrl_v": "1.5", "mim": "cap_bcs", "temp_c": "27",
+             "status": "ok", "f0_ghz": "5.0", "zpk_ohm": "100.0", "q_phase45": "5.0",
+             "job": "job-1"}])
+        cov = read_csv(os.path.join(self.rec, "tank-ab-coverage.csv"))
+        self.assertEqual([(c["outcome"], c["detail"]) for c in cov],
+                         [("INVALID", "error: TypeError"),
+                          ("COVERAGE-UNCHECKED", "no decks/bn-tank__tt_v1.5.request.json")])
+        self.assertEqual(run_script(ANALYZE, self.rec, "--strict").returncode, 2)
+
     def test_no_arguments_fails(self):
         self.assertNotEqual(run_script(ANALYZE).returncode, 0)
 
