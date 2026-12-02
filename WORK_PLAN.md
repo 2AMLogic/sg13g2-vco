@@ -6,7 +6,7 @@ See each issue for its current dependencies. The generated region changes
 only when label state changes and the Guide debounce window has elapsed.
 
 <!-- guide:plan-body:start -->
-_Generated: 2026-12-02T08:43:43Z (snapshot; compare against live labels)_
+_Generated: 2026-12-02T19:57:15Z (snapshot; compare against live labels)_
 ## Operator Attention: Merge-Risk-Hold Pileup
 
 Judge-approved PRs under a hold (`loom:blocked` or `loom:operator`) — a human merge decision, or the prerequisite shown, is missing.
@@ -47,13 +47,13 @@ _None._
 Issues currently being built (`loom:building`).
 
 - **#477**: DR-006's design/README.md line citations are all ~46-50 lines stale
-- **#494**: Extract shared surrogate tank deck/request builder out of tank A/B make_requests.py
+- **#504**: Move the DRC record writers and verdict gate out of layout/drc.sh heredocs into Python
 
 ## PRs Awaiting Review
 
 PRs waiting on Judge (`loom:review-requested`).
 
-_None._
+- **#507**: refactor: move DRC record writers and verdict checks into an offline CLI
 
 ## Approved (Awaiting Merge)
 
@@ -62,7 +62,6 @@ PRs that passed review (`loom:pr`); unmarked PRs are queued for Champion auto-me
 - **#465**: DR-006: ratify option (b) at r_eff >= 1.427 (#198) *(held: champion ratification hold)*
 - **#478**: docs: cite design/README.md by section heading in DR-004 and DR-006 — closes #477 *(held: champion ratification hold)*
 - **#491**: chore(loom): resync installed Loom to v0.20.70 *(held: champion merge-risk hold)*
-- **#493**: chore(loom): resync installed Loom to v0.20.69
 
 ## Proposed
 
@@ -74,7 +73,7 @@ Issues carrying `loom:curated`.
 - **#59**: layout: draw and commit sg13g2-vco GDS/OASIS (T1 item 1/2, analog full-custom) — unblocked now that #57/DR-004 landed *(curated)* *(held)*
 - **#62**: layout: LVS closure + signoff manifest refresh for sg13g2-vco (T1 item 1/2, part 3/3) *(curated)* *(held)*
 - **#144**: Auditor Capability Request: simulator-free validation tools missing on audit host *(curated)* *(held)*
-- **#260**: T1 item 7 (post-layout verification): klt pex of layout/vco.gds against the ratified oscillator rows *(curated)*
+- **#260**: T1 item 7 (post-layout verification): klt pex of layout/vco.gds against the ratified oscillator rows *(curated)* *(held)*
 - **#477**: DR-006's design/README.md line citations are all ~46-50 lines stale *(curated)*
 
 ## Proposed (Architect / Hermit)
@@ -96,8 +95,8 @@ _None._
 | Ready (`loom:issue`, net of holds/building/open-linked-PRs) | 0 |
 | In Progress (`loom:building`) | 2 |
 | Held, no other bucket | 7 |
-| PRs awaiting review | 0 |
-| Approved PRs awaiting merge | 4 |
+| PRs awaiting review | 1 |
+| Approved PRs awaiting merge | 3 |
 | Curated | 8 |
 | Architect / Hermit proposals | 2 |
 | Active epics | 0 |
