@@ -13,6 +13,8 @@ Guide maintenance PRs are excluded.
 
 ### 2026-12-02
 
+- **Issue #511** (closed): Move the ERC control-record writer and verdict gate out of layout/erc.sh heredocs into Python
+- **PR #512**: refactor: extract ERC control record and verdict checks into Python
 - **PR #507**: refactor: move DRC record writers and verdict checks into an offline CLI
 - **Issue #504** (closed): Move the DRC record writers and verdict gate out of layout/drc.sh heredocs into Python
 - **PR #503**: refactor: share corner validation and per-report reduction between tank A/B analyzers
