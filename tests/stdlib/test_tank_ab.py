@@ -16,6 +16,7 @@ from _loader import ROOT, run_script
 
 MAKE = "sim/bn-substrate-tank/make_requests.py"
 ANALYZE = "sim/bn-substrate-tank/analyze.py"
+COMMITTED_DECKS = "sim/bn-substrate-tank/records/20261023-185723-940760a-5e2155d9/decks"
 
 
 def read_json(*parts):
@@ -107,6 +108,27 @@ class MakeRequestsTests(unittest.TestCase):
     def test_missing_outdir_argument_fails(self):
         p = run_script(MAKE)
         self.assertNotEqual(p.returncode, 0)
+
+    def test_default_output_matches_committed_record_byte_for_byte(self):
+        # All 30 files (tank.spice, request.json, cell.json across 2 variants x
+        # 5 points) must match the committed baseline record byte for byte.
+        ref_dir = os.path.join(ROOT, COMMITTED_DECKS)
+        expected_files = sorted(os.listdir(ref_dir))
+        self.assertEqual(len(expected_files), 30)
+        checked = []
+        for variant in ("bn-sub", "bn-tank"):
+            for point in ("ff_v1.5", "ss_v1.5", "tt_v0.0", "tt_v1.5", "tt_v3.3"):
+                for gen_name, ref_suffix in (("tank.spice", ".spice"),
+                                             ("request.json", ".request.json"),
+                                             ("cell.json", ".cell.json")):
+                    ref_name = "%s__%s%s" % (variant, point, ref_suffix)
+                    with open(os.path.join(self.out, variant, point, gen_name), "rb") as fh:
+                        got = fh.read()
+                    with open(os.path.join(ref_dir, ref_name), "rb") as fh:
+                        want = fh.read()
+                    self.assertEqual(got, want, ref_name)
+                    checked.append(ref_name)
+        self.assertEqual(sorted(checked), expected_files)
 
 
 class CandidateSizingTests(unittest.TestCase):
