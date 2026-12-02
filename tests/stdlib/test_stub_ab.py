@@ -17,6 +17,11 @@ file absent or unreadable) is likewise decided by the shared inventory
 helper and recorded exactly once per returned report by both entry points,
 whatever the report's corner list: an empty report no longer passes
 --strict with a header-only coverage CSV.
+
+Issue #502: the corner validation and the per-report reduction are shared
+by both entry points through sim/tools/record_inventory.py as well, so the
+issue #166 per-corner isolation (one bad corner must not stop the others)
+and a guarded environment.remote lookup hold for both.
 """
 import csv
 import json
@@ -33,9 +38,16 @@ SUBSTRATE_ANALYZE = "sim/bn-substrate-tank/analyze.py"
 RECORD = "sim/tank-stub-load/records/20261121-074401-e6b0670-226451eb"
 CSVS = ("stub-ab.csv", "stub-ab-delta.csv", "stub-ab-tuning.csv",
         "stub-ab-coverage.csv")
-ENTRY_POINTS = ((ANALYZE, "stub-ab-coverage.csv"),
-                (SUBSTRATE_ANALYZE, "tank-ab-coverage.csv"))
+SUBSTRATE_CSVS = ("tank-ab.csv", "tank-ab-delta.csv", "tank-ab-tuning.csv",
+                  "tank-ab-coverage.csv")
+# (script, its coverage CSV, its corner CSV, that CSV's process column)
+ENTRY_POINTS = ((ANALYZE, "stub-ab-coverage.csv", "stub-ab.csv", "process"),
+                (SUBSTRATE_ANALYZE, "tank-ab-coverage.csv", "tank-ab.csv", "mim"))
 EMPTY_REPORT = {"corners": []}
+ABSENT = object()
+# a passing corner whose reduction raises: a measurement name that cannot be hashed
+UNHASHABLE_NAME_CORNER = {"process": "cap_typ", "temperature_c": 27, "status": "pass",
+                          "measurements": [{"name": ["f0"], "value": 5e9}]}
 
 
 def write_json(path, obj):
@@ -162,7 +174,7 @@ class RequestLevelCoverageTests(unittest.TestCase):
         """Both entry points: exactly one request-level coverage row per
         returned unit (that unit's variant/point, blank process/temp), exit 0
         by default and 2 under --strict."""
-        for script, coverage_csv in ENTRY_POINTS:
+        for script, coverage_csv, _, _ in ENTRY_POINTS:
             with self.subTest(request=outcome, script=script):
                 p = run_script(script, rec)
                 self.assertEqual(p.returncode, 0, p.stderr)
@@ -198,7 +210,7 @@ class RequestLevelCoverageTests(unittest.TestCase):
         # by its per-corner rows, so the empty report is all MISSING-CORNER.
         rec = self._units(["tt"], EMPTY_REPORT, None)
         add_request(rec, "stub", "tt", 1.5, ["cap_typ"], [27])
-        for script, coverage_csv in ENTRY_POINTS:
+        for script, coverage_csv, _, _ in ENTRY_POINTS:
             with self.subTest(script=script):
                 p = run_script(script, rec)
                 self.assertEqual(p.returncode, 0, p.stderr)
@@ -206,6 +218,73 @@ class RequestLevelCoverageTests(unittest.TestCase):
                 self.assertEqual([(c["outcome"], c["process"], c["temp_c"]) for c in cov],
                                  [("MISSING-CORNER", "cap_typ", "27")])
                 self.assertEqual(run_script(script, rec, "--strict").returncode, 2)
+
+
+class SharedReductionTests(unittest.TestCase):
+    """Issue #502: corner validation and per-report reduction are shared by
+    both entry points through sim/tools/record_inventory.py, so the issue
+    #166 per-corner isolation ("one bad corner must not stop the others")
+    and a guarded environment.remote lookup hold for both.  Before #502 the
+    stub analyzer had no try/except around its corner loop: the unhashable
+    measurement name below crashed it with an unhandled TypeError (exit 1,
+    zero CSVs written, the valid corner lost), and a non-dict remote crashed
+    BOTH entry points with AttributeError."""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.rec = self._tmp.name
+
+    def test_unhashable_measurement_name_isolates_its_corner(self):
+        good = report(5e9, 4.5e9, 5.5e9, 100.0, process="cap_bcs")["corners"][0]
+        add_point(self.rec, "stub", "tt", 1.5,
+                  {"corners": [UNHASHABLE_NAME_CORNER, good],
+                   "environment": {"remote": {"job_id": "job-1"}}})
+        add_request(self.rec, "stub", "tt", 1.5, ["cap_typ", "cap_bcs"], [27])
+        for script, coverage_csv, corner_csv, proc_col in ENTRY_POINTS:
+            with self.subTest(script=script):
+                p = run_script(script, self.rec)
+                self.assertEqual(p.returncode, 0, p.stderr)
+                cov = read_csv(os.path.join(self.rec, coverage_csv))
+                self.assertEqual([(c["process"], c["temp_c"], c["outcome"], c["detail"])
+                                  for c in cov],
+                                 [("", "", "INVALID", "error: TypeError"),
+                                  ("cap_bcs", "27", "ok", "")])
+                rows = read_csv(os.path.join(self.rec, corner_csv))
+                self.assertEqual([r["status"] for r in rows],
+                                 ["NO-VALUE (error: TypeError)", "ok"])
+                self.assertEqual(rows[1][proc_col], "cap_bcs")
+                self.assertEqual(run_script(script, self.rec, "--strict").returncode, 2)
+        # the crash used to leave the record without any CSV at all
+        for fn in CSVS + SUBSTRATE_CSVS:
+            self.assertTrue(os.path.isfile(os.path.join(self.rec, fn)), fn)
+
+    def test_non_dict_remote_yields_no_job_and_never_raises(self):
+        # environment and environment.remote may be absent or not objects:
+        # the lookup then yields no job id instead of an AttributeError.
+        cases = (({"remote": {"job_id": "job-1"}}, "job-1"),   # control
+                 ({"remote": "oops"}, ""),
+                 ({"remote": [["job-1"]]}, ""),
+                 ({"remote": 7}, ""),
+                 ({"remote": None}, ""),
+                 ("oops", ""),
+                 (None, ""),
+                 (ABSENT, ""))
+        for env, job in cases:
+            rpt = report(5e9, 4.5e9, 5.5e9, 100.0)
+            if env is ABSENT:
+                del rpt["environment"]
+            else:
+                rpt["environment"] = env
+            add_point(self.rec, "stub", "tt", 1.5, rpt)
+            for script, _, corner_csv, _ in ENTRY_POINTS:
+                with self.subTest(environment=env, script=script):
+                    p = run_script(script, self.rec)
+                    self.assertEqual(p.returncode, 0, p.stderr)
+                    self.assertNotIn("Traceback", p.stderr)
+                    rows = read_csv(os.path.join(self.rec, corner_csv))
+                    self.assertEqual([r["status"] for r in rows], ["ok"])
+                    self.assertEqual(rows[0]["job"], job)
 
 
 class PartialRecordTests(unittest.TestCase):

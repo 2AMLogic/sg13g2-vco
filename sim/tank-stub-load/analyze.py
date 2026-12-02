@@ -11,19 +11,21 @@ it has no sampling variance; its numerical resolution is the sweep step
 (2 MHz) -- about +-0.05 % on f0 and +-0.5 % on Q here (same estimator and
 resolution as ../bn-substrate-tank/analyze.py, whose README states them).
 
-Validation and coverage follow ../bn-substrate-tank/analyze.py (issues #166,
-#462 and #470: the request/report inventory, the missing-report coverage and
-the per-report request-level coverage are shared through
-../tools/record_inventory.py): a corner is reduced to numbers
-only if f0, f_p45, f_m45 and zpk are finite real numbers, positive and
-ordered f_p45 < f0 < f_m45 with a positive Q; otherwise the row is
-NO-VALUE(<reason>).  Every expected (variant, point, process, temperature)
-appears exactly once in stub-ab-coverage.csv: the inventory is the union of
-returned reports and submitted requests, so a unit whose report never came
-back gets one NO-REPORT row per requested corner -- a coverage gap, which
---strict turns into exit 2.  Nothing is invented.  Model failures (corner
-status != pass, e.g. the known +125 C dsubw NaN) never affect the exit
-status: that is evidence, not tool health.
+Validation and coverage are shared with ../bn-substrate-tank/analyze.py
+through ../tools/record_inventory.py (issues #166, #462, #470 and #502: the
+request/report inventory, the missing-report coverage, the per-report
+request-level coverage, the corner validation and the per-report reduction).
+A corner is reduced to numbers only if f0, f_p45, f_m45 and zpk are finite
+real numbers, positive and ordered f_p45 < f0 < f_m45 with a positive Q;
+otherwise the row is NO-VALUE(<reason>).  Every expected (variant, point,
+process, temperature) appears exactly once in stub-ab-coverage.csv: the
+inventory is the union of returned reports and submitted requests, so a unit
+whose report never came back gets one NO-REPORT row per requested corner --
+a coverage gap, which --strict turns into exit 2.  Nothing is invented.
+Model failures (corner status != pass, e.g. the known +125 C dsubw NaN) never
+affect the exit status: that is evidence, not tool health.  A malformed corner
+is INVALID and a corner whose reduction raises is NO-VALUE (error: <Type>)
+(INVALID); one bad corner never stops the others.
 
 stub-ab-delta.csv joins the two variants per (mos, vctrl, process, temp)
 and reports the f0 and Q shift the #420 stubs load onto the tank.
@@ -35,64 +37,26 @@ endpoint leaves blanks, never an interpolation.
 """
 import csv, importlib.util, json, os, sys
 
-# Shared request/report inventory (issue #462): loaded by path because this
-# script runs under python3 -I (isolated mode), like make_requests.py's
-# svaricap_overlay import.
+# Shared request/report inventory (issue #462) and per-report reduction
+# (issue #502): loaded by path because this script runs under python3 -I
+# (isolated mode), like make_requests.py's svaricap_overlay import.
 _spec = importlib.util.spec_from_file_location(
     "record_inventory", os.path.join(os.path.dirname(os.path.abspath(__file__)),
                                      "..", "tools", "record_inventory.py"))
 inventory = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(inventory)
 
-# The identical helpers and request parsing now live in the shared inventory
-# module; the aliases keep the call sites below unchanged.
-isnum = inventory.isnum
+# The identical helpers now live in the shared module; the aliases keep the
+# call sites below unchanged.
 fmt_t = inventory.fmt_t
 split_name = inventory.split_name
-expected_corners = inventory.expected_corners
 
 strict = "--strict" in sys.argv[1:]
 args = [a for a in sys.argv[1:] if a != "--strict"]
 rec = args[0]
 
-
-def validate_corner(m):
-    for k in ("f0", "f_p45", "f_m45", "zpk"):
-        if m.get(k) is None:
-            return False, "missing " + k, None
-        if not isnum(m[k]):
-            return False, "non-numeric or non-finite " + k, None
-        if m[k] <= 0:
-            return False, "non-positive " + k, None
-    if not (m["f_p45"] < m["f0"] < m["f_m45"]):
-        return False, "violates f_p45 < f0 < f_m45", None
-    q = m["f0"] / (m["f_m45"] - m["f_p45"])
-    if not (isnum(q) and q > 0):
-        return False, "invalid Q", None
-    return True, "", q
-
-
-def corner_key(c):
-    if not isinstance(c, dict):
-        return None
-    proc, temp = c.get("process"), c.get("temperature_c")
-    if not isinstance(proc, str) or not isnum(temp):
-        return None
-    return (proc, float(temp))
-
-
 rows = []
-cov = []
-state = {"gap": False}
-
-
-def covrow(variant, point, process, temp, outcome, detail=""):
-    cov.append(dict(variant=variant, point=point, process=process, temp_c=temp,
-                    outcome=outcome, detail=detail))
-    if outcome in ("NO-REPORT", "MISSING-CORNER", "DUPLICATE-CORNER", "UNEXPECTED-CORNER",
-                   "COVERAGE-UNCHECKED", "REQUEST-UNREADABLE", "INVALID",
-                   "EMPTY-INVENTORY"):
-        state["gap"] = True
+cov = inventory.Coverage()
 
 
 def no_report(name, why):
@@ -100,81 +64,21 @@ def no_report(name, why):
     rows.append(dict(variant=variant, mos="", vctrl_v="", point=point, process="", temp_c="",
                      status="NO-REPORT", f0_hz="", q="", zpk_ohm="", job=""))
     for pr, t, outcome, detail in entries:
-        covrow(variant, point, pr, t, outcome, detail)
+        cov.add(variant, point, pr, t, outcome, detail)
 
 
 def reduce_report(name, d):
     variant, point = split_name(name)
-    try:
-        cell = json.load(open(os.path.join(rec, "decks", name + ".cell.json")))
-        mos, vctrl = cell["mos"], cell["vctrl"]
-        cell_err = None if isnum(vctrl) and isinstance(mos, str) else "bad cell.json values"
-    except Exception:
-        mos = vctrl = ""
-        cell_err = "cell.json unreadable"
-    job = (d.get("environment", {}).get("remote") or {}).get("job_id") if isinstance(
-        d.get("environment"), dict) else None
-    exp, req_err = expected_corners(rec, name)
-    corners = d.get("corners", [])
-    if not isinstance(corners, list):
-        corners = []
-    keys = [corner_key(c) for c in corners]
-    seen = {}
-    for k in keys:
-        if k is not None:
-            seen[k] = seen.get(k, 0) + 1
-    for c, k in zip(corners, keys):
-        proc = c.get("process", "") if isinstance(c, dict) else ""
-        temp = c.get("temperature_c", "") if isinstance(c, dict) else ""
-        if k is None:
-            proc = proc if isinstance(proc, str) else ""
-            temp = temp if isnum(temp) else ""
-            why = "malformed corner"
-            if isinstance(c, dict):
-                if not isinstance(c.get("process"), str):
-                    why = "malformed corner: process not a string"
-                else:
-                    why = "malformed corner: temperature not a finite number"
-            rows.append(dict(variant=variant, mos=mos, vctrl_v=vctrl, point=point,
-                             process=proc, temp_c=temp, status="NO-VALUE (%s)" % why,
-                             f0_hz="", q="", zpk_ohm="", job=job))
-            covrow(variant, point, proc, temp, "INVALID", why)
-            continue
-        m = {}
-        for x in c.get("measurements", []) if isinstance(c.get("measurements"), list) else []:
-            if isinstance(x, dict) and "name" in x:
-                m[x["name"]] = x.get("value")
-        diag = "; ".join(str(x.get("message", ""))[:60] for x in (c.get("diagnostics") or [])[:1]
-                         if isinstance(x, dict)) if isinstance(c.get("diagnostics"), list) else ""
-        passed = c.get("status") == "pass"
-        ok, reason, q = validate_corner(m) if passed else (False, "", None)
-        invalid_pass = passed and not ok
-        if passed and ok and cell_err:
-            ok, reason = False, cell_err
-            invalid_pass = True
-        if seen[k] > 1:
-            status, ok = "DUPLICATE-CORNER", False
-            covrow(variant, point, proc, temp, "DUPLICATE-CORNER", "appears %d times" % seen[k])
-        elif exp is not None and k not in exp:
-            status, ok = "UNEXPECTED-CORNER", False
-            covrow(variant, point, proc, temp, "UNEXPECTED-CORNER", "not in request")
-        else:
-            status = "ok" if ok else ("NO-VALUE (%s)" % reason if invalid_pass
-                                      else "NO-VALUE (" + diag + ")")
-            if invalid_pass:
-                covrow(variant, point, proc, temp, "INVALID", reason)
-            elif exp is not None:
-                covrow(variant, point, proc, temp, "ok" if ok else "NO-VALUE", reason or diag)
-        rows.append(dict(variant=variant, mos=mos, vctrl_v=vctrl, point=point,
-                         process=proc, temp_c=fmt_t(temp), status=status,
-                         f0_hz=("%.6g" % m["f0"]) if ok else "",
-                         q=("%.6g" % q) if ok else "",
-                         zpk_ohm=("%.6g" % m["zpk"]) if ok else "", job=job or ""))
-    for pr, t, outcome, detail in inventory.request_coverage(name, exp, req_err):
-        covrow(variant, point, pr, t, outcome, detail)
-    if exp is not None:
-        for k2 in sorted(exp - set(x for x in keys if x is not None)):
-            covrow(variant, point, k2[0], fmt_t(k2[1]), "MISSING-CORNER", "expected, not in report")
+    for r in inventory.reduce_report(rec, name, d, cov, missing_detail="expected, not in report"):
+        # a reduced corner prints its normalized temperature; an invalid or
+        # error row echoes the raw (sanitized) one
+        rows.append(dict(variant=variant, mos=r["mos"], vctrl_v=r["vctrl_v"], point=point,
+                         process=r["process"],
+                         temp_c=fmt_t(r["temp"]) if r["kind"] == "corner" else r["temp"],
+                         status=r["status"],
+                         f0_hz=("%.6g" % r["f0"]) if r["ok"] else "",
+                         q=("%.6g" % r["q"]) if r["ok"] else "",
+                         zpk_ohm=("%.6g" % r["zpk"]) if r["ok"] else "", job=r["job"] or ""))
 
 
 # Shared inventory discovery (issue #462): the union of returned reports and
@@ -182,7 +86,7 @@ def reduce_report(name, d):
 # gets one NO-REPORT coverage row per requested corner.
 names = inventory.discover(rec)
 if not names:
-    covrow("", "", "", "", "EMPTY-INVENTORY", "no reports and no request files")
+    cov.add("", "", "", "", "EMPTY-INVENTORY", "no reports and no request files")
 for name in names:
     p = os.path.join(rec, "reports", name + ".json")
     if not os.path.exists(p):
@@ -269,12 +173,12 @@ with open(os.path.join(rec, "stub-ab-tuning.csv"), "w", newline="") as fh:
 with open(os.path.join(rec, "stub-ab-coverage.csv"), "w", newline="") as fh:
     w = csv.DictWriter(fh, ["variant", "point", "process", "temp_c", "outcome", "detail"])
     w.writeheader()
-    w.writerows(cov)
+    w.writerows(cov.rows)
 
 n_ok = sum(1 for r in rows if r["status"] == "ok")
 print("stub-ab: %d corner rows (%d ok), %d deltas, %d coverage rows, gap=%s"
-      % (len(rows), n_ok, len(delta), len(cov), state["gap"]))
-if state["gap"]:
+      % (len(rows), n_ok, len(delta), len(cov.rows), cov.gap))
+if cov.gap:
     print("coverage gaps present; see stub-ab-coverage.csv", file=sys.stderr)
-if strict and state["gap"]:
+if strict and cov.gap:
     sys.exit(2)
