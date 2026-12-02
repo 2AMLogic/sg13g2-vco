@@ -37,6 +37,9 @@ ROOT="$(cd "$HERE/../.." && pwd)"
 klt_pin_read || exit 1
 klt_pin_resolve || exit 1
 
+REPORT_GATE="$HERE/signoff_report.py"
+[ -f "$REPORT_GATE" ] || { echo "FAIL: missing $REPORT_GATE" >&2; exit 1; }
+
 cd "$ROOT"
 
 if ! python3 -I signoff/inventories.py --regen; then
@@ -62,38 +65,8 @@ case "$rc" in
     ;;
 esac
 
-# The pin is passed as argv so the heredoc stays quoted: the whole Python
-# body must not be exposed to shell expansion.
-if ! python3 -I - "$tmp" "$KLT_PIN" <<'PY'
-import json, sys
-
-with open(sys.argv[1]) as f:
-    report = json.load(f)
-
-pin = sys.argv[2]
-
-assert isinstance(report, dict), "report is not a JSON object"
-assert "error" not in report, f"report is a klt error envelope: {report.get('error')}"
-assert report.get("schema_version") == 1, "unexpected report schema_version"
-assert report.get("block") == "sg13g2-vco", "report does not grade this block"
-assert report.get("kind") == "analog", "report does not grade kind=analog"
-assert report.get("t1_item_count") == 11, "report does not render the 11-item checklist"
-
-# Build-identity gate (#368): klt_pin_resolve's ambient-match branch admits
-# any klt whose --version string equals the pin, and a version string match
-# is not a build match. These asserts read what the build *is* — a clean
-# release at the pinned tag — so a dev build that reports the pinned version
-# cannot land a drifted record here. Defensive dict check first: a missing or
-# non-object build block must fail with a message, not a KeyError traceback.
-build = report.get("build")
-assert isinstance(build, dict), f"report has no build block (got {type(build).__name__})"
-assert build.get("is_release") is True, \
-    f"render is not a release build: is_release={build.get('is_release')!r} (expected True, pin {pin})"
-assert build.get("dirty") is False, \
-    f"render comes from a dirty build: dirty={build.get('dirty')!r} (expected False, pin {pin})"
-assert build.get("git_tag") == f"v{pin}", \
-    f"render was not built at the pinned tag: git_tag={build.get('git_tag')!r} (expected v{pin})"
-PY
+if ! python3 -I "$REPORT_GATE" validate-payload "$tmp" \
+  --require-release-pin "$KLT_PIN"
 then
   cat "$err" >&2
   echo "FAIL: the fresh render failed the payload gates — signoff/t1-report.json left untouched" >&2

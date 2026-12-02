@@ -45,8 +45,6 @@
 
 set -u
 
-payload_rc=0
-
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 BASE=""
 BASE_EXPLICIT=0
@@ -77,10 +75,13 @@ fail() {
 klt_pin_read || exit 1
 klt_pin_assert || exit 1
 
-# The classifier lives next to this script (not under --root); resolve it
-# before the cd below so a relative $0 still works.
-CLASSIFIER="$(cd "$(dirname "$0")" && pwd)/record_currency.py"
+# The classifier and report gate live next to this script (not under --root);
+# resolve them before the cd below so a relative $0 still works.
+HERE="$(cd "$(dirname "$0")" && pwd)"
+CLASSIFIER="$HERE/record_currency.py"
 [ -f "$CLASSIFIER" ] || fail "missing $CLASSIFIER"
+REPORT_GATE="$HERE/signoff_report.py"
+[ -f "$REPORT_GATE" ] || fail "missing $REPORT_GATE"
 
 cd "$ROOT" || fail "cannot cd to $ROOT"
 [ -f "$MANIFEST" ] || fail "missing $MANIFEST"
@@ -112,23 +113,7 @@ if [ "$BASE_EXPLICIT" -eq 1 ]; then
   if ! git show "$MB:$RECORD" >"$basejson" 2>/dev/null; then
     fail "merge-base ${MB:0:12} has no $RECORD (cannot grade T1 direction)"
   fi
-  baseval_rc=0
-  python3 -I - "$basejson" <<'PY' || baseval_rc=1
-import json, sys
-
-try:
-    with open(sys.argv[1]) as f:
-        report = json.load(f)
-except (OSError, ValueError) as e:
-    print(f"FAIL: merge-base report is not valid JSON: {e}", file=sys.stderr)
-    raise SystemExit(1)
-if (not isinstance(report, dict)
-        or not isinstance(report.get("items"), list)
-        or not isinstance(report.get("t1_met_count"), int)):
-    print("FAIL: merge-base report has no items/t1_met_count", file=sys.stderr)
-    raise SystemExit(1)
-PY
-  if [ "$baseval_rc" -ne 0 ]; then
+  if ! python3 -I "$REPORT_GATE" validate-base "$basejson"; then
     fail "merge-base ${MB:0:12} lacks a valid $RECORD"
   fi
   # Commit messages in merge-base..HEAD carry the opt-out trailers. Empty
@@ -144,20 +129,7 @@ rc=$?
 # Report payload gates before drift comparison: a failing manifest whose
 # fresh render accidentally matches a stale committed record must still
 # fail.
-python3 -I - "$tmp" <<'PY' || payload_rc=1
-import json, sys
-
-with open(sys.argv[1]) as f:
-    report = json.load(f)
-
-assert isinstance(report, dict), "report is not a JSON object"
-assert "error" not in report, f"report is a klt error envelope: {report.get('error')}"
-assert report.get("schema_version") == 1, "unexpected report schema_version"
-assert report.get("block") == "sg13g2-vco", "report does not grade this block"
-assert report.get("kind") == "analog", "report does not grade kind=analog"
-assert report.get("t1_item_count") == 11, "report does not render the 11-item checklist"
-PY
-if [ "${payload_rc:-0}" -ne 0 ]; then
+if ! python3 -I "$REPORT_GATE" validate-payload "$tmp"; then
   cat "$err" >&2
   fail "fresh render did not produce a valid sg13g2-vco/analog tier report"
 fi
@@ -180,116 +152,12 @@ if ! python3 -I "$CLASSIFIER" --root "$ROOT" cite --manifest "$MANIFEST" >&2; th
 fi
 
 if cmp -s "$tmp" "$RECORD"; then
-  met="$(python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); print(r["t1_met_count"])' "$RECORD")"
-  count="$(python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); print(r["t1_item_count"])' "$RECORD")"
-  echo "OK: signoff/t1-report.json matches the fresh klt render (T1: $met/$count items met; tier: $(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["tier"])' "$RECORD"))"
+  python3 -I "$REPORT_GATE" summary "$RECORD" || fail "cannot summarize $RECORD"
   if [ "$BASE_EXPLICIT" -eq 1 ]; then
     # T1 direction gate (issue #449): the verdict of record may not lose
     # met T1 items against the merge-base report. Runs under python3 -I
     # with no bare asserts, so PYTHONOPTIMIZE cannot strip it.
-    if ! python3 -I - "$basejson" "$RECORD" "$commitlog" "${MB:0:12}" <<'PY'
-import json, re, sys
-
-base_path, head_path, log_path, mb_short = sys.argv[1:5]
-
-def die(msg):
-    print(f"FAIL: {msg}", file=sys.stderr)
-    raise SystemExit(1)
-
-def load(path, what):
-    try:
-        with open(path) as f:
-            report = json.load(f)
-    except (OSError, ValueError) as e:
-        die(f"{what} is not valid JSON ({e})")
-    if not isinstance(report, dict) or not isinstance(report.get("items"), list):
-        die(f"{what} has no items array")
-    if not isinstance(report.get("t1_met_count"), int):
-        die(f"{what} has no integer t1_met_count")
-    return report
-
-def t1_index(report, what):
-    # Only tier=="T1" rows carry an integer id; T2-T4 summary rows have
-    # id null and are never gated (they cannot collide on None here).
-    index = {}
-    for item in report["items"]:
-        if not isinstance(item, dict) or item.get("tier") != "T1":
-            continue
-        iid = item.get("id")
-        if isinstance(iid, bool) or not isinstance(iid, int):
-            die(f"{what} has a T1 item without an integer id: {item.get('title')!r}")
-        index[iid] = item
-    return index
-
-base = load(base_path, "merge-base report")
-head = load(head_path, "head report")
-base_t1 = t1_index(base, "merge-base report")
-head_t1 = t1_index(head, "head report")
-
-regressed = []
-for iid in sorted(base_t1):
-    if base_t1[iid].get("status") != "met":
-        continue
-    hit = head_t1.get(iid)
-    head_status = hit.get("status") if isinstance(hit, dict) else None
-    if head_status != "met":
-        reason = hit.get("reason") if isinstance(hit, dict) else None
-        regressed.append((iid, base_t1[iid].get("title"), head_status, reason))
-
-base_met = base["t1_met_count"]
-head_met = head["t1_met_count"]
-
-# Allow-Signoff-Regression: <id[,id...]>: <non-empty reason>  — a trailer
-# with an empty reason does not match and allows nothing.
-trailer_re = re.compile(
-    r"(?m)^Allow-Signoff-Regression:[ \t]*([0-9]+(?:[ \t]*,[ \t]*[0-9]+)*)"
-    r"[ \t]*:[ \t]*(\S.*)$")
-try:
-    with open(log_path) as f:
-        log = f.read()
-except OSError as e:
-    die(f"cannot read the merge-base..HEAD commit log ({e})")
-allowed = set()
-for match in trailer_re.finditer(log):
-    for token in match.group(1).split(","):
-        token = token.strip()
-        if token:
-            allowed.add(int(token))
-
-regressed_ids = sorted(iid for iid, _, _, _ in regressed)
-unlisted = [iid for iid in regressed_ids if iid not in allowed]
-# The count rule is defensive: a met item that vanished from the report
-# entirely is already in `regressed`, so an unexplained drop means the
-# report itself changed shape (item list or count arithmetic).
-count_drop_unexplained = head_met < base_met and (
-    not regressed or head_met < base_met - len(regressed))
-
-if unlisted or count_drop_unexplained:
-    print(f"FAIL: T1 regression vs the merge-base report {mb_short}", file=sys.stderr)
-    for iid, title, head_status, reason in regressed:
-        suffix = f" ({reason})" if reason else ""
-        shown = head_status if head_status is not None else "missing"
-        print(f"  item {iid} ({title}): met -> {shown}{suffix}", file=sys.stderr)
-    if count_drop_unexplained and not regressed:
-        print(f"  t1_met_count dropped {base_met} -> {head_met} "
-              "with no met -> non-met T1 item transition", file=sys.stderr)
-    else:
-        print(f"  t1_met_count: {base_met} -> {head_met}", file=sys.stderr)
-    print("A deliberate T1 regression must carry, on a commit in merge-base..HEAD:", file=sys.stderr)
-    print("  Allow-Signoff-Regression: <id[,id...]>: <non-empty reason>", file=sys.stderr)
-    print("(every regressed item id listed; a trailer with an empty reason allows nothing)", file=sys.stderr)
-    raise SystemExit(1)
-
-if regressed:
-    ids = ", ".join(str(iid) for iid in regressed_ids)
-    print(f"OK (opt-out): T1 item(s) {ids} went met -> non-met vs merge-base "
-          f"{mb_short}, allowed by Allow-Signoff-Regression trailer(s) in "
-          f"merge-base..HEAD (t1_met_count {base_met} -> {head_met})")
-else:
-    print(f"OK: no T1 met-item regression vs merge-base {mb_short} "
-          f"(t1_met_count {base_met} -> {head_met})")
-PY
-    then
+    if ! python3 -I "$REPORT_GATE" check-direction "$basejson" "$RECORD" "$commitlog" "${MB:0:12}"; then
       fail "T1 direction regressed vs merge-base ${MB:0:12} of $BASE (details above)"
     fi
   fi
