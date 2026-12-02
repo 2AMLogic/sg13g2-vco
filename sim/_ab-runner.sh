@@ -77,14 +77,9 @@ run_ab_experiment() {
   }
   mkdir "${rec}/reports" "${rec}/decks" || return 1
 
-  local -a make_args=() gen_cmd=(python3 -I "${make_requests}" "${work}")
-  if [[ -n "${args_str}" ]]; then
-    read -ra make_args <<< "${args_str}"
-    if [[ "${#make_args[@]}" -gt 0 ]]; then
-      gen_cmd+=("${make_args[@]}")
-    fi
-  fi
-  "${gen_cmd[@]}" >/dev/null || { echo "request generation failed" >&2; return 1; }
+  # Both runners accept whitespace-separated generator arguments and shell globs.
+  # shellcheck disable=SC2086
+  python3 -I "${make_requests}" "${work}" ${args_str} >/dev/null || { echo "request generation failed" >&2; return 1; }
 
   local -a klt_cmd=()
   read -ra klt_cmd <<< "${klt_spec}"

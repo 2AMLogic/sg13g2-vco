@@ -18,12 +18,12 @@ cp "$SRC/lib.sh" "$SRC/_ab-runner.sh" "$SRC/store-evidence.sh" "$T/sim/" || exit
 cp "$SRC/$experiment/$runner" "$EXP/" || exit 1
 export STORE_EVIDENCE_ROOT="$T" "${prefix}_STORE=$T/sim/store-evidence.sh"
 cat > "$T/mkreq.py" <<'P'
-import sys, pathlib
+import json, pathlib, sys
 w = pathlib.Path(sys.argv[1]) / "v1" / "p1"
 w.mkdir(parents=True)
 (w / "tank.spice").write_text("* deck\n")
 (w / "request.json").write_text("{}\n")
-(w / "cell.json").write_text("{}\n")
+(w / "cell.json").write_text(json.dumps({"args": sys.argv[2:]}) + "\n")
 P
 cat > "$T/klt" <<'P'
 #!/usr/bin/env bash
@@ -47,6 +47,19 @@ nw="$(ls "$T/sim/build/$experiment" | wc -l | tr -d ' ')"
 # 2. label recognizable and contained
 case "$r1" in "$EXP"/records/20260101-000000-abc1234-*-cand14) ok "label kept as readable suffix, inside experiment dir";; *) bad "label shape: $r1";; esac
 [ -s "$r1/reports/v1__p1.json" ] && [ -f "$r1/decks/v1__p1.spice" ] && ok "evidence written under record" || bad "evidence missing"
+
+# Generator arguments split across lines and expand globs in the caller's directory.
+touch "$T/one deck.deck" "$T/two.deck" || exit 1
+if (
+  cd "$T" || exit 1
+  export "${prefix}_ARGS="$'--inputs *.deck\n--candidate demo'
+  run genargs >/dev/null
+) && grep -Fxq '{"args": ["--inputs", "one deck.deck", "two.deck", "--candidate", "demo"]}' \
+       "$EXP"/records/*-genargs/decks/v1__p1.cell.json; then
+  ok "generator received glob matches and arguments after a newline"
+else
+  bad "generator argument expansion changed"
+fi
 
 # 3. hostile labels rejected before any write or submission
 before="$(find "$T/sim" | sort | md5sum)"; subs="$(wc -l < "$SUBMIT_LOG")"
