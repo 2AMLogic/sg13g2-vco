@@ -1,7 +1,8 @@
-"""Known-answer tests for sim/tank-stub-load/analyze.py (issue #462).
+"""Known-answer tests for sim/tank-stub-load/{make_requests,analyze}.py
+(issues #462, #470, and #494).
 
-The analyzer runs all its work at import time (no main guard), so it is
-exercised as a subprocess in isolated mode (python3 -I), never imported
+Both scripts run all their work at import time (no main guard), so they are
+exercised as subprocesses in isolated mode (python3 -I), never imported
 (same contract as test_tank_ab.py). The tests only read the committed
 inputs and write under a temp dir; they do not touch sim/ results.
 
@@ -26,6 +27,7 @@ import unittest
 
 from _loader import ROOT, run_script
 
+MAKE = "sim/tank-stub-load/make_requests.py"
 ANALYZE = "sim/tank-stub-load/analyze.py"
 SUBSTRATE_ANALYZE = "sim/bn-substrate-tank/analyze.py"
 RECORD = "sim/tank-stub-load/records/20261121-074401-e6b0670-226451eb"
@@ -291,6 +293,80 @@ class CompleteRecordTests(unittest.TestCase):
             with open(os.path.join(ROOT, RECORD, fn), "rb") as fh:
                 want = fh.read()
             self.assertEqual(got, want, fn)
+
+
+class MakeRequestsTests(unittest.TestCase):
+    """Issue #494: sim/tank-stub-load/make_requests.py reproduces all 30
+    committed deck/request/cell files byte for byte, honors --cp/--cn
+    overrides, and rejects invalid arguments before writing anything."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls._tmp = tempfile.TemporaryDirectory()
+        cls.out = cls._tmp.name
+        cls.proc = run_script(MAKE, cls.out)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls._tmp.cleanup()
+
+    def test_exits_clean(self):
+        self.assertEqual(self.proc.returncode, 0, self.proc.stderr)
+        self.assertIn("ok " + self.out, self.proc.stdout)
+
+    def test_default_output_matches_committed_record_byte_for_byte(self):
+        ref_dir = os.path.join(ROOT, RECORD, "decks")
+        expected_files = sorted(os.listdir(ref_dir))
+        self.assertEqual(len(expected_files), 30)
+        checked = []
+        for variant in ("nostub", "stub"):
+            for point in ("ff_v1.5", "ss_v1.5", "tt_v0.0", "tt_v1.5", "tt_v3.3"):
+                for gen_name, ref_suffix in (("tank.spice", ".spice"),
+                                             ("request.json", ".request.json"),
+                                             ("cell.json", ".cell.json")):
+                    ref_name = "%s__%s%s" % (variant, point, ref_suffix)
+                    with open(os.path.join(self.out, variant, point, gen_name), "rb") as fh:
+                        got = fh.read()
+                    with open(os.path.join(ref_dir, ref_name), "rb") as fh:
+                        want = fh.read()
+                    self.assertEqual(got, want, ref_name)
+                    checked.append(ref_name)
+        self.assertEqual(sorted(checked), expected_files)
+
+    def test_cp_and_cn_overrides(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        p = run_script(MAKE, tmp.name, "--cp", "1.25e-14", "--cn", "9.5e-15")
+        self.assertEqual(p.returncode, 0, p.stderr)
+        with open(os.path.join(tmp.name, "stub", "tt_v1.5", "tank.spice")) as fh:
+            stub_deck = fh.read()
+        with open(os.path.join(tmp.name, "nostub", "tt_v1.5", "tank.spice")) as fh:
+            nostub_deck = fh.read()
+        self.assertIn("Cstp OUTP 0 1.25e-14\n", stub_deck)
+        self.assertIn("Cstn OUTN 0 9.5e-15\n", stub_deck)
+        self.assertNotIn("Cstp", nostub_deck)
+        self.assertNotIn("Cstn", nostub_deck)
+        with open(os.path.join(tmp.name, "stub", "tt_v1.5", "cell.json")) as fh:
+            stub_cell = json.load(fh)
+        with open(os.path.join(tmp.name, "nostub", "tt_v1.5", "cell.json")) as fh:
+            nostub_cell = json.load(fh)
+        self.assertEqual(stub_cell["stub"], {"cp_f": 1.25e-14, "cn_f": 9.5e-15})
+        self.assertIsNone(nostub_cell["stub"])
+        # Preserve key order: "stub" immediately precedes "source".
+        keys = list(stub_cell.keys())
+        self.assertEqual(keys[-2:], ["stub", "source"])
+
+    def test_invalid_arguments_rejected_before_write(self):
+        self.assertNotEqual(run_script(MAKE).returncode, 0)
+        for flag in ("--cp", "--cn"):
+            for bad in ("0", "-1e-15", "nan", "inf", "-inf"):
+                with self.subTest(flag=flag, bad=bad):
+                    tmp = tempfile.TemporaryDirectory()
+                    self.addCleanup(tmp.cleanup)
+                    p = run_script(MAKE, tmp.name, flag, bad)
+                    self.assertNotEqual(p.returncode, 0)
+                    self.assertEqual(os.listdir(tmp.name), [])
+                    self.assertTrue(p.stderr.strip())
 
 
 if __name__ == "__main__":
