@@ -6,7 +6,52 @@ Guide maintenance PRs are excluded.
 
 ## Archives
 
+- [2026-10](work_log/WORK_LOG_2026-10.md)
 - [2026-09](work_log/WORK_LOG_2026-09.md)
+
+## Entries
+
+### 2026-12-03
+
+- **PR #465**: DR-006: ratify option (b) at r_eff >= 1.427 (#198)
+- **Issue #526** (closed): Consolidate the remaining duplicated ISF schedule, CSV headers, and per-realization extraction into pn_bench.sh
+- **PR #531**: refactor: share ISF schedule, headers, band spread and realization reduce in pn_bench.sh
+- **Issue #523** (closed): Share tank A/B report loading so one unreadable file cannot abort the stub analysis
+- **PR #525**: fix(sim): share tank A/B report reading via record_inventory.read_report
+- **Issue #524** (closed): Stop the OSDI staging self-test if scratch directory creation fails
+- **PR #527**: fix: exit the OSDI staging self-test when scratch allocation fails
+- **Issue #520** (closed): Remove subshells that hide OSDI staging self-test failures
+- **PR #521**: fix: count OSDI staging self-test failures in the parent shell
+- **Issue #457** (closed): Retire the klt 0.6.0 fleet-client default in run_tank_ab.sh
+- **PR #519**: fix: use the installed klt for substrate-tank batch runs
+- **Issue #515** (closed): Run the archived nominal substrate-tank request on a batch submit worker
+- **PR #518**: chore: record nominal bn-substrate-tank batch verification run
+- **Issue #514** (closed): Extract duplicated signoff payload and T1-direction Python heredocs out of check-signoff.sh and regen-signoff.sh
+- **PR #517**: refactor: extract signoff report checks into compiled stdlib CLI
+
+### 2026-12-02
+
+- **Issue #509** (closed): Share the tank and stub A/B runner flow while preserving per-client batch flags
+- **PR #513**: refactor: extract shared A/B runner helper preserving per-client batch flags
+- **Issue #511** (closed): Move the ERC control-record writer and verdict gate out of layout/erc.sh heredocs into Python
+- **PR #512**: refactor: extract ERC control record and verdict checks into Python
+- **PR #507**: refactor: move DRC record writers and verdict checks into an offline CLI
+- **Issue #504** (closed): Move the DRC record writers and verdict gate out of layout/drc.sh heredocs into Python
+- **PR #503**: refactor: share corner validation and per-report reduction between tank A/B analyzers
+- **Issue #502** (closed): Extract shared corner validation and report reduction out of tank A/B analyze.py
+- **PR #498**: refactor: share the A/B reservation fixture and isolate its evidence store
+- **PR #497**: refactor: extract shared tank_surrogate helper for A/B decks
+- **Issue #496** (closed): Extract shared tank A/B reservation fixture out of test-tank-ab-reserve.sh and test-stub-ab-reserve.sh
+- **Issue #494** (closed): Extract shared surrogate tank deck/request builder out of tank A/B make_requests.py
+
+### 2026-12-01
+
+- **PR #486**: docs: regenerate WORK_PLAN.md plan-body region via update_work_plan()
+- **Issue #485** (closed): WORK_PLAN.md's committed plan-body region is out of lockstep with the installed render_plan_body (stale blurbs, missing 'Issues with Open PRs' section, no *(held)* suffixes)
+
+### 2026-11-30
+
+- **PR #479**: chore(loom): resync installed Loom to v0.20.59
 
 ### 2026-11-29
 
@@ -421,15 +466,3 @@ Guide maintenance PRs are excluded.
 
 - **Issue #61** (closed): layout: DRC closure for sg13g2-vco GDS (T1 item 1/2, part 2/3)
 - **PR #76**: feat(layout): close native DRC with a reviewed coverage assertion
-
-### 2026-10-02
-
-- **Issue #60** (closed): layout: floorplan, device placement and routing — draw sg13g2-vco GDS/OASIS (T1 item 1/2, part 1/3)
-- **PR #73**: feat: draw sg13g2-vco layout as a reproducible klt-generated GDS
-- **PR #74**: fix: clear the VCTRL tap metal1.space violations and commit DRC evidence
-- **PR #75**: fix: drive IHP's own DRC runset to zero findings on the vco layout
-
-### 2026-10-01
-
-- **Issue #63** (closed): Dedup design/run_elaborate.sh's read_osc() into sim/lib.sh's method-checked osc_metrics()
-- **PR #72**: refactor: dedup run_elaborate.sh extractors into sim/lib.sh helpers

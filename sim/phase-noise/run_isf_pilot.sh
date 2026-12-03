@@ -99,11 +99,7 @@ osc_preflight
 # identical PWL breakpoint set. That is what makes the reference run's
 # pre-impulse crossing-offset residual an exact null rather than a measurement
 # of the solver's step-sequence divergence.
-PN_IMP_DT="$(awk -v f="${PN_F0_NOM}" -v n="${PN_IMP_NPER}" -v m="${PN_N_IMP}" \
-                 'BEGIN{ printf "%.12e", (n + 1.0/m)/f }')"
-PN_IMP_TIMES="$(pn_imp_times "${PN_IMP_T1}" "${PN_IMP_DT}" "${PN_N_IMP}")"
-PN_TSTOP_S="$(awk -v t1="${PN_IMP_T1}" -v dt="${PN_IMP_DT}" -v m="${PN_N_IMP}" \
-                  'BEGIN{ printf "%.12e", t1 + m*dt }')"
+pn_init_schedule
 
 N_RUNS=$(( 1 + $(echo "${PN_TANK_DQ_LIST}" | wc -w) + $(echo "${PN_TAIL_DQ_LIST}" | wc -w) ))
 
@@ -125,10 +121,7 @@ echo "port-noise runs   : 2 (tank, tail), small-signal, seconds each"
 echo "---------------------------------------------------------------"
 echo
 
-echo "port,realization,dq_c,impulse,t_imp_s,phi_rad,dphi_rad,gq_rad_per_C,plateau_ripple_s,n_plateau" > "${ISF_CSV}"
-echo "port,realization,dq_c,f0_hz,vpp_diff_v,gq_rms_trapz,gq_rms_sample,c0,c1,c2,c3,max_phase_gap_rad,n_phases,null_floor_s,n_crossings_unmatched,l_1mhz_dbc,l_10mhz_dbc" > "${REAL_CSV}"
-echo "port,freq_hz,inoise_a_per_sqrt_hz" > "${NOISE_CSV}"
-echo "quantity,value,unit,note" > "${SUMMARY_CSV}"
+pn_write_csv_headers
 
 # ============================================================ port noise
 # Cheap (a DC operating point plus a linear solve per frequency), so it runs
@@ -161,10 +154,8 @@ SI_TANK="$(awk -v s="${SI_TANK_SQRT}" 'BEGIN{ printf "%.8e", s*s }')"
 SI_TAIL="$(awk -v s="${SI_TAIL_SQRT}" 'BEGIN{ printf "%.8e", s*s }')"
 # Flatness of the referral over the swept band: a referral that was ill
 # conditioned somewhere shows up here rather than hiding inside the median.
-NOISE_FLAT_TANK="$(awk -F, '$1=="tank" && NR>1 { n++; if (lo==""||$3+0<lo) lo=$3+0; if ($3+0>hi) hi=$3+0 }
-  END { if (n<2) print "nan"; else printf "%.3f", 100*(hi-lo)/(0.5*(hi+lo)) }' "${NOISE_CSV}")"
-NOISE_FLAT_TAIL="$(awk -F, '$1=="tail" && NR>1 { n++; if (lo==""||$3+0<lo) lo=$3+0; if ($3+0>hi) hi=$3+0 }
-  END { if (n<2) print "nan"; else printf "%.3f", 100*(hi-lo)/(0.5*(hi+lo)) }' "${NOISE_CSV}")"
+NOISE_FLAT_TANK="$(pn_noise_band_spread tank "${NOISE_CSV}")"
+NOISE_FLAT_TAIL="$(pn_noise_band_spread tail "${NOISE_CSV}")"
 
 # ============================================================ the reference run
 T_WALL_START="$(date +%s)"
@@ -213,41 +204,8 @@ run_realization() {
   fi
   local dat="${WORKDIR}/pn_${run_id}_vdiff"
   [[ -f "${dat}" ]] || { echo "error: ${run_id} wrote no trace" >&2; return 1; }
-  pn_require_valid_trace "${run_id}" "${dat}" "${PN_TMEAS_START}" "${PN_TSTOP_S}" || return 1
-
-  pn_crossings "${dat}" "${PN_TMEAS_START}" "${PN_TSTOP_S}" "${THR}" > "${WORKDIR}/${run_id}.cross"
-  local steps base_rms n_far
-  steps="$(pn_isf_steps "${WORKDIR}/ref.cross" "${WORKDIR}/${run_id}.cross" \
-                        "${PN_IMP_TIMES}" "${PN_PLATEAU_FRAC}" "${PN_TSTOP_S}")"
-  base_rms="$(echo "${steps}" | awk '$1 == "BASE" { print $3 }')"
-  n_far="$(echo "${steps}" | awk '$1 == "GUARD" { print $5 }')"
-
-  : > "${WORKDIR}/${run_id}.gamma"
-  local tag k t_imp phi tb ta dtau dphi ripple n_pl gq
-  while read -r tag k t_imp phi tb ta dtau dphi ripple n_pl; do
-    [[ "${tag}" == "IMP" ]] || continue
-    : "${tb}" "${ta}" "${dtau}"
-    gq="$(awk -v d="${dphi}" -v q="${dq}" "${PN_AWK_FINITE}"' BEGIN{ if (!pn_fin(d) || !pn_fin(q) || q + 0 == 0) print "nan"; else printf "%.8e", d/q }')"
-    echo "${port},${idx},${dq},${k},${t_imp},${phi},${dphi},${gq},${ripple},${n_pl}" >> "${ISF_CSV}"
-    # An impulse with no finite phase/ISF is NOT silently dropped from the
-    # ensemble: it lowers n_phases, which pn_reduce_ensemble requires to equal
-    # the number of impulses (issue #137).
-    if pn_is_finite "${phi}" && pn_is_finite "${gq}"; then echo "${phi} ${gq}" >> "${WORKDIR}/${run_id}.gamma"; fi
-  done <<<"${steps}"
-
-  local rms_t rms_s c0 c1 c2 c3 maxgap ngam
-  read -r rms_t rms_s c0 c1 c2 c3 maxgap ngam <<<"$(pn_gamma_stats "${WORKDIR}/${run_id}.gamma")"
-
-  local si="${SI_TANK}"
-  [[ "${port}" == "tail" ]] && si="${SI_TAIL}"
-  local l1 l1hl l10 l10hl
-  read -r l1 l1hl <<<"$(pn_l_dbc "${rms_t}" "${si}" "1e6")"
-  read -r l10 l10hl <<<"$(pn_l_dbc "${rms_t}" "${si}" "10e6")"
-  : "${l1hl}" "${l10hl}"
-
-  echo "${port},${idx},${dq},${F0_MEAS},${VPP_MEAS},${rms_t},${rms_s},${c0},${c1},${c2},${c3},${maxgap},${ngam},${base_rms},${n_far},${l1},${l10}" >> "${REAL_CSV}"
-  printf "[%s] %4d s wall  dq=%s C  Gq_rms=%s rad/C  L(1MHz)=%s dBc/Hz  (null floor %s s, %s unmatched)\n" \
-         "${run_id}" "${twall}" "${dq}" "${rms_t}" "${l1}" "${base_rms}" "${n_far}"
+  # Call directly so errexit stops on a failed row append before trace cleanup.
+  pn_reduce_realization "${port}" "${idx}" "${dq}" "${dat}" "${WORKDIR}" "${twall}"
   rm -f "${dat}"
   n_realizations=$((n_realizations + 1))
 }

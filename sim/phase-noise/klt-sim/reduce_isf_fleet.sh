@@ -79,6 +79,7 @@ OUT_DIR="${ARG_OUTDIR:-${RECORDS_DIR}}"
 mkdir -p "${OUT_DIR}"
 OUT_DIR="$(cd "${OUT_DIR}" && pwd)"
 OUT="${OUT_DIR}/${ID}"
+# shellcheck disable=SC2034  # read by pn_write_csv_headers / pn_reduce_realization (pn_bench.sh)
 ISF_CSV="${OUT}-pilot-isf.csv"; REAL_CSV="${OUT}-pilot-realizations.csv"
 NOISE_CSV="${OUT}-pilot-portnoise.csv"; SUMMARY_CSV="${OUT}-pilot-summary.csv"
 # Append-only applies to the committed evidence dir, never to a run's scratch OUTDIR --
@@ -88,14 +89,8 @@ if [[ "${OUT_DIR}" == "${RECORDS_DIR}" ]]; then
 fi
 W="$(mktemp -d /tmp/isf-reduce.XXXXXX)"
 
-PN_IMP_DT="$(awk -v f="${PN_F0_NOM}" -v n="${PN_IMP_NPER}" -v m="${PN_N_IMP}" 'BEGIN{ printf "%.12e", (n + 1.0/m)/f }')"
-PN_IMP_TIMES="$(pn_imp_times "${PN_IMP_T1}" "${PN_IMP_DT}" "${PN_N_IMP}")"
-PN_TSTOP_S="$(awk -v t1="${PN_IMP_T1}" -v dt="${PN_IMP_DT}" -v m="${PN_N_IMP}" 'BEGIN{ printf "%.12e", t1 + m*dt }')"
-
-echo "port,realization,dq_c,impulse,t_imp_s,phi_rad,dphi_rad,gq_rad_per_C,plateau_ripple_s,n_plateau" > "${ISF_CSV}"
-echo "port,realization,dq_c,f0_hz,vpp_diff_v,gq_rms_trapz,gq_rms_sample,c0,c1,c2,c3,max_phase_gap_rad,n_phases,null_floor_s,n_crossings_unmatched,l_1mhz_dbc,l_10mhz_dbc" > "${REAL_CSV}"
-echo "port,freq_hz,inoise_a_per_sqrt_hz" > "${NOISE_CSV}"
-echo "quantity,value,unit,note" > "${SUMMARY_CSV}"
+pn_init_schedule
+pn_write_csv_headers
 
 # ---- port noise: the PN_NOISE_NPTS inoise_spectrum points the fleet returned
 # The k-th frequency of the declared linear sweep, derived from the band constants rather
@@ -139,8 +134,6 @@ med() { awk -F, -v p="$1" "${PN_AWK_FINITE}"'$1==p && NR>1 { if (!pn_fin($3) || 
   END { if (n==0||bad>0) { print "nan"; exit }
     for(i=1;i<=n;i++)for(j=i+1;j<=n;j++)if(v[j]<v[i]){t=v[i];v[i]=v[j];v[j]=t}
     printf "%.8e\n", (n%2)?v[(n+1)/2]:0.5*(v[n/2]+v[n/2+1]) }' "${NOISE_CSV}"; }
-spread() { awk -F, -v p="$1" '$1==p && NR>1 { n++; if (lo==""||$3+0<lo) lo=$3+0; if ($3+0>hi) hi=$3+0 }
-  END { if (n<2) print "nan"; else printf "%.3f", 100*(hi-lo)/(0.5*(hi+lo)) }' "${NOISE_CSV}"; }
 SI_TANK_SQRT="$(med tank)"; SI_TAIL_SQRT="$(med tail)"
 # A non-finite median is the "missing port-noise value" failure mode: it would otherwise
 # reach pn_l_dbc and come back as a nan L, i.e. a corner with no number and no cause.
@@ -148,12 +141,14 @@ for q in "tank ${SI_TANK_SQRT}" "tail ${SI_TAIL_SQRT}"; do
   set -- ${q}
   pn_is_finite "$2" || { echo "error: $1-port noise median is '$2' (a malformed, non-finite or non-positive point in the ${PN_NOISE_NPTS}-point band); no summary published" >&2; exit 1; }
 done
+# shellcheck disable=SC2034  # read by pn_reduce_realization (pn_bench.sh)
 SI_TANK="$(awk -v s="${SI_TANK_SQRT}" 'BEGIN{ printf "%.8e", s*s }')"
+# shellcheck disable=SC2034  # read by pn_reduce_realization (pn_bench.sh)
 SI_TAIL="$(awk -v s="${SI_TAIL_SQRT}" 'BEGIN{ printf "%.8e", s*s }')"
 # shellcheck disable=SC2034  # read by pn_summary_rows_common (pn_bench.sh)
-NOISE_FLAT_TANK="$(spread tank)"
+NOISE_FLAT_TANK="$(pn_noise_band_spread tank "${NOISE_CSV}")"
 # shellcheck disable=SC2034  # read by pn_summary_rows_common (pn_bench.sh)
-NOISE_FLAT_TAIL="$(spread tail)"
+NOISE_FLAT_TAIL="$(pn_noise_band_spread tail "${NOISE_CSV}")"
 echo "[pnoise] tank median ${SI_TANK_SQRT} A/sqrt(Hz), tail ${SI_TAIL_SQRT}"
 
 dat() { echo "${TR}/dqd_${1}_dqt_${2}.dat"; }
@@ -170,34 +165,8 @@ awk -v f="${F0_MEAS}" "${PN_AWK_FINITE}"'BEGIN{ exit (pn_fin(f) && f+0 > 0) ? 0 
   echo "error: reference trace ${REF} did not oscillate over ${PN_TMEAS_START}..${PN_TSTOP_S} s (f_osc = ${F0_MEAS} Hz); no summary published" >&2; exit 1; }
 F0_GRID_ERR_PCT="$(awk -v a="${F0_MEAS}" -v b="${PN_F0_NOM}" 'BEGIN{ printf "%.4f", 100*(a/b - 1) }')"
 
-run_realization() {
-  local port="$1" idx="$2" dq="$3" dat_f="$4" run_id="${1}_r${2}"
-  pn_require_valid_trace "${run_id}" "${dat_f}" "${PN_TMEAS_START}" "${PN_TSTOP_S}"
-  pn_crossings "${dat_f}" "${PN_TMEAS_START}" "${PN_TSTOP_S}" "${THR}" > "${W}/${run_id}.cross"
-  local steps base_rms n_far
-  steps="$(pn_isf_steps "${W}/ref.cross" "${W}/${run_id}.cross" "${PN_IMP_TIMES}" "${PN_PLATEAU_FRAC}" "${PN_TSTOP_S}")"
-  base_rms="$(echo "${steps}" | awk '$1 == "BASE" { print $3 }')"
-  n_far="$(echo "${steps}" | awk '$1 == "GUARD" { print $5 }')"
-  : > "${W}/${run_id}.gamma"
-  local tag k t_imp phi tb ta dtau dphi ripple n_pl gq
-  while read -r tag k t_imp phi tb ta dtau dphi ripple n_pl; do
-    [[ "${tag}" == "IMP" ]] || continue
-    : "${tb}" "${ta}" "${dtau}"
-    gq="$(awk -v d="${dphi}" -v q="${dq}" "${PN_AWK_FINITE}"' BEGIN{ if (!pn_fin(d) || !pn_fin(q) || q + 0 == 0) print "nan"; else printf "%.8e", d/q }')"
-    echo "${port},${idx},${dq},${k},${t_imp},${phi},${dphi},${gq},${ripple},${n_pl}" >> "${ISF_CSV}"
-    if pn_is_finite "${phi}" && pn_is_finite "${gq}"; then echo "${phi} ${gq}" >> "${W}/${run_id}.gamma"; fi
-  done <<<"${steps}"
-  local rms_t rms_s c0 c1 c2 c3 maxgap ngam si l1 l1hl l10 l10hl
-  read -r rms_t rms_s c0 c1 c2 c3 maxgap ngam <<<"$(pn_gamma_stats "${W}/${run_id}.gamma")"
-  si="${SI_TANK}"; [[ "${port}" == "tail" ]] && si="${SI_TAIL}"
-  read -r l1 l1hl <<<"$(pn_l_dbc "${rms_t}" "${si}" "1e6")"
-  read -r l10 l10hl <<<"$(pn_l_dbc "${rms_t}" "${si}" "10e6")"
-  : "${l1hl}" "${l10hl}"
-  echo "${port},${idx},${dq},${F0_MEAS},${VPP_MEAS},${rms_t},${rms_s},${c0},${c1},${c2},${c3},${maxgap},${ngam},${base_rms},${n_far},${l1},${l10}" >> "${REAL_CSV}"
-  printf "[%s] dq=%s C  Gq_rms=%s rad/C  L(1MHz)=%s dBc/Hz  (null floor %s s, %s unmatched)\n" "${run_id}" "${dq}" "${rms_t}" "${l1}" "${base_rms}" "${n_far}"
-}
-idx=0; for dq in ${PN_TANK_DQ_LIST}; do idx=$((idx+1)); run_realization tank "${idx}" "${dq}" "$(dat "${dq}" 0)"; done
-idx=0; for dq in ${PN_TAIL_DQ_LIST}; do idx=$((idx+1)); run_realization tail "${idx}" "${dq}" "$(dat 0 "${dq}")"; done
+idx=0; for dq in ${PN_TANK_DQ_LIST}; do idx=$((idx+1)); pn_reduce_realization tank "${idx}" "${dq}" "$(dat "${dq}" 0)" "${W}"; done
+idx=0; for dq in ${PN_TAIL_DQ_LIST}; do idx=$((idx+1)); pn_reduce_realization tail "${idx}" "${dq}" "$(dat 0 "${dq}")" "${W}"; done
 
 if ! pn_reduce_ports "${REAL_CSV}"; then
   echo "error: ensemble incomplete or non-finite; no summary published" >&2; exit 1; fi

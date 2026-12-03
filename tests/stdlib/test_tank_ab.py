@@ -16,6 +16,7 @@ from _loader import ROOT, run_script
 
 MAKE = "sim/bn-substrate-tank/make_requests.py"
 ANALYZE = "sim/bn-substrate-tank/analyze.py"
+COMMITTED_DECKS = "sim/bn-substrate-tank/records/20261023-185723-940760a-5e2155d9/decks"
 
 
 def read_json(*parts):
@@ -107,6 +108,27 @@ class MakeRequestsTests(unittest.TestCase):
     def test_missing_outdir_argument_fails(self):
         p = run_script(MAKE)
         self.assertNotEqual(p.returncode, 0)
+
+    def test_default_output_matches_committed_record_byte_for_byte(self):
+        # All 30 files (tank.spice, request.json, cell.json across 2 variants x
+        # 5 points) must match the committed baseline record byte for byte.
+        ref_dir = os.path.join(ROOT, COMMITTED_DECKS)
+        expected_files = sorted(os.listdir(ref_dir))
+        self.assertEqual(len(expected_files), 30)
+        checked = []
+        for variant in ("bn-sub", "bn-tank"):
+            for point in ("ff_v1.5", "ss_v1.5", "tt_v0.0", "tt_v1.5", "tt_v3.3"):
+                for gen_name, ref_suffix in (("tank.spice", ".spice"),
+                                             ("request.json", ".request.json"),
+                                             ("cell.json", ".cell.json")):
+                    ref_name = "%s__%s%s" % (variant, point, ref_suffix)
+                    with open(os.path.join(self.out, variant, point, gen_name), "rb") as fh:
+                        got = fh.read()
+                    with open(os.path.join(ref_dir, ref_name), "rb") as fh:
+                        want = fh.read()
+                    self.assertEqual(got, want, ref_name)
+                    checked.append(ref_name)
+        self.assertEqual(sorted(checked), expected_files)
 
 
 class CandidateSizingTests(unittest.TestCase):
@@ -539,6 +561,33 @@ class AnalyzeTests(unittest.TestCase):
                         rows = read_csv(os.path.join(self.rec, "tank-ab.csv"))
                         self.assertEqual([r["status"] for r in rows], ["ok"])
                     self.assertEqual(run_script(ANALYZE, self.rec, "--strict").returncode, 2)
+
+    def test_corner_error_row_is_isolated_and_minimal(self):
+        # Issue #502: a corner whose reduction raises (unhashable measurement
+        # name) is one NO-VALUE (error: <Type>) row carrying the unit identity
+        # only -- blank mim/temp_c/derived/job -- and never stops its sibling;
+        # it is one INVALID coverage gap.  This row contract is unchanged by
+        # moving the reduction into ../tools/record_inventory.py.
+        bad = {"process": "cap_typ", "temperature_c": 27, "status": "pass",
+               "measurements": [{"name": ["f0"], "value": 5e9}]}
+        rpt = multi_report([("cap_bcs", 27) + self.GOOD])
+        rpt["corners"].insert(0, bad)
+        add_point(self.rec, "bn-tank", "tt", 1.5, rpt)
+        p = run_script(ANALYZE, self.rec)
+        self.assertEqual(p.returncode, 0, p.stderr)
+        rows = read_csv(os.path.join(self.rec, "tank-ab.csv"))
+        self.assertEqual(rows, [
+            {"variant": "bn-tank", "mos": "tt", "vctrl_v": "1.5", "mim": "", "temp_c": "",
+             "status": "NO-VALUE (error: TypeError)", "f0_ghz": "", "zpk_ohm": "",
+             "q_phase45": "", "job": ""},
+            {"variant": "bn-tank", "mos": "tt", "vctrl_v": "1.5", "mim": "cap_bcs", "temp_c": "27",
+             "status": "ok", "f0_ghz": "5.0", "zpk_ohm": "100.0", "q_phase45": "5.0",
+             "job": "job-1"}])
+        cov = read_csv(os.path.join(self.rec, "tank-ab-coverage.csv"))
+        self.assertEqual([(c["outcome"], c["detail"]) for c in cov],
+                         [("INVALID", "error: TypeError"),
+                          ("COVERAGE-UNCHECKED", "no decks/bn-tank__tt_v1.5.request.json")])
+        self.assertEqual(run_script(ANALYZE, self.rec, "--strict").returncode, 2)
 
     def test_no_arguments_fails(self):
         self.assertNotEqual(run_script(ANALYZE).returncode, 0)

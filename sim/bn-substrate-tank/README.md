@@ -217,10 +217,21 @@ records reproduce byte-identically) and a new `tank-ab-coverage.csv`
 
 ## Reproducing
 
+The bench requires network access to the batch fleet and uses the worker's
+`klt` on `PATH` by default.
+
 ```bash
-sim/bn-substrate-tank/run_tank_ab.sh      # needs network + the fleet; uvx klayout-tools==0.6.0
-python3 -I sim/bn-substrate-tank/analyze.py sim/bn-substrate-tank/records/<stamp>
+sim/bn-substrate-tank/run_tank_ab.sh
 ```
+
+For a replay with the historical 0.6.0 client, set `TANK_AB_KLT` for that run.
+
+```bash
+TANK_AB_KLT='uvx --from klayout-tools==0.6.0 klt' sim/bn-substrate-tank/run_tank_ab.sh
+```
+
+After either run, pass the printed record directory to
+`python3 -I sim/bn-substrate-tank/analyze.py`.
 
 Exit status (#210): `run_tank_ab.sh` exits nonzero after the whole batch if any
 unit failed collection (retained-input copy failed -- that unit is not

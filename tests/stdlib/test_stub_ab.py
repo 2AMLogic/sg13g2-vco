@@ -1,7 +1,8 @@
-"""Known-answer tests for sim/tank-stub-load/analyze.py (issue #462).
+"""Known-answer tests for sim/tank-stub-load/{make_requests,analyze}.py
+(issues #462, #470, and #494).
 
-The analyzer runs all its work at import time (no main guard), so it is
-exercised as a subprocess in isolated mode (python3 -I), never imported
+Both scripts run all their work at import time (no main guard), so they are
+exercised as subprocesses in isolated mode (python3 -I), never imported
 (same contract as test_tank_ab.py). The tests only read the committed
 inputs and write under a temp dir; they do not touch sim/ results.
 
@@ -16,24 +17,46 @@ file absent or unreadable) is likewise decided by the shared inventory
 helper and recorded exactly once per returned report by both entry points,
 whatever the report's corner list: an empty report no longer passes
 --strict with a header-only coverage CSV.
+
+Issue #502: the corner validation and the per-report reduction are shared
+by both entry points through sim/tools/record_inventory.py as well, so the
+issue #166 per-corner isolation (one bad corner must not stop the others)
+and a guarded environment.remote lookup hold for both.
+
+Issue #523: opening and JSON-decoding the report file is shared through the
+same helper (read_report), so a discovered report that cannot be opened (a
+directory in its place) is one unit's NO-REPORT outcome in both entry
+points instead of an IsADirectoryError that aborted the stub analyzer with
+no CSV written.
 """
 import csv
 import json
 import os
 import shutil
+import subprocess
+import sys
 import tempfile
+import textwrap
 import unittest
 
 from _loader import ROOT, run_script
 
+MAKE = "sim/tank-stub-load/make_requests.py"
 ANALYZE = "sim/tank-stub-load/analyze.py"
 SUBSTRATE_ANALYZE = "sim/bn-substrate-tank/analyze.py"
 RECORD = "sim/tank-stub-load/records/20261121-074401-e6b0670-226451eb"
 CSVS = ("stub-ab.csv", "stub-ab-delta.csv", "stub-ab-tuning.csv",
         "stub-ab-coverage.csv")
-ENTRY_POINTS = ((ANALYZE, "stub-ab-coverage.csv"),
-                (SUBSTRATE_ANALYZE, "tank-ab-coverage.csv"))
+SUBSTRATE_CSVS = ("tank-ab.csv", "tank-ab-delta.csv", "tank-ab-tuning.csv",
+                  "tank-ab-coverage.csv")
+# (script, its coverage CSV, its corner CSV, that CSV's process column)
+ENTRY_POINTS = ((ANALYZE, "stub-ab-coverage.csv", "stub-ab.csv", "process"),
+                (SUBSTRATE_ANALYZE, "tank-ab-coverage.csv", "tank-ab.csv", "mim"))
 EMPTY_REPORT = {"corners": []}
+ABSENT = object()
+# a passing corner whose reduction raises: a measurement name that cannot be hashed
+UNHASHABLE_NAME_CORNER = {"process": "cap_typ", "temperature_c": 27, "status": "pass",
+                          "measurements": [{"name": ["f0"], "value": 5e9}]}
 
 
 def write_json(path, obj):
@@ -160,7 +183,7 @@ class RequestLevelCoverageTests(unittest.TestCase):
         """Both entry points: exactly one request-level coverage row per
         returned unit (that unit's variant/point, blank process/temp), exit 0
         by default and 2 under --strict."""
-        for script, coverage_csv in ENTRY_POINTS:
+        for script, coverage_csv, _, _ in ENTRY_POINTS:
             with self.subTest(request=outcome, script=script):
                 p = run_script(script, rec)
                 self.assertEqual(p.returncode, 0, p.stderr)
@@ -196,7 +219,7 @@ class RequestLevelCoverageTests(unittest.TestCase):
         # by its per-corner rows, so the empty report is all MISSING-CORNER.
         rec = self._units(["tt"], EMPTY_REPORT, None)
         add_request(rec, "stub", "tt", 1.5, ["cap_typ"], [27])
-        for script, coverage_csv in ENTRY_POINTS:
+        for script, coverage_csv, _, _ in ENTRY_POINTS:
             with self.subTest(script=script):
                 p = run_script(script, rec)
                 self.assertEqual(p.returncode, 0, p.stderr)
@@ -204,6 +227,73 @@ class RequestLevelCoverageTests(unittest.TestCase):
                 self.assertEqual([(c["outcome"], c["process"], c["temp_c"]) for c in cov],
                                  [("MISSING-CORNER", "cap_typ", "27")])
                 self.assertEqual(run_script(script, rec, "--strict").returncode, 2)
+
+
+class SharedReductionTests(unittest.TestCase):
+    """Issue #502: corner validation and per-report reduction are shared by
+    both entry points through sim/tools/record_inventory.py, so the issue
+    #166 per-corner isolation ("one bad corner must not stop the others")
+    and a guarded environment.remote lookup hold for both.  Before #502 the
+    stub analyzer had no try/except around its corner loop: the unhashable
+    measurement name below crashed it with an unhandled TypeError (exit 1,
+    zero CSVs written, the valid corner lost), and a non-dict remote crashed
+    BOTH entry points with AttributeError."""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.rec = self._tmp.name
+
+    def test_unhashable_measurement_name_isolates_its_corner(self):
+        good = report(5e9, 4.5e9, 5.5e9, 100.0, process="cap_bcs")["corners"][0]
+        add_point(self.rec, "stub", "tt", 1.5,
+                  {"corners": [UNHASHABLE_NAME_CORNER, good],
+                   "environment": {"remote": {"job_id": "job-1"}}})
+        add_request(self.rec, "stub", "tt", 1.5, ["cap_typ", "cap_bcs"], [27])
+        for script, coverage_csv, corner_csv, proc_col in ENTRY_POINTS:
+            with self.subTest(script=script):
+                p = run_script(script, self.rec)
+                self.assertEqual(p.returncode, 0, p.stderr)
+                cov = read_csv(os.path.join(self.rec, coverage_csv))
+                self.assertEqual([(c["process"], c["temp_c"], c["outcome"], c["detail"])
+                                  for c in cov],
+                                 [("", "", "INVALID", "error: TypeError"),
+                                  ("cap_bcs", "27", "ok", "")])
+                rows = read_csv(os.path.join(self.rec, corner_csv))
+                self.assertEqual([r["status"] for r in rows],
+                                 ["NO-VALUE (error: TypeError)", "ok"])
+                self.assertEqual(rows[1][proc_col], "cap_bcs")
+                self.assertEqual(run_script(script, self.rec, "--strict").returncode, 2)
+        # the crash used to leave the record without any CSV at all
+        for fn in CSVS + SUBSTRATE_CSVS:
+            self.assertTrue(os.path.isfile(os.path.join(self.rec, fn)), fn)
+
+    def test_non_dict_remote_yields_no_job_and_never_raises(self):
+        # environment and environment.remote may be absent or not objects:
+        # the lookup then yields no job id instead of an AttributeError.
+        cases = (({"remote": {"job_id": "job-1"}}, "job-1"),   # control
+                 ({"remote": "oops"}, ""),
+                 ({"remote": [["job-1"]]}, ""),
+                 ({"remote": 7}, ""),
+                 ({"remote": None}, ""),
+                 ("oops", ""),
+                 (None, ""),
+                 (ABSENT, ""))
+        for env, job in cases:
+            rpt = report(5e9, 4.5e9, 5.5e9, 100.0)
+            if env is ABSENT:
+                del rpt["environment"]
+            else:
+                rpt["environment"] = env
+            add_point(self.rec, "stub", "tt", 1.5, rpt)
+            for script, _, corner_csv, _ in ENTRY_POINTS:
+                with self.subTest(environment=env, script=script):
+                    p = run_script(script, self.rec)
+                    self.assertEqual(p.returncode, 0, p.stderr)
+                    self.assertNotIn("Traceback", p.stderr)
+                    rows = read_csv(os.path.join(self.rec, corner_csv))
+                    self.assertEqual([r["status"] for r in rows], ["ok"])
+                    self.assertEqual(rows[0]["job"], job)
 
 
 class PartialRecordTests(unittest.TestCase):
@@ -260,6 +350,103 @@ class PartialRecordTests(unittest.TestCase):
         self.assertEqual(len(delta), 36)
 
 
+class UnreadableReportTests(unittest.TestCase):
+    """Issue #523 acceptance: the committed stub record with the returned
+    report for stub__tt_v1.5 replaced by an empty DIRECTORY of the same name
+    -- discovered, present, but not openable.  Before #523 the stub analyzer
+    caught only ValueError around its own read, so the IsADirectoryError
+    aborted it (exit 1, no CSV at all) and every other report's result was
+    lost; both entry points now read through the shared helper and degrade
+    to the same 81 ok + nine NO-REPORT as the absent-report case."""
+
+    # each entry point's own NO-REPORT detail for a report it cannot open
+    DETAILS = {ANALYZE: "report is unreadable", SUBSTRATE_ANALYZE: "unparseable report"}
+
+    @classmethod
+    def setUpClass(cls):
+        cls._tmp = tempfile.TemporaryDirectory()
+        cls.rec = os.path.join(cls._tmp.name, "record")
+        shutil.copytree(os.path.join(ROOT, RECORD), cls.rec)
+        for fn in CSVS:  # remove so stale copies cannot satisfy the checks
+            os.remove(os.path.join(cls.rec, fn))
+        os.remove(os.path.join(cls.rec, "reports", "stub__tt_v1.5.json"))
+        os.makedirs(os.path.join(cls.rec, "reports", "stub__tt_v1.5.json"))
+        cls.procs = {script: run_script(script, cls.rec)
+                     for script, _, _, _ in ENTRY_POINTS}
+
+    @classmethod
+    def tearDownClass(cls):
+        cls._tmp.cleanup()
+
+    def test_default_mode_exits_zero_without_traceback(self):
+        for script, _, _, _ in ENTRY_POINTS:
+            with self.subTest(script=script):
+                p = self.procs[script]
+                self.assertEqual(p.returncode, 0, p.stderr)
+                self.assertNotIn("Traceback", p.stderr)
+
+    def test_strict_mode_exits_two(self):
+        for script, _, _, _ in ENTRY_POINTS:
+            with self.subTest(script=script):
+                s = run_script(script, self.rec, "--strict")
+                self.assertEqual(s.returncode, 2, s.stderr)
+
+    def test_both_entry_points_write_all_four_csvs(self):
+        # the crash used to leave the record without any stub CSV at all
+        for fn in CSVS + SUBSTRATE_CSVS:
+            self.assertTrue(os.path.isfile(os.path.join(self.rec, fn)), fn)
+
+    def test_coverage_is_81_ok_and_nine_no_report(self):
+        for script, coverage_csv, _, _ in ENTRY_POINTS:
+            with self.subTest(script=script):
+                cov = read_csv(os.path.join(self.rec, coverage_csv))
+                self.assertEqual(len(cov), 90)
+                self.assertEqual(sum(c["outcome"] == "ok" for c in cov), 81)
+                missing = [c for c in cov if c["outcome"] == "NO-REPORT"]
+                self.assertEqual(len(missing), 9)
+                self.assertEqual({(c["variant"], c["point"]) for c in missing},
+                                 {("stub", "tt_v1.5")})
+                self.assertEqual({c["detail"] for c in missing}, {self.DETAILS[script]})
+
+
+class ReportDecodeLimitTests(unittest.TestCase):
+    def test_decoder_recursion_error_isolated_to_one_report(self):
+        # Inject the decoder failure for one report in the isolated CLI process.
+        runner = textwrap.dedent("""\
+            import json, runpy, sys
+            loads = json.loads
+            def decode(text, **kwargs):
+                if text == '"simulate decoder limit"':
+                    raise RecursionError
+                return loads(text, **kwargs)
+            json.loads = decode
+            sys.argv = sys.argv[1:]
+            runpy.run_path(sys.argv[0], run_name="__main__")
+        """)
+        cases = ((ANALYZE, CSVS, "report is not JSON"),
+                 (SUBSTRATE_ANALYZE, SUBSTRATE_CSVS, "unparseable report"))
+        for script, csvs, detail in cases:
+            for args, expected_exit in (([], 0), (["--strict"], 2)):
+                with self.subTest(script=script, args=args), tempfile.TemporaryDirectory() as rec:
+                    for part in ("decks", "reports"):
+                        shutil.copytree(os.path.join(ROOT, RECORD, part), os.path.join(rec, part))
+                    with open(os.path.join(rec, "reports", "stub__tt_v1.5.json"), "w") as fh:
+                        fh.write('"simulate decoder limit"')
+                    proc = subprocess.run([sys.executable, "-I", "-c", runner,
+                                           os.path.join(ROOT, script), rec, *args],
+                                          capture_output=True, text=True)
+                    self.assertEqual(proc.returncode, expected_exit, proc.stderr)
+                    for fn in csvs:
+                        self.assertTrue(os.path.isfile(os.path.join(rec, fn)), fn)
+                    corners = read_csv(os.path.join(rec, csvs[0]))
+                    self.assertEqual(sum(c["status"] == "ok" for c in corners), 81)
+                    coverage = read_csv(os.path.join(rec, csvs[-1]))
+                    self.assertEqual(sum(c["outcome"] == "ok" for c in coverage), 81)
+                    self.assertEqual([(c["variant"], c["point"], c["outcome"], c["detail"])
+                                      for c in coverage if c["outcome"] != "ok"],
+                                     [("stub", "tt_v1.5", "NO-REPORT", detail)] * 9)
+
+
 class CompleteRecordTests(unittest.TestCase):
     """Issue #462 acceptance: the untouched committed record reproduces all
     four CSVs byte for byte and --strict stays at exit 0 (no gaps)."""
@@ -291,6 +478,80 @@ class CompleteRecordTests(unittest.TestCase):
             with open(os.path.join(ROOT, RECORD, fn), "rb") as fh:
                 want = fh.read()
             self.assertEqual(got, want, fn)
+
+
+class MakeRequestsTests(unittest.TestCase):
+    """Issue #494: sim/tank-stub-load/make_requests.py reproduces all 30
+    committed deck/request/cell files byte for byte, honors --cp/--cn
+    overrides, and rejects invalid arguments before writing anything."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls._tmp = tempfile.TemporaryDirectory()
+        cls.out = cls._tmp.name
+        cls.proc = run_script(MAKE, cls.out)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls._tmp.cleanup()
+
+    def test_exits_clean(self):
+        self.assertEqual(self.proc.returncode, 0, self.proc.stderr)
+        self.assertIn("ok " + self.out, self.proc.stdout)
+
+    def test_default_output_matches_committed_record_byte_for_byte(self):
+        ref_dir = os.path.join(ROOT, RECORD, "decks")
+        expected_files = sorted(os.listdir(ref_dir))
+        self.assertEqual(len(expected_files), 30)
+        checked = []
+        for variant in ("nostub", "stub"):
+            for point in ("ff_v1.5", "ss_v1.5", "tt_v0.0", "tt_v1.5", "tt_v3.3"):
+                for gen_name, ref_suffix in (("tank.spice", ".spice"),
+                                             ("request.json", ".request.json"),
+                                             ("cell.json", ".cell.json")):
+                    ref_name = "%s__%s%s" % (variant, point, ref_suffix)
+                    with open(os.path.join(self.out, variant, point, gen_name), "rb") as fh:
+                        got = fh.read()
+                    with open(os.path.join(ref_dir, ref_name), "rb") as fh:
+                        want = fh.read()
+                    self.assertEqual(got, want, ref_name)
+                    checked.append(ref_name)
+        self.assertEqual(sorted(checked), expected_files)
+
+    def test_cp_and_cn_overrides(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        p = run_script(MAKE, tmp.name, "--cp", "1.25e-14", "--cn", "9.5e-15")
+        self.assertEqual(p.returncode, 0, p.stderr)
+        with open(os.path.join(tmp.name, "stub", "tt_v1.5", "tank.spice")) as fh:
+            stub_deck = fh.read()
+        with open(os.path.join(tmp.name, "nostub", "tt_v1.5", "tank.spice")) as fh:
+            nostub_deck = fh.read()
+        self.assertIn("Cstp OUTP 0 1.25e-14\n", stub_deck)
+        self.assertIn("Cstn OUTN 0 9.5e-15\n", stub_deck)
+        self.assertNotIn("Cstp", nostub_deck)
+        self.assertNotIn("Cstn", nostub_deck)
+        with open(os.path.join(tmp.name, "stub", "tt_v1.5", "cell.json")) as fh:
+            stub_cell = json.load(fh)
+        with open(os.path.join(tmp.name, "nostub", "tt_v1.5", "cell.json")) as fh:
+            nostub_cell = json.load(fh)
+        self.assertEqual(stub_cell["stub"], {"cp_f": 1.25e-14, "cn_f": 9.5e-15})
+        self.assertIsNone(nostub_cell["stub"])
+        # Preserve key order: "stub" immediately precedes "source".
+        keys = list(stub_cell.keys())
+        self.assertEqual(keys[-2:], ["stub", "source"])
+
+    def test_invalid_arguments_rejected_before_write(self):
+        self.assertNotEqual(run_script(MAKE).returncode, 0)
+        for flag in ("--cp", "--cn"):
+            for bad in ("0", "-1e-15", "nan", "inf", "-inf"):
+                with self.subTest(flag=flag, bad=bad):
+                    tmp = tempfile.TemporaryDirectory()
+                    self.addCleanup(tmp.cleanup)
+                    p = run_script(MAKE, tmp.name, flag, bad)
+                    self.assertNotEqual(p.returncode, 0)
+                    self.assertEqual(os.listdir(tmp.name), [])
+                    self.assertTrue(p.stderr.strip())
 
 
 if __name__ == "__main__":
