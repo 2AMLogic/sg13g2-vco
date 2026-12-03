@@ -296,6 +296,88 @@ pn_verdict() {
 }
 
 # --------------------------------------------------------------------------
+# The upstream half of the shared pipeline (issue #526): the helpers below are
+# the ONE definition of the impulse schedule, the four CSV schemas, the
+# port-noise flatness figure and the per-realization extraction that
+# run_isf_pilot.sh and klt-sim/reduce_isf_fleet.sh used to carry twice, for
+# the same reason pn_reduce_ports exists (see its header).
+# --------------------------------------------------------------------------
+
+# pn_init_schedule
+# Derive PN_IMP_DT, PN_IMP_TIMES and PN_TSTOP_S (globals) from PN_F0_NOM,
+# PN_IMP_NPER, PN_N_IMP and PN_IMP_T1. Call after any override of the first two.
+pn_init_schedule() {
+  PN_IMP_DT="$(awk -v f="${PN_F0_NOM}" -v n="${PN_IMP_NPER}" -v m="${PN_N_IMP}" \
+                 'BEGIN{ printf "%.12e", (n + 1.0/m)/f }')"
+  PN_IMP_TIMES="$(pn_imp_times "${PN_IMP_T1}" "${PN_IMP_DT}" "${PN_N_IMP}")"
+  PN_TSTOP_S="$(awk -v t1="${PN_IMP_T1}" -v dt="${PN_IMP_DT}" -v m="${PN_N_IMP}" \
+                  'BEGIN{ printf "%.12e", t1 + m*dt }')"
+}
+
+# pn_write_csv_headers
+# Truncate and write the header line of ISF_CSV, REAL_CSV, NOISE_CSV and
+# SUMMARY_CSV. The REAL_CSV layout is the one pn_reduce_ports indexes by column.
+pn_write_csv_headers() {
+  echo "port,realization,dq_c,impulse,t_imp_s,phi_rad,dphi_rad,gq_rad_per_C,plateau_ripple_s,n_plateau" > "${ISF_CSV}"
+  echo "port,realization,dq_c,f0_hz,vpp_diff_v,gq_rms_trapz,gq_rms_sample,c0,c1,c2,c3,max_phase_gap_rad,n_phases,null_floor_s,n_crossings_unmatched,l_1mhz_dbc,l_10mhz_dbc" > "${REAL_CSV}"
+  echo "port,freq_hz,inoise_a_per_sqrt_hz" > "${NOISE_CSV}"
+  echo "quantity,value,unit,note" > "${SUMMARY_CSV}"
+}
+
+# pn_noise_band_spread <port> <noise_csv>
+# Peak-to-peak spread of the port's inoise over the band, in % of the band
+# mid-value ("%.3f"), or "nan" with fewer than 2 rows.
+pn_noise_band_spread() {
+  awk -F, -v p="$1" '$1==p && NR>1 { n++; if (lo==""||$3+0<lo) lo=$3+0; if ($3+0>hi) hi=$3+0 }
+    END { if (n<2) print "nan"; else printf "%.3f", 100*(hi-lo)/(0.5*(hi+lo)) }' "$2"
+}
+
+# pn_reduce_realization <port> <idx> <dq> <dat_file> <scratch_dir> [wall_s]
+# Reduce one perturbed run: validity gate, crossings, ISF steps, rows appended
+# to ISF_CSV and REAL_CSV, and the progress line ("%4d s wall  " only when
+# wall_s is given). Reads THR, SI_TANK, SI_TAIL, F0_MEAS, VPP_MEAS and
+# <scratch_dir>/ref.cross from the caller. Returns 1 if the trace is invalid.
+# Never deletes <dat_file>: the fleet reducer reads archived traces.
+pn_reduce_realization() {
+  local port="$1" idx="$2" dq="$3" dat="$4" scratch="$5" wall="${6-}"
+  local run_id="${port}_r${idx}"
+  pn_require_valid_trace "${run_id}" "${dat}" "${PN_TMEAS_START}" "${PN_TSTOP_S}" || return 1
+
+  pn_crossings "${dat}" "${PN_TMEAS_START}" "${PN_TSTOP_S}" "${THR}" > "${scratch}/${run_id}.cross"
+  local steps base_rms n_far
+  steps="$(pn_isf_steps "${scratch}/ref.cross" "${scratch}/${run_id}.cross" \
+                        "${PN_IMP_TIMES}" "${PN_PLATEAU_FRAC}" "${PN_TSTOP_S}")"
+  base_rms="$(echo "${steps}" | awk '$1 == "BASE" { print $3 }')"
+  n_far="$(echo "${steps}" | awk '$1 == "GUARD" { print $5 }')"
+
+  : > "${scratch}/${run_id}.gamma"
+  local tag k t_imp phi tb ta dtau dphi ripple n_pl gq
+  while read -r tag k t_imp phi tb ta dtau dphi ripple n_pl; do
+    [[ "${tag}" == "IMP" ]] || continue
+    : "${tb}" "${ta}" "${dtau}"
+    gq="$(awk -v d="${dphi}" -v q="${dq}" "${PN_AWK_FINITE}"' BEGIN{ if (!pn_fin(d) || !pn_fin(q) || q + 0 == 0) print "nan"; else printf "%.8e", d/q }')"
+    echo "${port},${idx},${dq},${k},${t_imp},${phi},${dphi},${gq},${ripple},${n_pl}" >> "${ISF_CSV}"
+    # An impulse with no finite phase/ISF is NOT silently dropped from the
+    # ensemble: it lowers n_phases, which pn_reduce_ensemble requires to equal
+    # the number of impulses (issue #137).
+    if pn_is_finite "${phi}" && pn_is_finite "${gq}"; then echo "${phi} ${gq}" >> "${scratch}/${run_id}.gamma"; fi
+  done <<<"${steps}"
+
+  local rms_t rms_s c0 c1 c2 c3 maxgap ngam si l1 l1hl l10 l10hl
+  read -r rms_t rms_s c0 c1 c2 c3 maxgap ngam <<<"$(pn_gamma_stats "${scratch}/${run_id}.gamma")"
+  si="${SI_TANK}"; [[ "${port}" == "tail" ]] && si="${SI_TAIL}"
+  read -r l1 l1hl <<<"$(pn_l_dbc "${rms_t}" "${si}" "1e6")"
+  read -r l10 l10hl <<<"$(pn_l_dbc "${rms_t}" "${si}" "10e6")"
+  : "${l1hl}" "${l10hl}"
+
+  echo "${port},${idx},${dq},${F0_MEAS},${VPP_MEAS},${rms_t},${rms_s},${c0},${c1},${c2},${c3},${maxgap},${ngam},${base_rms},${n_far},${l1},${l10}" >> "${REAL_CSV}"
+  local wall_txt=""
+  [[ -z "${wall}" ]] || wall_txt="$(printf '%4d s wall  ' "${wall}")"
+  printf "[%s] %sdq=%s C  Gq_rms=%s rad/C  L(1MHz)=%s dBc/Hz  (null floor %s s, %s unmatched)\n" \
+         "${run_id}" "${wall_txt}" "${dq}" "${rms_t}" "${l1}" "${base_rms}" "${n_far}"
+}
+
+# --------------------------------------------------------------------------
 # pn_reduce_ports <real_csv>
 # The ONE definition of the ISF reduce-and-publish prerequisites that
 # run_isf_pilot.sh and klt-sim/reduce_isf_fleet.sh share (issue #341). Both

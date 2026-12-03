@@ -2,6 +2,7 @@
 # Simulator-free fixture for phase-noise measurement validity (issue #137):
 # pn_verdict, pn_is_finite, pn_gamma_stats, pn_inoise_from_log and
 # pn_reduce_ensemble on synthetic inputs. Prints PASS/FAIL lines. No ngspice.
+# shellcheck disable=SC2034  # fixture sets globals that pn_bench.sh helpers read
 set -u
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SIM_DIR="$(cd "${HERE}/../.." && pwd)"
@@ -212,6 +213,45 @@ else
     expect "summary rows ${s}" "${n}" "${counts[i]}"
   done
 fi
+
+# ---- shared upstream helpers (issue #526) -----------------------------------
+(
+  # shellcheck disable=SC2034  # read by pn_init_schedule (pn_bench.sh)
+  PN_F0_NOM=4e9; PN_IMP_NPER=10; PN_N_IMP=4; PN_IMP_T1=1e-8
+  pn_init_schedule
+  echo "${PN_IMP_DT} ${PN_TSTOP_S} ${PN_IMP_TIMES}" > "${T}/sched.out"
+)
+want_dt="$(awk 'BEGIN{ printf "%.12e", (10 + 1.0/4)/4e9 }')"
+want_ts="$(awk -v dt="${want_dt}" 'BEGIN{ printf "%.12e", 1e-8 + 4*dt }')"
+read -r got_dt got_ts _rest < "${T}/sched.out"
+expect "pn_init_schedule PN_IMP_DT" "${got_dt}" "${want_dt}"
+expect "pn_init_schedule PN_TSTOP_S" "${got_ts}" "${want_ts}"
+expect "pn_init_schedule PN_IMP_TIMES non-empty" "$([[ -n "${_rest}" ]] && echo y)" y
+
+ISF_CSV="${T}/h-isf.csv"; REAL_CSV="${T}/h-real.csv"; NOISE_CSV="${T}/h-noise.csv"; SUMMARY_CSV="${T}/h-sum.csv"
+echo stale > "${ISF_CSV}"
+pn_write_csv_headers
+expect "pn_write_csv_headers isf cols" "$(head -1 "${ISF_CSV}" | awk -F, '{print NF}')" 10
+expect "pn_write_csv_headers real cols" "$(head -1 "${REAL_CSV}" | awk -F, '{print NF}')" 17
+expect "pn_write_csv_headers real col 16" "$(awk -F, '{print $16}' "${REAL_CSV}")" l_1mhz_dbc
+expect "pn_write_csv_headers noise" "$(cat "${NOISE_CSV}")" "port,freq_hz,inoise_a_per_sqrt_hz"
+expect "pn_write_csv_headers summary" "$(cat "${SUMMARY_CSV}")" "quantity,value,unit,note"
+expect "pn_write_csv_headers truncates" "$(wc -l < "${ISF_CSV}" | tr -d ' ')" 1
+
+printf '%s\n' "port,freq_hz,inoise" "tank,1,9" "tank,2,11" "tail,1,5" > "${T}/nz.csv"
+expect "pn_noise_band_spread two rows" "$(pn_noise_band_spread tank "${T}/nz.csv")" "20.000"
+expect "pn_noise_band_spread one row" "$(pn_noise_band_spread tail "${T}/nz.csv")" nan
+expect "pn_noise_band_spread no rows" "$(pn_noise_band_spread none "${T}/nz.csv")" nan
+
+# pn_reduce_realization: an invalid (empty) trace is refused and leaves the dat file alone.
+: > "${T}/empty.dat"; : > "${T}/ref.cross"
+# shellcheck disable=SC2034  # read by pn_reduce_realization (pn_bench.sh)
+PN_TSTOP_S="${got_ts}"; THR=0; PN_IMP_TIMES=""
+if pn_reduce_realization tank 1 1e-15 "${T}/empty.dat" "${T}" >/dev/null 2>&1; then
+  fail "pn_reduce_realization accepted an empty trace"
+else pass "pn_reduce_realization refuses an empty trace"; fi
+expect "pn_reduce_realization keeps the trace file" "$([[ -f "${T}/empty.dat" ]] && echo y)" y
+expect "pn_reduce_realization wrote no REAL_CSV row on refusal" "$(wc -l < "${REAL_CSV}" | tr -d ' ')" 1
 
 if [[ "${fails}" -ne 0 ]]; then echo "${fails} check(s) failed"; exit 1; fi
 echo "all cases passed"
