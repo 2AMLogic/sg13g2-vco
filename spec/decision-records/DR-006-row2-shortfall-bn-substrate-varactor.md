@@ -289,237 +289,191 @@ Dependencies on the outcome:
   Decisions 2, 4 and 5 are untouched. Nothing above this line is edited.
 - **Written by**: Builder agent, issue #534.
 
-### Why the relax route could not stand
+### Two reference checks
 
-The EE-key review of the ratification PR (#465) found that Decision 1's
-clearing screen has an empty feasible set over the four geometries it names,
-from committed evidence alone, so Decision 3 decided a relax before any
-campaign ran. Two reference checks, reproducible with
-`python3 -I sim/tank-screen/dr006_screen.py --selfcheck`:
+1. In the substrate-connected small-cell tank, the effective cell is 18.99 fF
+   at oscillator Vctrl = 3.3 V and 14.07 fF at 0 V. Their ratio, **1.350**,
+   misses 1.427 regardless of the fixed tank capacitance F.
+2. For the historical **well-tied** bank of 16 small cells per side,
+   V = (16/2) × 10.4522 = **83.62 fF**. At the clearing threshold,
+   0.227V = **18.98 fF**, below the 20.57 fF baseline MIM. For the same
+   count wired to substrate, V ≈ 8 × 18.99 = **151.9 fF** and 0.227V
+   would be **34.5 fF** *if* that cell reached 1.427. At its measured
+   1.350, equation (1) instead allows 0.0632V, about **9.6 fF**.
+   Use each bank's own effective capacitance and ratio for its budget.
+   [Tank sizing and tank A/B calibration](../../design/README.md)
 
-1. The substrate-connected small cell is 18.99 / 14.07 fF effective
-   (`design/README.md:526`), **1.350**, below the 1.427 threshold.
-2. The historical differential bank is 8 x 10.4522 fF = **83.62 fF** at Cmax
-   (`design/README.md:344`), not the ~90 fF the record assumed. At F/V =
-   0.227 that leaves **18.98 fF** for fixed C, below the baseline `cap_cmim`
-   alone (20.57 fF) before any parasitic. The 1.427 threshold therefore does
-   not buy the budget it was set for.
+### Screening method
 
-The operator's answer to that finding is the ruling above: the shortfall is
-design work.
+Run `python3 -I sim/tank-screen/dr006_screen.py --table` to reproduce the
+candidate calculations or `--selfcheck` for the reference values. All tank
+results below are small-signal predictions. No new simulation was run.
 
-### The junction's geometry law (resolves the Context's open assumption)
+- **Core.** The well-tied record measures parallel capacitance and loss at
+  each bias and frequency. Reconstruct its admittance using B = 2πfC and
+  G = B/Q. Interpolate G and B on the fitted inductor's frequency grid,
+  anchoring 5 GHz with the dense sweep's scalar at the same bias. The two
+  bias columns throughout are in oscillator order **3.3 V / 0 V** (record
+  0 V / 3.3 V). Preserve that order even when the susceptances reverse.
+  For example, the large core measures 489.26 / 260.76 fF at 1 GHz and
+  **80.8404 / 119.004 fF at 5 GHz**. [Scalar record](../../sim/varactor-characterization/records/20260909-231619-de50891.csv) · [Frequency sweeps](../../sim/varactor-characterization/records/20260909-231619-de50891-curves)
+- **Junction.** With the well at 3.3 V DC and bn on substrate, the card's
+  dominant sidewall capacitance is J = cjp × pj × (1 + 3.3/php)^(-mjsw),
+  or 0.6466 fF/µm of well perimeter. The deck gives
+  `pj = 2 × [Nx × (0.38µ + l) + 1.11µ + Ny × (w + 0.97µ)]` and
+  `rsubw = (0.2596 / sqrt(Nx^0.6952)) / (w + 0.0009212)` (lengths in m).
+  Add the **series R-J admittance**, 1/(rsubw + 1/(jωJ)), in parallel with
+  the core. For small/mid/large, J is 8.41/15.26/30.55 fF and rsubw is
+  281/173/125 Ω per unit. Xlarge contains four large units in parallel,
+  preserving their Q. The small-cell A/B calibration implies 8.50–8.54 fF.
+  Only that geometry has this substrate cross-check. The screen applies
+  nominal card parameters at every corner. Final clearing requires
+  measured substrate-connected endpoints and J. [Decks](../../sim/bn-substrate-tank/records/20261009-002323-383f22e/decks) · [Parallel-bank evidence](../../sim/varactor-characterization/README.md)
+- **Tank.** N identical cells per side present N/2 cells at the differential
+  port. At each endpoint find the first inductive-to-capacitive zero of
+  Im[1/(2 Z_p11(f)) + (N/2) Y_cell(f) + jωF], interpolated on the committed
+  0.30–8.00 GHz grid within the validated fit. Report the arithmetic mean
+  of the two resonances and their larger/smaller ratio. At 5 GHz, DR-003's
+  loss rule gives 1/Q_loaded = 1/Q_L + G_cap/B_cap, with Q_L = 10.2804
+  (raw EM), G_cap = (N/2) Re(Y_cell) + ωF/140 and
+  B_cap = (N/2) Im(Y_cell) + ωF. Use the lower of the two endpoint Qs.
+  This approximation omits the HBT pair and large-signal loading.
+  [p11 fitted impedance and measured Q](../../sim/inductor-model/em-extraction/records/20260910-052657-3896421-em-vs-analytic.csv) · [DR-003 row 5](DR-003-target-spec-ratification.md)
+- **Fixed C.** Baseline F = 25.71 fF combines the 20.57 fF MIM and an
+  estimated 5.14 fF parasitic from the pre-#79 elaboration. The minimum
+  legal MIM (1.14 µm, 2.13 fF) with that same estimate gives 7.27 fF.
+  Both are layout scenarios. F = 0 and the integer-fF grid are sensitivity
+  checks. Extraction must establish the fixed capacitance of a retune.
 
-The Context assumed the small cell's junction fraction j = J / `Cmin_int`
-might transfer to other geometries, and flagged that as unmeasured. The
-committed PDK card answers it. Every bn-substrate deck carries the
-`sg13_hv_svaricap` well parasitics verbatim
-(`sim/bn-substrate-tank/records/*/decks/*.spice`;
-`sim/tools/svaricap_overlay.py`): a native `dsubw` diode with
-`cjo = 1.444E-15 vj = 0.1 m = 0.1052 cjp = 1.117E-09 php = 0.457
-mjsw = 0.2595`, `pj = 2 x [(Nx (0.38u + l) + 1.11u) + Ny (w + 0.97u)]`, in
-series with `rsubw = (0.2596 / Nx^0.6952) / (w + 0.0009212)`.
+### Recorded geometries
 
-- **J is sidewall.** In the committed runs the well sits on the tank node at
-  3.3 V DC, so the junction sees a constant 3.3 V reverse bias whatever
-  Vctrl is: J is a constant added to the cell, and it does not tune. The area
-  term is `cjo x area` with area in m^2 (about 1e-26 F); the capacitance is
-  `cjp x pj x (1 + 3.3/0.457)^-0.2595` = **0.6466 fF per um of well
-  perimeter**. The #95 overlay changes `vj` only, so J is the same with and
-  without it.
-- **Cross-check on the one calibrated cell.** `mos_small` (w 3.74, l 0.30,
-  Nx 1): pj = 13.00 um, J = **8.41 fF** by the card; the tank A/B record
-  (`sim/bn-substrate-tank/records/20261009-002323-383f22e/`) implies 18.99 -
-  10.45 = 8.54 and 14.07 - 5.57 = 8.50 fF. Agreement 1.1-1.6 %.
-- **Consequence.** J scales with perimeter while the core scales with gate
-  area, so j **falls** as the cell grows: 1.51 (`mos_small`) -> 0.29
-  (`mos_mid`) -> 0.12 (`mos_large`) at the `Cmin` end. The larger cells pass
-  the 1.427 device ratio comfortably (below); what fails for them is row 5.
+The table gives per-cell effective capacitances Im(Y_cell)/ω at 5 GHz. The
+worst directed ratio covers both endpoints at all five MOS sections
+(`tt`, `ss`, `sf`, `fs`, `ff`) at −40 and +27 °C. Missing either
+endpoint or its curve makes that geometry's screen incomplete.
 
-### Screen (arithmetic on committed inputs; no simulation was run)
+| Geometry (w/l in µm, Nx) | TT/+27 °C per cell, 3.3 V / 0 V (fF) | Directed ratio | Lowest directed ratio and corner |
+|---|---:|---:|---|
+| small (3.74/0.30, 1) | 18.81 / 13.93 | 1.3506 | 1.3349, ss/+27 °C |
+| mid (6.00/0.55, 4) | 113.56 / 67.03 | 1.6940 | 1.6719, ss/+27 °C |
+| large (9.74/0.80, 10) | 110.95 / 149.11 | 0.7441 | 0.7219, ff/−40 °C |
+| xlarge (4 × large) | 443.80 / 596.45 | 0.7441 | 0.7219, ff/−40 °C |
 
-Reproduce with `python3 -I sim/tank-screen/dr006_screen.py --table`. Every
-input below is a committed record; the labels are **[M]** measured in a
-committed record, **[C]** computed from the committed PDK card, **[A]**
-arithmetic on those, **[E]** estimate.
+**Candidates 1–7.** Each row uses one integer N/side, one F and the same
+wiring (gate on VCTRL, well on tank, bn on substrate). The search covers
+N = 1…400. For each F the tool displays the in-band bank nearest 5 GHz,
+or N = 1 if none is in band. “0.227V” is the hypothetical budget at the
+threshold, using the larger endpoint capacitance of *this bank*. The next
+column uses its **actual** directed ratio in equation (1). “None” means
+the directed tank ratio cannot reach 1.3225 even at F = 0. Values are TT/+27 °C.
 
-Inputs at tt / 27 C unless a bound is named.
+| # | Cell | N/side | F (fF) | Bank 3.3 V / 0 V (fF) | 0.227V (fF) | Eq. (1) F_max (fF) | Centre (GHz) | Endpoint ratio | Loaded Q |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 | small | 11 | 0 | 103.47 / 76.61 | 23.49 | 6.67 | 4.975 | 1.1161 | 6.83 |
+| 2 | small | 10 | 7.27 | 94.06 / 69.64 | 21.35 | 6.06 | 4.990 | 1.1058 | 7.02 |
+| 3 | small | 8 | 25.71 | 75.25 / 55.72 | 17.08 | 4.85 | 4.941 | 1.0822 | 7.51 |
+| 4 | mid | 1 | 25.71 | 56.78 / 33.52 | 12.89 | 38.61 | 5.423 | 1.1190 | 3.07 |
+| 5 | mid | 2 | 7.27 | 113.56 / 67.03 | 25.78 | 77.22 | 4.849 | 1.2094 | 2.46 |
+| 6 | large | 1 | 25.71 | 55.48 / 74.56 | 16.92 | None | 4.943 | 1.1119 | 0.71 |
+| 7 | xlarge | 1 | 25.71 | 221.90 / 298.23 | 67.70 | None | 2.203 | 1.1329 | 0.55 |
 
-| input | value | source |
-|---|---|---|
-| Intrinsic core `Cmax` / `Cmin`, bn tied to the well [M] | `mos_small` 10.4522 / 5.5690 fF (5 GHz); `mos_mid` 110.98 / 53.40 (1 GHz); `mos_large` 489.26 / 260.76 (1 GHz); `mos_xlarge` 4 x `mos_large` | `sim/varactor-characterization/records/20260909-231619-de50891.csv`, tt, 27 C; 1 GHz where the 5 GHz extraction is loss-dominated (Q < 10) |
-| Intrinsic core Q at 5 GHz, `Cmax` end [M] | 44.79 / 2.73 / 0.39 / 0.39; worst over -40 and +27 C x 5 sections 42.68 / 2.60 / 0.37 (`ff`, -40 C) | same record, `q_5ghz` |
-| Junction J [C] | `mos_small` 8.41 fF (pj 13.00 um, `rsubw` 281 ohm, Q_J 13.5); `mos_mid` 15.26 (23.60 um, 173 ohm, 12.1); `mos_large` 30.55 (47.24 um, 125 ohm, 8.3); `mos_xlarge` 4 x 30.55 | the card above, at 3.3 V |
-| Inductor `p11` [M] | Q 10.28 at 5 GHz (raw EM); `l_fitted`(f) per side | `sim/inductor-model/em-extraction/records/20260910-052657-3896421-em-vs-analytic.csv` |
-| Fixed C | baseline F = 25.71 fF (`cap_cmim` 3.65 um 20.57 fF [M] + 5.14 fF parasitic, from the pre-#79 elaboration's F = 25.5-25.9 fF [M]); floor F = 7.27 fF (smallest legal MIM 1.14 um = 2.13 fF [C] + the same 5.14 fF [E]) | `design/README.md` "Tank sizing", "Row 2" |
+**Why the four miss.** Small fails the measured device threshold. Mid
+passes it in the card calculation, but its 5 GHz core Q is 2.73 at oscillator 3.3 V. Row 2 needs a varactor share of
+at least 59.5% and row 5 allows at most 19.4% at nominal Cmax. This
+contradiction holds for every N and F in that 5 GHz loss model. For
+large and xlarge, even reversing the endpoint order gives only 1/0.7441
+= 1.344 at nominal. With that favorable order the shares needed and
+allowed are 95.3% and 6.7%. A single large cell per side **can** reach the
+centre window at baseline F. Its resonances at oscillator 3.3 V and 0 V
+are 5.204 and 4.681 GHz. Its loss and tuning still miss. These are
+specific limits on this wiring, model and set of four geometries.
 
-Rules, all as ratified: row 2 needs (F + V)/(F + V/r) >= 1.3225 (eq. 1 above
-for the constant-L budget); row 5 needs loaded Q >= 6 at 5 GHz by DR-003's
-`1/Q ~ sum(share/Q)` with the inductor, the core, the junction (`1/(w rsubw
-J)`) and the fixed C (Q 140) as shares of the tank capacitance at the
-`Cmax` end; row 1 needs the endpoint-mean centre in 4.5-5.5 GHz. The realised
-ratio uses the EM-fitted `p11` L(f) in the self-consistent lumped solve of
-`sim/tank-screen/tank_screen.py`, calibrated on the 16-cell bn-substrate bench
-(model 1.109 against the record's 1.113 at 27 C). Differential bank: N cells
-per side present N/2 cells' worth to the differential port.
+### Other design candidates
 
-**Effective cell with the junction** [A]: `r_eff` = (`Ccore_max` + J) /
-(`Ccore_min` + J).
+| # | Candidate | Prediction or bound | Disposition |
+|---|---|---|---|
+| 8 | Reduce fixed C, same cells/wiring | F changes the tank ratio and leaves the device ratio unchanged. For small on p11, the **sampled** maximum is 1.12387 (N = 14/side, F = 0, centre 4.544 GHz), over in-band N = 1…400 and F = 0…20 fF in 1 fF steps. | Unsampled F has no certified resonance bound here. Changing F alone cannot clear small's device threshold or mid's incompatible nominal shares. |
+| 9 | Small on an ideal constant L, N = 11/side | At F = 0 the frequency ratio is √1.3506 = 1.162. Equation (1) permits 6.67 fF for row 2, below the 7.27 fF layout estimate. | Its device ratio still misses. A different inductor and extracted parasitics require their own resonance and loss calculation. |
+| 10 | Gate on tank, well on Vctrl | The core sees positive gate-to-well bias. The committed sweep does not cover that polarity. | Open. A bias sweep and a specified bank and fixed load are needed for range, centre and Q. |
+| 11 | Vary well DC bias while coupling RF into the well | For small, the card's electrostatic sidewall J varies from 14.52 to 8.41 fF over 0–3.3 V reverse (1.73× for J alone). The present circuit holds the well at 3.3 V DC. | An alternative RF/DC bias network is possible. Its loading, achievable bias, bank ratio and Q remain open. |
+| 12 | Antenna diodes as the tunable bank, fixed background C | The 5 GHz share check below fails at nominal for both sizes of both devices over the recorded biases, independent of the count. | No bank clears those two gates in this model. |
+| 13 | Switched fixed-C bands | Adjacent intervals must overlap. For example, 4.5–5.0 and 4.9–5.4 GHz jointly cover 1.20×, although each band spans less than 1.15×. | DR-001 excludes switching in v1. An actual design would need overlap at corners and specified switch loss. |
 
-| cell | C_eff `Cmax` / `Cmin` (fF) | `r_eff` tt/27 C | `r_eff` worst, -40/+27 C x 5 sections | device ratio >= 1.427 |
-|---|---|---|---|---|
-| `mos_small` | 18.86 / 13.97 | **1.3494** | 1.3338 (`ss`, 27 C) | **fails** |
-| `mos_mid` | 126.24 / 68.66 | 1.8386 | 1.8048 (`ss`, 27 C) | passes |
-| `mos_large` | 519.81 / 291.30 | 1.7844 | 1.7677 (`ss`, 27 C) | passes |
-| `mos_xlarge` | 2079.24 / 1165.20 | 1.7844 | 1.7677 (`ss`, 27 C) | passes |
+**Candidate 12 at 5 GHz.** For each diode take the most favorable capacitance
+ratio r and highest Q over all nine measured TT/+27 °C biases, allowing
+them to occur at different biases to give the diode the benefit of both.
+At Cmax the minimum tunable share for equation (1) is
+s = (1 − 1/1.3225)/(1 − 1/r). With Q_L = 10.2804 and Q_fixed = 140, row 5
+requires 1/Q_L + s/Q_diode + (1−s)/140 ≤ 1/6. The two share intervals
+are disjoint even on this optimistic basis. [Diode record](../../sim/varactor-characterization/records/20260909-231619-de50891.csv)
 
-The worst required corner is `ss` at +27 C for every cell: the core ratio
-falls with temperature (1.931 at -40 C, 1.877 at 27 C, `mos_small`, tt), so
-+27 C, not -40 C, sets the ratio bound. Q is set by `ff` at -40 C.
+| Record key | Cmin–Cmax (fF) | r | Best Q | Share needed | Share allowed |
+|---|---:|---:|---:|---:|---:|
+| dasm | 0.163–0.205 | 1.255 | 0.330 | 120.0% | 2.06% |
+| dalg | 9.54–15.03 | 1.577 | 0.273 | 66.7% | 1.70% |
+| dpsm | 0.225–0.328 | 1.460 | 0.443 | 77.4% | 2.77% |
+| dplg | 16.35–25.88 | 1.583 | 0.399 | 66.2% | 2.49% |
 
-**Candidates.** One row per candidate. "Row-1 bank" is the integer N per side
-whose centre lands nearest 5.0 GHz at the stated F. F_max is eq. (1) at the
-bank's own V. "Share" is the varactor's fraction of the tank capacitance at
-the `Cmax` end: row 2 needs at least the first figure, row 5 allows at most
-the second.
+**Candidates 14–18.** These legal intermediate geometries have no measured
+core admittance. For the same substrate wiring, solving
+`(r_int × C + J_parallel)/(C + J_parallel) ≥ 1.427` gives a conditional minimum core C at oscillator 0 V of
+`J_parallel × (1.427 − 1)/(r_int − 1.427)`. Here J_parallel is Im(Y_J)/ω
+at 5 GHz. The two illustrative intrinsic ratios are historical reference
+values. Neither is established for a probe. Bank count, fixed-C headroom,
+centre, tuning and loaded Q remain open for all five.
 
-| # | candidate; wiring; bank; F assumed | C_eff `Cmax` / `Cmin`, bank (fF) | `r_eff` | fixed-C headroom | loaded Q, 5 GHz | row-1 centre, `p11` | result |
-|---|---|---|---|---|---|---|---|
-| 1 | `mos_small` 3.74/0.30/Nx 1; gates on `VCTRL`, well on tank, bn = 0; N = 11/side; F = 0 (end of the F axis) | 103.7 / 76.9 | 1.3494 (worst 1.3338) | F_max/V = 0.062, but no F >= 0 realises row 2 | 7.0 | 4.99 GHz; ratio 1.116 (const-L 1.162) | **ruled out**: device ratio, row 2 |
-| 2 | same cell; N = 10/side; F = 7.27 fF (floor) | 94.3 / 69.9 | 1.3494 | F_max 5.8 fF < 7.27 | 7.2 | 5.00 GHz; 1.105 | ruled out: device ratio, row 2 |
-| 3 | same cell; N = 8/side; F = 25.71 fF (baseline) | 75.4 / 55.9 | 1.3494 | F_max 4.7 fF | 7.5 | 4.95 GHz; 1.082 | ruled out: device ratio, row 2 |
-| 4 | `mos_mid` 6.00/0.55/Nx 4; same wiring; N = 1/side; F = 25.71 fF | 63.1 / 34.3 | 1.8386 (worst 1.8048) | F_max/V = 0.870 -> 54.9 fF | **3.0** | 5.35 GHz; 1.144 | **ruled out**: row 5 |
-| 5 | `mos_mid`; N = 2/side; F = 7.27 fF | 126.2 / 68.7 | 1.8386 | F_max 109.9 fF | **2.4** | 4.78 GHz; 1.237 | ruled out: row 5 |
-| 6 | `mos_large` 9.74/0.80/Nx 10; N = 1/side (the minimum) | 519.8 / 291.3 (one cell is 6x the whole 5 GHz tank, 88.5 fF) | 1.7844 | n/a | **< 1** | no N >= 1 in 4.5-5.5 GHz | **ruled out**: row 5, row 1 |
-| 7 | `mos_xlarge` (4 x `mos_large` in parallel); N = 1/side | 2079 / 1165 | 1.7844 | n/a | < 1 | none | ruled out: row 5, row 1 |
-| 8 | lower fixed-C budget alone (design route), any cell | as above | unchanged: F does not enter `r_eff` | for `mos_small` the axis ends at F = 0 (row 1); for the larger cells F is not the binding row | | | **not a survivor on its own** |
-| 9 | `mos_small` on a dispersionless L (the limit of the inductor axis) | | 1.3494 | const-L ceiling 1.162 at F = 0; row 2 needs F <= 0.062 V, i.e. 6.4 fF at V = 104 fF (N = 11/side), under the 7.3 fF floor | | | ruled out; and no validated geometry is dispersionless: `p11` is the flattest usable (L_diff +7.0 % from 4.5 to 5.0 GHz, +7.9 % over the 4.25-4.85 GHz span the small-cell banks occupy), `p13` steeper, `p1` (Q 6.46) fails row 5 |
-| 10 | gates on the tank node, well on `Vctrl` (the other wiring) | | J leaves the tank node (r -> 1.88) but `V_GB` then sweeps the accumulation side | | | | **excluded per `design/README.md`** "Varactor polarity": "nearly no tuning". Not screened numerically: the record does not sweep `V_GB > 0` (missing quantity) |
-| 11 | the junction as the tuning element (J 14.52 -> 8.41 fF over 0 -> 3.3 V reverse, 1.73x) | | | | | | unreachable: J varies only if the well voltage varies, i.e. the well is off the tank node, and then the junction is not on the tank |
-| 12 | `dantenna` / `dpantenna` (the PDK's other tunable devices) | | 1.03-1.24 [M] | | device Q <= 1.7 at 1 GHz [M], so loaded Q < 1.7 | | ruled out: `sim/varactor-characterization/README.md` finding 2 |
-| 13 | band switching (option (c)) | | | every band needs (F_i + V)/(F_i + V/r) >= 1.3225 for continuity; with r = 1.3494 and `p11` that is the same 1.123 ceiling | | | cannot lift a within-band shortfall; out of scope per DR-001 and Decision 4 |
-| 14 | probe P1: 3.74/0.30/Nx 2; pj 14.36 um; J 9.29 fF, Q_J 15.5 [C] | | `Ccore_min` >= 8.81 fF (if `r_int` = 1.877) or >= 6.09 (if 2.078) gives `r_eff` >= 1.427 | | Q at 5 GHz >= ~10 needed at a ~75 % share | | **unqualified**: intrinsic C(V) and Q not in any record |
-| 15 | probe P2: 3.74/0.30/Nx 3; pj 15.72 um; J 10.16 fF, Q_J 16.4 | | >= 9.65 / >= 6.66 fF | | | | unqualified: same gap |
-| 16 | probe P3: 3.74/0.30/Nx 4; pj 17.08 um; J 11.04 fF, Q_J 16.6 | | >= 10.48 / >= 7.24 fF | | | | unqualified: same gap |
-| 17 | probe P4: 6.00/0.30/Nx 1; pj 17.52 um; J 11.33 fF, Q_J 10.0 | | >= 10.75 / >= 7.43 fF | | | | unqualified: same gap |
-| 18 | probe P5: 3.74/0.55/Nx 1; pj 13.50 um; J 8.73 fF, Q_J 13.0 | | >= 8.28 / >= 5.72 fF | | | | unqualified: same gap |
+| # | Probe (w/l in µm, Nx) | Card J (fF) | Core C required at r_int = 1.8769 / 2.0783 (fF) |
+|---|---|---:|---:|
+| 14 | P1 (3.74/0.30, 2) | 9.29 | 8.78 / 6.06 |
+| 15 | P2 (3.74/0.30, 3) | 10.16 | 9.61 / 6.64 |
+| 16 | P3 (3.74/0.30, 4) | 11.04 | 10.44 / 7.21 |
+| 17 | P4 (6.00/0.30, 1) | 11.33 | 10.65 / 7.35 |
+| 18 | P5 (3.74/0.55, 1) | 8.73 | 8.24 / 5.69 |
 
-Reading of the table:
+### Decision (amended)
 
-- **Rows 1-3 (`mos_small`).** The cell misses the device ratio by 5.4 %
-  (6.5 % at `ss`/27 C). It also fails row 2 on its own: with `p11`'s L(f)
-  the best realised ratio of any bank centred in row 1, at any F from 0 to
-  20 fF, is **1.123** (N = 14/side, F = 0, centre 4.55 GHz), because L_diff
-  rises toward the 9.42 GHz SRF and pulls the high end down. Loaded Q is
-  fine (7.0-7.5 by the rule; the committed bench reads 10.00 by its
-  phase-bandwidth estimator for the 16-cell bank, so the rule is the
-  conservative side). This is the same structural finding
-  `design/README.md` "Re-tune against the corrected netlist (#93)" states,
-  now with the F axis exhausted.
-- **Rows 4-7 (the larger cells).** The device ratio is not their problem:
-  with the card's J, `mos_mid` maps to 1.84, not the 1.427 the Context's
-  transfer assumption gave. Row 5 is: a `mos_mid` bank needs a varactor
-  share >= 53 % for row 2 and row 5 allows 19 % (loaded Q 2.3-3.0 at the
-  row-1 banks); `mos_large`/`mos_xlarge` have Q 0.39 at 5 GHz, where the
-  record's extracted ratio inverts (0.68), and one cell already exceeds the
-  whole tank. No corner in the campaign flips a Q miss of 2x or 15x.
-- **Rows 8-13 (the other named routes).** Reducing F, re-wiring, the PDK's
-  other devices and band switching each fail on arithmetic or on committed
-  measurement, as stated per row.
-- **Rows 14-18 (the wider geometry set).** This is the one route committed
-  evidence cannot close. `mos_small` misses the ratio figure of merit
-  (`Ccore_min` / pj = 0.428 fF/um against 0.614 needed if `r_int` = 1.877,
-  or 0.424 if `r_int` = 2.078) while `mos_mid` has it (2.26) and fails only
-  Q. Whether a legal geometry has both is **not determined by any record**.
+1. Under `r24-vco-dr006`, a shortfall returns to design work. Row 2
+   remains binding at 1.15, with a 1.20 stretch. Any new X/Y bound needs
+   a separate operator ruling supported by a requirement.
+2. **#198 stays parked on #534.** Retire its proposed four-geometry,
+   270-corner inventory and associated 1,080-device expectation on
+   ratification. The nominal contradictions above justify holding that
+   campaign. The operator sets any replacement inventory, counts, preflight
+   expectations and fallback after reviewing the evidence.
+3. **Permit a bounded device bench before campaign admission.** The operator
+   may commission selected P1–P5 or another specified design with small as
+   a control. Start with well-tied and substrate-connected admittance versus
+   frequency and bias, including both endpoints at TT/+27 °C. This measures
+   J and the loss tradeoff directly. A promising result justifies extending
+   that bench to the remaining clearing corners. A missing datum stays open.
+   For admission to the full #198 campaign, require one integer N per side
+   and one layout-supported F that meet the 1.427 device threshold, the
+   1.3225 tank-capacitance ratio, the 1.15 frequency ratio, loaded Q ≥ 6
+   at 5 GHz and the 4.5–5.5 GHz endpoint-mean centre across the ten required
+   corners. Report that bank, F and both oscillator-pin endpoints per
+   corner. The screen's two positive F scenarios assume the estimated
+   parasitic. Final clearance uses the measured substrate-connected cell.
+   +125 °C is reported separately for this decision and remains required
+   for row-11 product signoff.
+4. A qualified campaign result identifies a cell for the separate design
+   retune. A valid measured miss returns to design work. An empty list
+   leaves unmeasured geometries open. A model-wide physical-limit finding
+   requires exhaustive valid coverage of the legal configurations or a
+   validated bound excluding at least one required gate for *every*
+   remaining geometry and realizable bank/load. A topology-level finding
+   also needs evidence for the proposed alternative bias networks.
+5. Row 2's condition cell now names both voltage coordinates and attributes
+   the 0.92V budget to DR-003's historical well-tied ratio of 1.88. The
+   substrate-connected example uses 1.350 in the same constant-L equation.
 
-**Missing evidence, kept apart from demonstrated limits.**
+### Consequences
 
-| kind | item |
-|---|---|
-| demonstrated limit (committed evidence + arithmetic) | `mos_small`: `r_eff` 1.349 < 1.427 and realised ratio <= 1.123 in row 1 on `p11` at any F; `mos_mid`: row 5 at every share row 2 needs; `mos_large`/`mos_xlarge`: row 5 and row 1; the F axis for `mos_small` (rows 8-9); the junction as tuning element, the antenna diodes and band switching (rows 11-13) |
-| missing evidence | the intrinsic C(V) and Q at 5 GHz of any geometry other than the four record points (probes P1-P5); the true parasitic F of a re-tuned layout (the 5.14 fF is the pre-#79 figure); the accumulation-side C(`V_GB` > 0) of the sg13_hv_svaricap, which is why row 10 is excluded on the committed reading of `design/README.md` rather than on a number |
-| model limits of this screen | lumped LC, no HBT loading, cell scaling assumed outside the 4x `mos_large` evidence, small-signal (no large-signal junction modulation), L(f) from the EM fit validated over 0.3-8.008 GHz |
-
-### Decision (amended; replaces the route of Decision 3 and the inventory of Decision 1)
-
-1. **"None clears" routes to design work.** Decision 3's fallback, the
-   option (a) row-2 supersession and its proposed X/Y text, is withdrawn.
-   Row 2 stays binding as ratified: target f_max/f_min >= 1.15, stretch
-   >= 1.20. Nothing in this record authorises X or Y; a different bound
-   needs a new operator ruling with a requirement behind it.
-2. **The four record geometries are ruled out** by the screen above, from
-   committed evidence. #198 does **not** run its 270-corner campaign on
-   them. Decision 1's clearing rule is unchanged and is what a campaign
-   applies to whatever it measures.
-3. **What qualifies a candidate for measurement.** All four, by arithmetic
-   on committed inputs, before any corner is run: (i) worst `r_eff` over
-   -40 and +27 C >= 1.427; (ii) with the bank's own V, eq. (1) leaves F_max
-   at or above the fixed C the layout will carry, and the realised ratio on
-   the intended inductor is >= 1.15; (iii) row 5's share at 5 GHz is at
-   least the share (ii) needs; (iv) an integer bank reaches the row-1
-   centre. The unqualified set is the geometries inside the legal box
-   (w 3.74-9.74 um, l 0.3-0.8 um, Nx 1-10) that no record measures, with
-   `Ccore_min` / pj >= 0.424-0.614 fF/um and a 5 GHz Q near the small
-   cell's; probes P1-P5 are the screen's named examples, not a ratified
-   inventory.
-4. **Outcome of a campaign on a qualified candidate.** A complete, valid
-   coverage of the required corners that clears identifies the cell for a
-   separate design retune under the existing rows (Decision 2). A measured
-   miss returns to design work under the binding row 2. Missing evidence
-   leaves the result open. An empty qualified set after that is a
-   demonstrated physical limit of the shipped varactor model and goes back
-   to the operator as a written finding; it is still not a relax.
-5. **Row-2 condition cell, sweep-coordinate wording.** Resolved by editing
-   the cell in the same PR as this amendment: "varactor `V` at Vctrl=0"
-   reads "varactor `V` at its `Cmax` end (DR-003 writes that end as
-   Vctrl=0, the characterization sweep's coordinate; in oscillator
-   coordinates it is Vctrl = 3.3 V)". The mapping is the one under
-   "Notation" above: the sweep's `vctrl_v = 3.3 - Vctrl`, so `vctrl_v` = 0
-   (`Cmax`, `V_GB` = 0) is oscillator Vctrl = 3.3 V. No number changes; the
-   row-2 grader constants read the min/max cells and are untouched. The
-   pinned inventories and the item-8 characterization digest are
-   regenerated with the guarded wrapper (`.github/scripts/regen-signoff.sh`).
-6. **#198.** Its hold stays. The four-geometry inventory, the 1,080-device
-   row count and the preflight expectation built on them are superseded
-   and must not be run; its fallback sentence ("points back to DR-006
-   fallback (a)") is replaced by items 1 and 4. Its next inventory is set
-   by the operator's disposition on this amendment, from item 3.
-
-### Alternatives considered (amendment)
-
-- **Run the 270 corners on the four geometries as ratified.** Not chosen:
-   every one is ruled out above from committed evidence. The run would
-   confirm a measured miss (`mos_small`) and three Q misses that no corner
-   flips, and could not produce a clearing cell.
-- **Relax row 2 now** (the withdrawn Decision 3). The ruling forbids it;
-   a bound placed just under a measured result would be a relax to pass.
-- **Ratify the probe set P1-P5 as #198's inventory here.** Not chosen:
-   which geometries to measure is design work, and the ruling sends design
-  work to the operator's disposition. The probes are named so that
-  disposition has a starting point.
-
-### Consequences (amendment)
-
-- **#198 stays parked on #534** and does not run its four-geometry campaign.
-  Its handoff is recorded on the issue; the body edit (inventory, counts,
-  preflight expectation, fallback) belongs to that issue's owner and
-  follows the operator's disposition.
-- **Row 2, its stretch and row 3's derived floor are unchanged.** #50, #53
-  and #94 keep waiting for a final netlist, as the original Consequences
-  state.
-- **The design route has three axes and the screen fixes their status:**
-  a wider geometry set (open: unqualified probes), a lower fixed-C budget
-  (exhausted for `mos_small`, not binding for the larger cells), and
-  another wiring, device or band switching (excluded on arithmetic or on
-  committed measurement). An inductor flatter in L(f) than `p11` would
-  move the realised ratio, but no validated geometry is flatter; that is
-  inductor work outside this record.
-- **Bad consequences.** The screen is arithmetic, not a measurement: the
-  `mos_small` row-2 finding rests on a lumped L(f) model calibrated at one
-  bench point (0.3 %), and the junction law on a card checked at one
-  geometry (1.6 %). Every probe may fail Q between the small and mid
-  points; the record's three points cannot say where Q falls. Until the
-  operator disposes, the netlist's centre stays outside row 1.
-- **Row-2 condition cell.** One wording change in `spec/target-spec.md`;
-  the grader/spec agreement check and the signoff inventories are
-  regenerated, and no verdict of record changes.
+The measured 4.05 GHz baseline centre and the best previously benched
+row-1-passing retune ratio of 1.122 belong to different banks. Neither is
+a product coverage claim. The market review places the 1.15 target among
+single-band varactor comparisons spanning about 1.03–1.29. A demonstrated
+limit below target would leave the requirement unmet and require design
+work for a competitive product. The row-3 gain floor still derives from
+the binding range. Loaded direct-drive swing, control curves, spectral
+performance, pushing, power and full-temperature coverage retain their
+existing measurement requirements. [Retune record](../../design/README.md) · [Market comparison at the reviewed head](https://github.com/2AMLogic/sg13g2-vco/pull/538#issuecomment-7390580499)

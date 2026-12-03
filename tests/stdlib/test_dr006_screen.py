@@ -1,12 +1,12 @@
 """Known-answer tests for sim/tank-screen/dr006_screen.py (DR-006 amendment,
-issue #534).  The script is run as a `python3 -I` subprocess; expected values
-here are the issue's two reference checks and the design/README.md figures,
-none of which is read from the script.
+issue #534).  Exercise the CLI against committed records and inject
+missing samples and hypothetical devices to check the qualification gate.
 """
 import json
 import unittest
+from unittest.mock import patch
 
-from _loader import run_script
+from _loader import load_module, run_script
 
 SCREEN = "sim/tank-screen/dr006_screen.py"
 
@@ -17,6 +17,7 @@ class Dr006ScreenTests(unittest.TestCase):
         proc = run_script(SCREEN, "--selfcheck")
         assert proc.returncode == 0, proc.stderr
         cls.sc = json.loads(proc.stdout)
+        cls.screen = load_module("dr006_screen", SCREEN)
 
     def test_labelled_not_evidence(self):
         self.assertIn("NOT EVIDENCE", self.sc["label"])
@@ -41,30 +42,94 @@ class Dr006ScreenTests(unittest.TestCase):
         for v in self.sc["j_tank_implied_ff"].values():
             self.assertAlmostEqual(self.sc["j_card_ff"], 8.4, delta=0.1)
             self.assertAlmostEqual(self.sc["j_card_ff"] / v, 1.0, delta=0.02)
-        self.assertAlmostEqual(self.sc["small_cell_ratio_card"],
-                               self.sc["small_cell_ratio_tank_calibrated"], delta=0.001)
+        ratio = self.sc["geoms"]["mos_small"]["nominal_ratio"]
+        self.assertAlmostEqual(ratio, self.sc["small_cell_ratio_tank_calibrated"], delta=0.001)
+        self.assertAlmostEqual(self.sc["substrate_bank_cmax_ff"], 151.93, delta=0.02)
 
-    def test_no_original_geometry_passes(self):
-        self.assertEqual(sorted(self.sc["verdicts"]), ["mos_large", "mos_mid", "mos_small", "mos_xlarge"])
-        for dev, status in self.sc["verdicts"].items():
-            self.assertEqual(status, "ruled out", dev)
-            self.assertTrue(self.sc["fails"][dev], dev)
+    def test_four_geometries_have_no_witness(self):
+        geoms = self.sc["geoms"]
+        self.assertEqual(set(geoms), {"mos_small", "mos_mid", "mos_large", "mos_xlarge"})
+        for dev, g in geoms.items():
+            self.assertIsNone(g["witness"], dev)
+            self.assertEqual(g["status"], "no qualifying bank in screen", dev)
+        self.assertLess(geoms["mos_small"]["nominal_ratio"], 1.427)
+        mid = geoms["mos_mid"]
+        self.assertGreater(mid["worst_ratio"][0], 1.427)
+        self.assertGreater(mid["share_needed"], 0.59)
+        self.assertLess(mid["share_allowed"], 0.20)
 
-    def test_small_cell_fails_the_device_ratio(self):
-        self.assertIn("device ratio", self.sc["fails"]["mos_small"])
-        self.assertNotIn("row 5 Q", self.sc["fails"]["mos_small"])
+    def test_lossy_cells_use_operating_frequency_and_differential_count(self):
+        # Dense TT/27 C core record: 80.8404 / 119.004 fF at 5 GHz.
+        g = self.sc["geoms"]["mos_large"]
+        c3, c0 = g["cell_ff"]
+        self.assertAlmostEqual(c3 - c0, 80.8404 - 119.004, places=4)
+        self.assertAlmostEqual(g["nominal_ratio"], 0.744, places=3)
+        b = g["cases"]["baseline"]
+        self.assertEqual(b["n_side"], 1)
+        self.assertAlmostEqual(b["v_3p3_ff"], 55.48, delta=0.01)
+        self.assertAlmostEqual(b["v_0_ff"], 74.56, delta=0.01)
+        self.assertGreater(b["f_vctrl3p3"], b["f_vctrl0"])
+        self.assertAlmostEqual(b["centre"] / 1e9, 4.94, delta=0.01)
+        self.assertLess(b["loaded_q"], 1.0)
+        x = self.sc["geoms"]["mos_xlarge"]["cases"]["baseline"]
+        self.assertAlmostEqual(x["v_3p3_ff"] / b["v_3p3_ff"], 4, places=4)
 
-    def test_larger_cells_fail_row_5_not_the_ratio(self):
-        for dev in ("mos_mid", "mos_large", "mos_xlarge"):
-            self.assertIn("row 5 Q", self.sc["fails"][dev])
-            self.assertNotIn("device ratio", self.sc["fails"][dev])
+    def test_sampled_small_cell_maximum_is_diagnostic(self):
+        best = self.sc["geoms"]["mos_small"]["best_sampled"]
+        self.assertEqual((best["n_side"], best["fixed_ff"]), (14, 0))
+        self.assertAlmostEqual(best["ratio"], 1.124, delta=0.001)
 
-    def test_small_cell_best_in_band_ratio_below_row_2(self):
-        # Even at F = 0 the p11 L(f) dispersion holds the small cell under 1.15;
-        # the constant-L ceiling sqrt(1.350) = 1.162 is not realised in band.
-        best = self.sc["max_realised_ratio_in_band"]["mos_small"]
-        self.assertGreater(best, 1.11)
-        self.assertLess(best, 1.15)
+    def test_diode_loss_at_required_share(self):
+        for d in self.sc["diodes"].values():
+            self.assertLess(d["q_best"], 0.45)
+            self.assertLess(d["share_allowed"], 0.028)
+            self.assertGreater(d["share_needed"], 0.66)
+
+    def test_missing_either_bias_leaves_qualification_open(self):
+        screen = self.screen
+        for bias in (0.0, 3.3):
+            with self.subTest(bias=bias):
+                rec = screen.load_varactor()
+                del rec["small", "ss", "27", bias]
+                g = screen.screen_geometry(rec, "mos_small", screen.p11_port())
+                self.assertEqual(g["missing"], [["ss", "27", bias]])
+                self.assertEqual(g["status"], "open: incomplete endpoints")
+                self.assertIsNone(g["witness"])
+
+    def test_mid_q_eight_does_not_combine_passes_from_different_banks(self):
+        screen = self.screen
+        rec = screen.load_varactor()
+        for corner in screen.CORNERS:
+            rec["mid", *corner, 0.0]["q5"] = 8
+        g = screen.screen_geometry(rec, "mos_mid", screen.p11_port())
+        self.assertGreater(g["worst_ratio"][0], 1.427)
+        self.assertGreater(g["cases"]["minimum_mim"]["ratio"], 1.15)
+        self.assertTrue(all(row["loaded_q"] < 6 for row in g["cases"].values()))
+        self.assertIsNone(g["witness"])
+
+    def test_witness_identifies_one_implementable_bank_at_all_corners(self):
+        screen = self.screen
+        weak_corner = None
+
+        def measured_endpoint(rec, dev, corner, bias, frequencies, curves):
+            q = 2 if corner == weak_corner else 100
+            cap = (30 if bias == 0 else 12) * 1e-15
+            return [screen.core_y(f, cap, q) for f in frequencies]
+
+        with patch.object(screen, "endpoint", measured_endpoint):
+            port = screen.p11_port()
+            witness = screen.screen_geometry({}, "mos_mid", port)["witness"]
+            self.assertIsNotNone(witness)
+            self.assertGreater(witness["fixed_ff"], 0)
+            self.assertEqual(len(witness["corners"]), 10)
+            for b in witness["corners"].values():
+                self.assertEqual((b["n_side"], b["fixed_ff"]), (witness["n_side"], witness["fixed_ff"]))
+                self.assertTrue(4.5e9 <= b["centre"] <= 5.5e9)
+                self.assertGreaterEqual(b["ratio"], 1.15)
+                self.assertGreaterEqual(b["tank_c_ratio"], 1.3225)
+                self.assertGreaterEqual(b["loaded_q"], 6)
+            weak_corner = ("ss", "-40")
+            self.assertIsNone(screen.screen_geometry({}, "mos_mid", port)["witness"])
 
 
 if __name__ == "__main__":

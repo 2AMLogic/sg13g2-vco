@@ -10,41 +10,13 @@ result.  Every input is a committed record or a committed PDK model card; the
 script only does the algebra the amendment writes out, so a reviewer can
 re-derive each cell of its table.  It writes nothing.
 
-METHOD.  Oscillator coordinates throughout (Cmax at Vctrl = 3.3 V, Cmin at
-Vctrl = 0; DR-006 "Notation").
-  * Intrinsic MOS core, bn tied to the well: sim/varactor-characterization/
-    records/20260909-231619-de50891.csv, c_5ghz_f / q_5ghz (1 GHz C where the
-    5 GHz extraction is loss-dominated, Q5 < 10; for a series R-C Ceff/C is
-    Q^2/(1+Q^2), so a Q of 2.7 reads 12 % low).
-  * Well-to-substrate junction, bn = substrate: the PDK `dsubw` card and the
-    `sg13_hv_svaricap` area/pj/rsubw expressions copied verbatim into every
-    committed bn-substrate deck (sim/bn-substrate-tank/records/*/decks/*.spice)
-    and sim/tools/svaricap_overlay.py.  The well sits on the tank node (3.3 V
-    DC), so the junction sees a constant 3.3 V reverse bias whatever Vctrl is:
-    J is a constant added to the cell.  Its zero-bias area term (cjo x area,
-    area in m^2) is ~1e-26 F in these runs; the capacitance is the sidewall
-    term, cjp x pj x (1 + 3.3/php)^-mjsw.  Checked against the tank-calibrated
-    mos_small value (design/README.md: 18.99 - 10.46 / 14.07 - 5.57 fF).
-  * r_eff = (Ccore_max + J) / (Ccore_min + J)  (DR-006 "What the junction does").
-  * Row 2, constant L (DR-006 eq. 1): F <= V (1 - R/r) / (R - 1), R = 1.3225.
-    Realised ratio with the EM-fitted p11 L(f): the self-consistent lumped
-    solve of sim/tank-screen/tank_screen.py (f0_of), two inductors in series,
-    C_diff = F + (N/2) x C_eff.
-  * Row 5, DR-003's 1/Q ~ sum(share_i / Q_i) at 5 GHz with the shares taken at
-    the Cmax end of the tank: inductor q_em (p11, 5 GHz), MOS core q_5ghz at
-    the Cmax end, junction 1/(w rsubw J), fixed C 140 (DR-003's MIM figure).
-    Q falls as the varactor share rises, so the share at which Q = 6 is the
-    largest varactor share row 5 allows; row 2 needs at least 1/(1 + F_max/V).
-  * Row 1: centre = arithmetic mean of the two endpoint f0 (design/README.md,
-    "Candidate re-tune (#93)"), in 4.5-5.5 GHz.
-
-LIMITS.  Lumped LC; no HBT pair loading; cell scaling assumed (the record's
-mos_xlarge evidence covers 4x mos_large only); small-signal, tt/27 C inputs
-with the -40/+27 C and process spread of the record quoted as bounds; no
-large-signal junction modulation; the ~5 fF parasitic part of F is the pre-#79
-elaboration figure and is assumed unchanged and lossless; the rule reads about
-30 % below the committed bench's phase-bandwidth Q for the 16-cell bank
-(10.00 at 27 C), so it is the conservative side for the small cell.
+For each oscillator bias, reconstruct core Y(f) from the well-tied record's
+parallel C and Q, and add the card's series R-J branch to substrate. Solve for
+zero tank susceptance on the validated p11 grid. DR-003's loss shares are
+evaluated at 5 GHz. All gate decisions refer to one integer bank and one fixed
+capacitance over the ten clearing corners. These small-signal predictions omit
+active loading. Junction temperature/process variation and layout parasitics
+require measurement before clearance.
 """
 import argparse
 import csv
@@ -52,6 +24,8 @@ import json
 import math
 import os
 import sys
+from bisect import bisect_left
+from pathlib import Path
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -98,9 +72,18 @@ PROBES = {
     "P4": dict(w=6.00e-6, l=0.30e-6, Nx=1, Ny=1),
     "P5": dict(w=3.74e-6, l=0.55e-6, Nx=1, Ny=1),
 }
-R_INT_MEASURED = (1.8769, 2.0783)                # min / max over the record, tt/27 C
+R_INT_EXAMPLES = (1.8769, 2.0783)  # conditional intrinsic ratios for unmeasured probes
 CORNER_ORDER = ["tt", "ss", "sf", "fs", "ff"]
 CLEAR_TEMPS = ("-40", "27")   # DR-006 Decision 1; +125 C neither clears nor fails
+
+CURVES = Path(VAR_CSV).parent / (Path(VAR_CSV).stem + "-curves")
+FREQ = 5e9
+CORNERS = [(c, t) for c in CORNER_ORDER for t in CLEAR_TEMPS]
+NOMINAL = ("tt", "27")
+BIASES = (0.0, 3.3)  # record coordinates, oscillator 3.3 and 0 V respectively
+MAX_BANK = 400
+F_CASES = {"zero": 0.0, "minimum_mim": ts.mim_c(MIM_MIN_SIDE_M) + F_PAR_F,
+           "baseline": MIM_BASE_F + F_PAR_F}
 
 
 def junction(g):
@@ -118,307 +101,269 @@ def q_j(j_unit, rsub_unit, f=5e9):
     return 1.0 / (2.0 * math.pi * f * j_unit * rsub_unit)
 
 
+def core_y(f, c, q):
+    """The bench records parallel capacitance B/omega and Q = B/G."""
+    b = math.tau * f * c
+    return complex(b / q, b)
+
+
 def load_varactor(path=VAR_CSV):
     rows = {}
     with open(path) as fh:
         for r in csv.DictReader(fh):
-            if r["device_class"] != "mos" or r["status"] != "PASS":
-                continue
-            key = (r["device_key"], r["corner_label"], r["temp_c"], float(r["vctrl_v"]))
-            rows[key] = dict(c1=float(r["c_1ghz_f"]), c5=float(r["c_5ghz_f"]),
-                             q5=float(r["q_5ghz"]))
+            if r["status"] == "PASS":
+                c, q = float(r["c_5ghz_f"]), float(r["q_5ghz"])
+                if all(math.isfinite(x) and x > 0 for x in (c, q)):
+                    key = (r["device_key"], r["corner_label"], r["temp_c"], float(r["vctrl_v"]))
+                    rows[key] = dict(c5=c, q5=q)
     return rows
 
 
-def core_c_at(rec, dev, corner, temp, vrec):
-    """Intrinsic core C at record axis vctrl_v = vrec: the 5 GHz value when the
-    5 GHz extraction is not loss-dominated (Q5 >= 10), else the 1 GHz value."""
-    r = rec[(DEV_KEY[dev], corner, temp, vrec)]
-    return (r["c5"], "5 GHz") if r["q5"] >= 10.0 else (r["c1"], "1 GHz")
-
-
-def eff_cell(rec, dev, g, corner="tt", temp="27"):
-    """Effective cell at bn = substrate: intrinsic core + junction, oscillator
-    coordinates (cmax at Vctrl = 3.3 V, cmin at Vctrl = 0).  qcore is the 5 GHz
-    Q of the Cmax end, the row-5 quantity."""
-    j = g.get("units", 1) * junction(g)[0]
-    cmax, basis = core_c_at(rec, dev, corner, temp, 0.0)   # Vctrl = 3.3 V
-    cmin, _ = core_c_at(rec, dev, corner, temp, 3.3)       # Vctrl = 0 V
-    return dict(cmax=cmax + j, cmin=cmin + j, j=j, ccore_max=cmax, ccore_min=cmin,
-                qcore_max=rec[(DEV_KEY[dev], corner, temp, 0.0)]["q5"], basis=basis)
-
-
-def r_eff(cell):
-    return cell["cmax"] / cell["cmin"]
-
-
-def f_max_const_l(r, R=R_ROW2):
-    """DR-006 eq. (1) as F/V: largest fixed-C fraction at capacitance ratio r
-    (-1 if r <= R)."""
-    if r <= R:
-        return -1.0
-    return (1.0 - R / r) / (R - 1.0)
-
-
-def share_needed_row2(r, R=R_ROW2):
-    """Varactor share of the tank capacitance at the Cmax end that eq. (1)
-    allows: 1 / (1 + F_max/V)."""
-    fm = f_max_const_l(r, R)
-    return float("inf") if fm < 0 else 1.0 / (1.0 + fm)
-
-
-def loaded_q_share(s_var, cell, qj, q_l):
-    """Loaded Q at 5 GHz when the varactor (core + junction) is the share
-    `s_var` of the tank capacitance at the Cmax end and the rest is fixed C."""
-    f_core = cell["ccore_max"] / cell["cmax"]
-    s_core, s_j = s_var * f_core, s_var * (1.0 - f_core)
-    inv = 1.0 / q_l + s_core / cell["qcore_max"] + s_j / qj + (1.0 - s_var) / Q_FIXED
-    return 1.0 / inv, dict(core=s_core, junction=s_j, fixed=1.0 - s_var)
-
-
-def share_for_q(q_target, cell, qj, q_l):
-    """Varactor share at which the loaded Q equals q_target.  Closed form of
-    loaded_q_share; Q falls monotonically with the share."""
-    f_core = cell["ccore_max"] / cell["cmax"]
-    a = f_core / cell["qcore_max"] + (1.0 - f_core) / qj - 1.0 / Q_FIXED
-    return (1.0 / q_target - 1.0 / q_l - 1.0 / Q_FIXED) / a
-
-
-def bank(curve, n_side, f_fixed, cell):
-    """Endpoint f0, centre, realised and constant-L ratios, and the varactor
-    share at the Cmax end, of an N/side bank."""
-    c_hi = f_fixed + n_side / 2.0 * cell["cmin"]   # Vctrl = 0   -> f_max
-    c_lo = f_fixed + n_side / 2.0 * cell["cmax"]   # Vctrl = 3.3 -> f_min
-    fa, fb = ts.f0_of(curve, c_hi), ts.f0_of(curve, c_lo)
-    if fa is None or fb is None:
-        return None
-    return dict(f_hi=fa, f_lo=fb, centre=0.5 * (fa + fb), ratio=fa / fb,
-                const_l=math.sqrt(c_lo / c_hi), n_side=n_side, f_fixed=f_fixed,
-                v=n_side / 2.0 * cell["cmax"], v_min=n_side / 2.0 * cell["cmin"],
-                s_var=n_side / 2.0 * cell["cmax"] / c_lo)
-
-
-def row1_banks(curve, f_fixed, cell, n_min=1, n_max=400):
-    return [b for n in range(n_min, n_max + 1)
-            for b in [bank(curve, n, f_fixed, cell)]
-            if b and BAND[0] <= b["centre"] <= BAND[1]]
-
-
-def best_in_band(curve, f_fixed, cell):
-    """The in-band bank whose centre is nearest 5.0 GHz (ties: the smaller N)."""
-    bs = row1_banks(curve, f_fixed, cell)
-    return min(bs, key=lambda b: (abs(b["centre"] - 5e9), b["n_side"])) if bs else None
-
-
-def max_realised_ratio_in_band(curve, cell):
-    """Largest realised f_hi/f_lo over every integer bank centred in row 1, and
-    the largest over F = 0 .. 20 fF in 1 fF steps (the F axis is swept because
-    the best N moves with F)."""
-    out = (0.0, None, None)
-    for step in range(0, 21):
-        for b in row1_banks(curve, step * 1e-15, cell):
-            if b["ratio"] > out[0]:
-                out = (b["ratio"], b["n_side"], step * 1e-15)
-    return out
-
-
-def worst_corners(rec, dev, g):
-    """(min r_eff, its corner) and (min core Q5, its corner) over the required
-    clearing corners (-40 and +27 C, five MOS sections)."""
-    rs, qs = [], []
-    for c in CORNER_ORDER:
-        for t in CLEAR_TEMPS:
-            if (DEV_KEY[dev], c, t, 0.0) not in rec:
-                continue
-            rs.append((r_eff(eff_cell(rec, dev, g, c, t)), c, t))
-            qs.append((rec[(DEV_KEY[dev], c, t, 0.0)]["q5"], c, t))
-    return min(rs), min(qs)
-
-
-def q_l_5ghz():
-    """p11 raw-EM Q at 5 GHz: the row-5 ratification basis (DR-003 §Row 5)."""
+def p11_port():
+    """Series pair of fitted p11 impedances, on the validated 0.3–8.008 GHz band."""
     with open(ts.EM_CSV) as fh:
-        rows = [r for r in csv.DictReader(fh) if r["geometry"] == "p11"]
-    return min(float(r["q_em"]) for r in rows if abs(float(r["f_hz"]) - 5e9) < 1e7)
+        rows = [r for r in csv.DictReader(fh)
+                if r["geometry"] == "p11" and 3e8 <= float(r["f_hz"]) <= 8.008e9]
+    freqs = [float(r["f_hz"]) for r in rows]
+    b_ind = [(1 / (2 * complex(float(r["re_z_fitted"]), float(r["im_z_fitted"])))).imag
+             for r in rows]
+    return freqs, b_ind, float(rows[freqs.index(FREQ)]["q_em"])
 
 
-def verdict(dev, g):
-    """Screen verdict for one of the four record geometries."""
-    r = g["r_eff"]
-    ratio_ok = g["r_eff_worst"][0] >= R_CLEAR
-    share_ok = g["share_allowed_row5"] >= g["share_needed_row2"]
-    centre_ok = any(c is not None for c in g["cases"].values())
-    row2_ok = g["max_realised_ratio_in_band"][0] >= 1.15
-    fails = [n for n, ok in (("device ratio", ratio_ok), ("row 5 Q", share_ok),
-                             ("row 1 centre", centre_ok), ("row 2, p11 L(f)", row2_ok))
-             if not ok]
-    return dict(device_ratio=ratio_ok, row5=share_ok, row1_centre=centre_ok,
-                row2_realised=row2_ok, fails=fails,
-                status="ruled out" if fails else "passes the screen")
+def endpoint(rec, dev, corner, bias, freqs, curves):
+    """Effective complex Y across the tank grid. Use the dense 5 GHz extraction at 5 GHz."""
+    device = DEV_KEY[dev]
+    scalar = rec.get((device, *corner, bias))
+    path = curves / ("svaricap_mos_%s_%sc_%.1fv.csv" % (*corner, bias))
+    if scalar is None or not path.is_file():
+        return None
+    with path.open() as fh:
+        names = fh.readline().split()
+        ci, qi = names.index("c_" + device), names.index("q_" + device)
+        samples = {}
+        for line in fh:
+            row = line.split()
+            f, c, q = float(row[0]), float(row[ci]), float(row[qi])
+            if not all(math.isfinite(x) and x > 0 for x in (f, c, q)):
+                return None
+            samples[f] = core_y(f, c, q)
+    if not samples:
+        return None
+    samples[FREQ] = core_y(FREQ, scalar["c5"], scalar["q5"])
+    measured = sorted(samples)
+    if measured[0] > freqs[0] or measured[-1] < freqs[-1]:
+        return None
+
+    geom = GEOM[dev]
+    j, rsub, _ = junction(geom)
+    result = []
+    for f in freqs:
+        hi = bisect_left(measured, f)
+        f1 = measured[hi]
+        y = samples[f1]
+        if f != f1:
+            f0 = measured[hi - 1]
+            y = samples[f0] + (y - samples[f0]) * ((f - f0) / (f1 - f0))
+        result.append(y + geom["units"] / (rsub + 1 / (1j * math.tau * f * j)))
+    return result
+
+
+def fixed_fraction(r):
+    """Equation (1). None means even zero fixed capacitance fails."""
+    return (1 - R_ROW2 / r) / (R_ROW2 - 1) if r >= R_ROW2 else None
+
+
+def resonance(freqs, b_ind, fixed, b_cell, n):
+    """First inductive-to-capacitive crossing, linear in total susceptance between samples."""
+    prev = b_ind[0] + math.tau * freqs[0] * fixed + n / 2 * b_cell[0]
+    for i in range(1, len(freqs)):
+        value = b_ind[i] + math.tau * freqs[i] * fixed + n / 2 * b_cell[i]
+        if prev <= 0 <= value and value > prev:
+            return freqs[i - 1] - prev * (freqs[i] - freqs[i - 1]) / (value - prev)
+        prev = value
+    return None
+
+
+def bank(port, cell, n, fixed):
+    """One N/side and F for the endpoint resonances, eq. (1), and DR-003 row 5."""
+    freqs, b_ind, q_l = port
+    b0, b1, y0, y1 = cell
+    fs = [resonance(freqs, b_ind, fixed, b, n) for b in (b0, b1)]
+    v_3p3, v_0 = (n / 2 * y.imag / (math.tau * FREQ) for y in (y0, y1))
+    fixed_b = math.tau * FREQ * fixed
+    # Use the lower of the two endpoint Qs; this includes the DR-003 Cmax-end check.
+    endpoint_q = []
+    for y in (y0, y1):
+        conductance = n / 2 * y.real + fixed_b / Q_FIXED
+        susceptance = n / 2 * y.imag + fixed_b
+        endpoint_q.append(1 / (1 / q_l + conductance / susceptance))
+    ratio = y0.imag / y1.imag
+    fraction = fixed_fraction(ratio)
+    return dict(n_side=n, fixed_ff=fixed * 1e15, v_3p3_ff=v_3p3 * 1e15, v_0_ff=v_0 * 1e15,
+                budget_ff=None if fraction is None else v_3p3 * 1e15 * fraction,
+                budget_at_clear_ff=0.227 * max(v_3p3, v_0) * 1e15, device_ratio=ratio,
+                tank_c_ratio=(fixed + v_3p3) / (fixed + v_0), loaded_q=min(endpoint_q),
+                f_vctrl3p3=fs[0], f_vctrl0=fs[1],
+                centre=None if None in fs else sum(fs) / 2,
+                ratio=None if None in fs else max(fs) / min(fs))
+
+
+def in_band(b):
+    return b["centre"] is not None and BAND[0] <= b["centre"] <= BAND[1]
+
+
+def passes(b):
+    return (in_band(b) and b["device_ratio"] >= R_CLEAR and b["tank_c_ratio"] >= R_ROW2
+            and b["ratio"] >= ts.RATIO_MIN and b["loaded_q"] >= Q_ROW5_MIN)
+
+
+def required_share(ratio):
+    """Minimum tunable share at Cmax for the constant-L tank ratio."""
+    return (1 - 1 / R_ROW2) / (1 - 1 / ratio) if ratio > 1 else None
+
+
+def allowed_share(q, q_l):
+    """Largest tunable share allowed by row 5 at this bias."""
+    if 1 / q_l + 1 / q <= 1 / Q_ROW5_MIN:
+        return 1.0
+    return (1 / Q_ROW5_MIN - 1 / q_l - 1 / Q_FIXED) / (1 / q - 1 / Q_FIXED)
+
+
+def screen_geometry(rec, dev, port, curves=CURVES):
+    cells = {}
+    missing = []
+    freqs = port[0]
+    i5 = freqs.index(FREQ)
+    for corner in CORNERS:
+        ends = [endpoint(rec, dev, corner, bias, freqs, curves) for bias in BIASES]
+        for bias, y in zip(BIASES, ends):
+            if y is None:
+                missing.append([*corner, bias])
+        if all(y is not None for y in ends):
+            a, b = ends
+            cells[corner] = ([y.imag for y in a], [y.imag for y in b], a[i5], b[i5])
+    if missing:
+        return dict(status="open: incomplete endpoints", missing=missing, witness=None)
+
+    nominal = cells[NOMINAL]
+    worst = min((c[2].imag / c[3].imag, *corner) for corner, c in cells.items())
+    cases = {}
+    witness = None
+    for name, fixed in F_CASES.items():
+        banks = [bank(port, nominal, n, fixed) for n in range(1, MAX_BANK + 1)]
+        # Display the in-band bank closest to 5 GHz, else the minimum physical count.
+        eligible = [b for b in banks if in_band(b)]
+        cases[name] = min(eligible, key=lambda b: abs(b["centre"] - FREQ)) if eligible else banks[0]
+        if name == "zero" or worst[0] < R_CLEAR or witness is not None:
+            continue
+        for b in banks:
+            if passes(b):
+                corners = {"/".join(k): bank(port, c, b["n_side"], fixed) for k, c in cells.items()}
+                if all(passes(row) for row in corners.values()):
+                    witness = dict(b, corners=corners)
+                    break
+
+    result = dict(status="passes the screen" if witness else "no qualifying bank in screen",
+                  witness=witness, cases=cases, worst_ratio=worst,
+                  cell_ff=[y.imag / (math.tau * FREQ) * 1e15 for y in nominal[2:]],
+                  nominal_ratio=nominal[2].imag / nominal[3].imag)
+    y_3p3, y_0 = nominal[2:]
+    y_max = max((y_3p3, y_0), key=lambda y: y.imag)
+    result["share_needed"] = required_share(max(y_3p3.imag, y_0.imag) / min(y_3p3.imag, y_0.imag))
+    result["share_allowed"] = allowed_share(y_max.imag / y_max.real, port[2])
+    if dev == "mos_small":
+        best = None
+        for ff in range(21):
+            for n in range(1, MAX_BANK + 1):
+                b = bank(port, nominal, n, ff * 1e-15)
+                if in_band(b) and (best is None or b["ratio"] > best["ratio"]):
+                    best = b
+        result["best_sampled"] = best
+    return result
+
+
+def diode_bounds(rec, q_l):
+    """Optimistic 5 GHz tuning and loss shares, using all nine nominal bias samples."""
+    bounds = {}
+    for dev in ("dasm", "dalg", "dpsm", "dplg"):
+        rows = [rec.get((dev, *NOMINAL, v)) for v in (0., .3, .6, .9, 1.2, 1.8, 2.4, 3., 3.3)]
+        if None in rows:
+            bounds[dev] = dict(status="open: missing bias")
+            continue
+        caps = [r["c5"] for r in rows]
+        ratio = max(caps) / min(caps)
+        q = max(r["q5"] for r in rows)
+        # Equation (1) in share form; >1 means even a fully tunable tank falls short.
+        needed = required_share(ratio)
+        allowed = allowed_share(q, q_l)
+        bounds[dev] = dict(ratio=ratio, cmin_ff=min(caps) * 1e15, cmax_ff=max(caps) * 1e15,
+                           q_best=q, share_needed=needed, share_allowed=allowed)
+    return bounds
 
 
 def build():
     rec = load_varactor()
-    p11 = ts.load_inductors()["p11"]
-    q_l = q_l_5ghz()
-    f_floor = ts.mim_c(MIM_MIN_SIDE_M) + F_PAR_F
-    f_base = MIM_BASE_F + F_PAR_F
-    f_cases = (("none", 0.0), ("floor", f_floor), ("baseline", f_base))
-
-    geoms = {}
-    for dev, g in GEOM.items():
-        j_u, rsub_u, pj = junction(g)
-        cell = eff_cell(rec, dev, g)
-        qj = q_j(j_u, rsub_u)
-        wr, wq = worst_corners(rec, dev, g)
-        r = r_eff(cell)
-        cases = {}
-        for name, ff in f_cases:
-            b = best_in_band(p11, ff, cell)
-            cases[name] = None if b is None else dict(
-                n_side=b["n_side"], f_fixed=b["f_fixed"], v=b["v"], v_min=b["v_min"],
-                f_hi=b["f_hi"], f_lo=b["f_lo"], centre=b["centre"], ratio=b["ratio"],
-                const_l=b["const_l"], s_var=b["s_var"],
-                loaded_q=loaded_q_share(b["s_var"], cell, qj, q_l)[0],
-                f_max_const_l=b["v"] * f_max_const_l(r))
-        geoms[dev] = dict(
-            geometry=dict(w_um=g["w"] * 1e6, l_um=g["l"] * 1e6, Nx=g["Nx"], Ny=g["Ny"],
-                          units=g.get("units", 1)),
-            pj_um=pj * 1e6, j_ff=j_u * 1e15 * g.get("units", 1),
-            rsubw_ohm=rsub_u / g.get("units", 1), q_j=qj,
-            ccore_max_ff=cell["ccore_max"] * 1e15, ccore_min_ff=cell["ccore_min"] * 1e15,
-            ccore_min_over_pj=cell["ccore_min"] * 1e15 / (pj * 1e6),
-            c_eff_max_ff=cell["cmax"] * 1e15, c_eff_min_ff=cell["cmin"] * 1e15,
-            basis=cell["basis"], r_eff=r, r_eff_worst=wr, q5_max_end=cell["qcore_max"],
-            q5_worst=wq, f_max_over_v=f_max_const_l(r),
-            share_needed_row2=share_needed_row2(r),
-            share_allowed_row5=share_for_q(Q_ROW5_MIN, cell, qj, q_l),
-            q_full_bank=loaded_q_share(1.0, cell, qj, q_l)[0],
-            max_realised_ratio_in_band=max_realised_ratio_in_band(p11, cell),
-            cases=cases)
-        geoms[dev]["verdict"] = verdict(dev, geoms[dev])
-
+    port = p11_port()
+    geoms = {dev: screen_geometry(rec, dev, port) for dev in GEOM}
     probes = {}
     for name, g in PROBES.items():
-        j_u, rsub_u, pj = junction(g)
-        j_ff = j_u * 1e15
-        need = {("%.4f" % ri): j_ff * 0.427 / (ri - R_CLEAR) for ri in R_INT_MEASURED}
-        probes[name] = dict(
-            geometry=dict(w_um=g["w"] * 1e6, l_um=g["l"] * 1e6, Nx=g["Nx"], Ny=g["Ny"]),
-            pj_um=pj * 1e6, j_ff=j_ff, rsubw_ohm=rsub_u, q_j=q_j(j_u, rsub_u),
-            ccore_min_needed_ff=need,
-            ccore_min_area_scaled_ff=geoms["mos_small"]["ccore_min_ff"] *
-            g["w"] * g["l"] * g["Nx"] / (GEOM["mos_small"]["w"] * GEOM["mos_small"]["l"]),
-            status="unqualified: intrinsic C(V) and Q at 5 GHz not in any record")
-    return dict(label="SCREENING ARITHMETIC, NOT EVIDENCE", q_l_5ghz=q_l,
-                c_tot_5ghz_ff=ts.c_diff_for(p11, 5e9) * 1e15,
-                f_floor_ff=f_floor * 1e15, f_baseline_ff=f_base * 1e15,
-                mim_min_ff=ts.mim_c(MIM_MIN_SIDE_M) * 1e15, f_par_ff=F_PAR_F * 1e15,
-                r_row2=R_ROW2, r_clear=R_CLEAR, window=dict(
-                    ccore_min_over_pj_needed_ff_per_um={
-                        "%.4f" % ri: (CJP * 1e-6 * (1.0 + WELL_BIAS_V / PHP) ** (-MJSW)) * 1e15
-                        * 0.427 / (ri - R_CLEAR) for ri in R_INT_MEASURED},
-                    q_core_min=Q_ROW5_MIN),
-                geoms=geoms, probes=probes)
+        j, rsub, pj = junction(g)
+        qj = q_j(j, rsub)
+        j_parallel_ff = j * 1e15 / (1 + 1 / qj**2)
+        probes[name] = dict(pj_um=pj * 1e6, j_ff=j * 1e15, q_j=qj,
+                            core_min_needed_ff=[j_parallel_ff * (R_CLEAR - 1) / (ri - R_CLEAR)
+                                                for ri in R_INT_EXAMPLES],
+                            status="open: unmeasured core admittance")
+    return dict(label="SCREENING ARITHMETIC, NOT EVIDENCE", q_l_5ghz=port[2], geoms=geoms,
+                diodes=diode_bounds(rec, port[2]), probes=probes)
 
 
-def reference_checks():
-    """The two reference checks of issue #534's test plan, the card-vs-tank
-    cross-check of J on mos_small, and the per-geometry verdicts."""
-    rec = load_varactor()
-    cal = ts.calibrate()                       # per-cell effective C, Vctrl 0 / 3.3 V
-    c_hi, c_lo = cal[0.0], cal[3.3]
-    small = eff_cell(rec, "mos_small", GEOM["mos_small"])
-    cc_max = rec[("small", "tt", "27", 0.0)]["c5"]
-    cc_min = rec[("small", "tt", "27", 3.3)]["c5"]
-    v_hist = 8 * cc_max
-    res = build()
-    return dict(
-        label="SCREENING ARITHMETIC, NOT EVIDENCE",
-        small_cell_effective_ff=dict(vctrl3p3=c_lo * 1e15, vctrl0=c_hi * 1e15),
-        small_cell_ratio_tank_calibrated=c_lo / c_hi,
-        small_cell_ratio_card=r_eff(small),
-        j_tank_implied_ff=dict(vctrl3p3=(c_lo - cc_max) * 1e15, vctrl0=(c_hi - cc_min) * 1e15),
-        j_card_ff=small["j"] * 1e15,
-        historical_bank_cmax_ff=v_hist * 1e15,
-        f_allowed_at_clear_ff=0.227 * v_hist * 1e15,
-        baseline_mim_ff=MIM_BASE_F * 1e15,
-        verdicts={d: g["verdict"]["status"] for d, g in res["geoms"].items()},
-        fails={d: g["verdict"]["fails"] for d, g in res["geoms"].items()},
-        max_realised_ratio_in_band={d: g["max_realised_ratio_in_band"][0]
-                                    for d, g in res["geoms"].items()})
-
-
-def f2(x):
-    return "none" if x is None else "%.2f" % x
+def reference_checks(res):
+    cal = ts.calibrate()
+    core = ts.CELL_BN_TANK_F
+    v_hist = 8 * core[3.3] * 1e15
+    return dict(label=res["label"],
+                small_cell_effective_ff={"vctrl3p3": cal[3.3] * 1e15, "vctrl0": cal[0.0] * 1e15},
+                small_cell_ratio_tank_calibrated=cal[3.3] / cal[0.0],
+                j_card_ff=junction(GEOM["mos_small"])[0] * 1e15,
+                j_tank_implied_ff={str(v): (cal[v] - core[v]) * 1e15 for v in BIASES},
+                historical_bank_cmax_ff=v_hist, f_allowed_at_clear_ff=0.227 * v_hist,
+                substrate_bank_cmax_ff=8 * cal[3.3] * 1e15, baseline_mim_ff=MIM_BASE_F * 1e15,
+                geoms=res["geoms"], probes=res["probes"], diodes=res["diodes"])
 
 
 def fmt_table(res):
-    head = ("| candidate | w, l, Nx (um, um) | J (fF) | C_eff max/min (fF) | r_eff tt/27 C "
-            "| r_eff worst (-40/+27 C) | Q_core 5 GHz (Cmax end) | F_max/V eq. (1) | "
-            "share row 2 needs / row 5 allows | row-1 bank, F assumed | V / V_min (fF) | "
-            "centre (GHz) | ratio const-L / p11 L(f) | loaded Q 5 GHz | status |")
-    L = [head, "|" + "---|" * 15]
+    lines = ["| cell | N/side | F (fF) | V(3.3)/V(0) (fF) | r at 5 GHz | "
+             "centre (GHz) | fmax/fmin | Q at 5 GHz | result |", "|" + "---|" * 9]
     for dev, g in res["geoms"].items():
-        geo = g["geometry"]
-        first = True
-        for name, c in g["cases"].items():
-            L.append("| %s | %.2f, %.2f, %d%s | %s | %s | %.4f | %.4f (%s, %s C) | %.2f | %.4f | "
-                     "%.1f %% / %.1f %% | %s | %s | %s | %s | %s | %s |" % (
-                         dev if first else "", geo["w_um"], geo["l_um"], geo["Nx"],
-                         " x%d" % geo["units"] if geo["units"] > 1 else "",
-                         "%.3f" % g["j_ff"] if first else "",
-                         "%.2f / %.2f" % (g["c_eff_max_ff"], g["c_eff_min_ff"]) if first else "",
-                         g["r_eff"], g["r_eff_worst"][0], g["r_eff_worst"][1], g["r_eff_worst"][2],
-                         g["q5_max_end"], g["f_max_over_v"],
-                         100 * g["share_needed_row2"], 100 * g["share_allowed_row5"],
-                         "N = %d/side, F = %s fF" % (c["n_side"], f2(c["f_fixed"] * 1e15))
-                         if c else "no N >= 1 in 4.5-5.5 GHz",
-                         "%.2f / %.2f" % (c["v"] * 1e15, c["v_min"] * 1e15) if c else "",
-                         "%.3f" % (c["centre"] / 1e9) if c else "",
-                         "%.4f / %.4f" % (c["const_l"], c["ratio"]) if c else "",
-                         "%.2f" % c["loaded_q"] if c else "",
-                         g["verdict"]["status"] + " (" + ", ".join(g["verdict"]["fails"]) + ")"
-                         if first else ""))
-            first = False
-    L.append("")
-    L.append("Best realised ratio over all in-band banks and F = 0..20 fF, p11 L(f): " + ", ".join(
-        "%s %.4f (N = %s/side, F = %s fF)" % (d, g["max_realised_ratio_in_band"][0],
-                                             g["max_realised_ratio_in_band"][1] or "none",
-                                             f2(g["max_realised_ratio_in_band"][2] * 1e15)
-                                             if g["max_realised_ratio_in_band"][2] is not None else "-")
-        for d, g in res["geoms"].items()))
-    L.append("")
-    L.append("| unqualified probe | w, l, Nx (um, um) | pj (um) | J (fF) | Q_J | C_core,min needed "
-             "for r_eff >= 1.427 (fF), r_int = %.4f / %.4f | C_core,min if C scaled with gate area "
-             "(fF; an estimate, not a record) | status |" % R_INT_MEASURED)
-    L.append("|" + "---|" * 9)
-    for name, p in res["probes"].items():
-        geo = p["geometry"]
-        need = p["ccore_min_needed_ff"]
-        L.append("| %s | %.2f, %.2f, %d | %.2f | %.3f | %.2f | %.2f / %.2f | %.2f | %s |" % (
-            name, geo["w_um"], geo["l_um"], geo["Nx"], p["pj_um"], p["j_ff"], p["q_j"],
-            need["%.4f" % R_INT_MEASURED[0]], need["%.4f" % R_INT_MEASURED[1]],
-            p["ccore_min_area_scaled_ff"], p["status"]))
-    return "\n".join(L)
+        if "missing" in g:
+            lines.append(f"| {dev} | | | | | | | | {g['status']} |")
+            continue
+        display = [(b, "TT/+27 °C example") for b in g["cases"].values()]
+        if g["witness"] is not None:
+            display.append((g["witness"], "qualifying bank at all clearing corners"))
+        for b, status in display:
+            centre = "open" if b["centre"] is None else f"{b['centre']/1e9:.3f}"
+            ratio = "open" if b["ratio"] is None else f"{b['ratio']:.4f}"
+            lines.append(f"| {dev} | {b['n_side']} | {b['fixed_ff']:.2f} | "
+                         f"{b['v_3p3_ff']:.2f}/{b['v_0_ff']:.2f} | {b['device_ratio']:.4f} | "
+                         f"{centre} | {ratio} | {b['loaded_q']:.2f} | {status} |")
+    return "\n".join(lines)
 
 
 def main():
-    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("--table", action="store_true")
-    ap.add_argument("--selfcheck", action="store_true")
-    a = ap.parse_args()
-    if a.selfcheck == a.table:
-        ap.error("pass exactly one of --table / --selfcheck")
-    if a.selfcheck:
-        out = reference_checks()
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--table", action="store_true")
+    mode.add_argument("--selfcheck", action="store_true")
+    args = parser.parse_args()
+    res = build()
+    if args.table:
+        print(fmt_table(res), end="\n\n")
     else:
-        out = build()
-        print(fmt_table(out))
-        print()
-    print(json.dumps(out, indent=1, sort_keys=True, default=str))
-    return 0
+        res = reference_checks(res)
+    print(json.dumps(res, indent=1, sort_keys=True, allow_nan=False))
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    main()
