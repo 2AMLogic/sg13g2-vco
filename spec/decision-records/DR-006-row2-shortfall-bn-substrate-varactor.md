@@ -71,21 +71,24 @@ Checks of (1) against the two records that already state numbers:
   therefore the same `Cmax` quantity; no DR-003 change is needed, and the
   spec row's "V at Vctrl=0" is read in the sweep coordinate, not edited here):
   (1 - 1.3225/1.88)/0.3225 = **0.920**, reproducing "F <= 0.92·V". Good.
-- Floor with F = 0: `r >= 1.3225`. The measured bn=substrate cell is **1.350**
-  (14.07 fF at 0 V -> 18.99 fF at 3.3 V effective, `design/README.md`,
-  "Re-tune against the corrected netlist (#93)"), whose F = 0 ceiling is
-  sqrt(1.350) = **1.162**, as the README states. Row 2 passes only in a
-  2 % sliver above the floor.
-- Same arithmetic at r = 1.350: F <= (1 - 0.97963)/0.3225 = **0.0632·V**, with
-  `V` = `Cmax` (18.99 fF, Vctrl = 3.3 V). `design/README.md`, "Re-tune against
-  the corrected netlist (#93)", writes this
-  as "F <= 0.085 V" and as 0.0848 x (300 x 14.07 fF). Those are the same
-  budget referenced to the **Cmin end** (14.07 fF, Vctrl = 0): 0.0632 x 1.350 = 0.0853.
-  The two statements agree numerically (0.0848 vs 0.0853 is the 1.3497 vs 1.350
-  rounding) but use a different reference capacitance from DR-003's 0.92, so
-  the "11x tighter" comparison is really 0.92 / 0.0632 = **14.6x** in a
-  like-for-like (Cmax-referenced) convention. The qualitative conclusion is
-  unchanged; this record uses the Cmax convention throughout.
+- At F = 0, row 2 requires `r >= 1.3225`. The nominal bn=substrate surrogate
+  A/B tank simulation (TT, cap_typ, 27 °C) gives resonances of 4.27470 GHz at Vctrl = 0
+  and 3.84202 GHz at 3.3 V. Using the fitted L(f) and MIM capacitance, the
+  screen infers effective per-cell capacitances of 14.07 fF and 18.99 fF,
+  respectively. Their estimated ratio rounds to **1.350**.
+  [Screen calibration record](../../sim/bn-substrate-tank/records/20261009-2100-2eb3659-candidate-screen/selfcheck.json)
+  The F = 0 tuning ceiling is sqrt(1.350) = **1.162**, as `design/README.md`,
+  "Re-tune against the corrected netlist (#93)", states. Row 2 passes only in
+  a 2 % sliver above the floor.
+- Using the rounded r = 1.350 in (1) gives **F <= 0.0632·V**, where `V` is
+  the bank capacitance at the Cmax end (18.99 fF per cell, Vctrl = 3.3 V).
+  `design/README.md`, "Re-tune against the corrected netlist (#93)", quotes
+  "F <= 0.085 V" and 0.0848 x (300 x 14.07 fF), both referenced to the
+  **Cmin end** (14.07 fF per cell, Vctrl = 0). At that end, (1) gives a
+  maximum fixed-C fraction of `(r - 1.3225)/0.3225`. Using the calibrated
+  endpoint ratio (r ≈ 1.34983666) gives 0.08476484 ≈ **0.0848**. Rounding
+  r to 1.350 first gives 0.08527132 ≈ **0.0853**. On DR-003's Cmax basis,
+  the comparison with its 0.92 budget is 0.92 / 0.0632 = **14.6x** tighter.
 
 Required ratio as a function of the fixed-C fraction (from (2)):
 
@@ -94,15 +97,15 @@ Required ratio as a function of the fixed-C fraction (from (2)):
 | 0 | 1.3225 | structural floor |
 | 0.02 | 1.331 | |
 | 0.05 | 1.344 | |
-| 0.0632 | 1.350 | measured cell: zero margin |
+| 0.0632 | 1.350 | nominal screen estimate at the limit (rounded) |
 | 0.10 | 1.367 | |
 | 0.227 | 1.427 | |
 | 0.25 | 1.438 | |
 | 0.50 | 1.577 | |
 | 0.92 | 1.880 | DR-003's premise |
 
-For the stretch (1.20, R = 1.44): `r >= 1.44` even at F = 0; the measured cell
-cannot reach the stretch at any F.
+The stretch (1.20, R = 1.44) requires `r >= 1.44` even at F = 0.
+With the screen's estimated cell ratio of 1.350, no F can reach the stretch.
 
 Absolute scale (derived, not measured): row 7 gives C_tot of about 88.5 fF at
 5 GHz band centre, so V is of order 90 fF; at r = 1.350 the F budget is about
@@ -121,7 +124,7 @@ so J ~ 8.5 fF per `mos_small` cell (`sim/varactor-characterization/README.md`
 finding 1 for 10.46 / 5.567 fF; `sim/bn-substrate-tank/README.md` for the
 effective values). J is about 1.53 x the intrinsic `Cmin`. A constant
 additive J maps `r_eff = (r_int + j)/(1 + j)` with j = J / `Cmin_int`:
-1.88 -> 1.348 (reproduces the measured 1.350). **If** j were unchanged for
+1.88 -> 1.348 (close to the screen estimate of 1.350). **If** j were unchanged for
 another geometry (an assumption, not a measurement; J scales with well area
 and that area-to-intrinsic-C relation is unknown for other `w`, `l`, `Nx`),
 `mos_mid`'s 2.08 would map to 1.427. That is the only reason option (b) is
@@ -191,9 +194,9 @@ Ratified 2026-11-26 (operator, on #198), with the threshold set in Decision 1.
 
 - **(a) Supersede row 2 now** (`design/README.md`, "Re-tune against the
   corrected netlist (#93)"). Not chosen first:
-  the evidence does not yet exclude every geometry. Only `mos_small` has been
-  characterized at bn = substrate (the 1.35x in `sim/bn-substrate-tank/`);
-  the other three DR-001 geometries (`sim/varactor-characterization/README.md`
+  the evidence does not yet exclude every geometry. The bn=substrate tank
+  screen estimates a ratio of 1.350 for `mos_small` alone.
+  The other three DR-001 geometries (`sim/varactor-characterization/README.md`
   finding 1: `mos_mid` 2.08, `mos_large`/`mos_xlarge` 1.88) have only the
   bn-tied ratio. Relaxing a ratified row on a one-device sample would be the
   "relax to pass" move `CLAUDE.md` forbids. It remains the stated fallback.
