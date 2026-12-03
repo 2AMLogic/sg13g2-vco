@@ -12,9 +12,12 @@ it has no sampling variance; its numerical resolution is the sweep step
 resolution as ../bn-substrate-tank/analyze.py, whose README states them).
 
 Validation and coverage are shared with ../bn-substrate-tank/analyze.py
-through ../tools/record_inventory.py (issues #166, #462, #470 and #502: the
-request/report inventory, the missing-report coverage, the per-report
-request-level coverage, the corner validation and the per-report reduction).
+through ../tools/record_inventory.py (issues #166, #462, #470, #502 and
+#523: the request/report inventory, the report reading, the missing-report
+coverage, the per-report request-level coverage, the corner validation and
+the per-report reduction).  A report that cannot be opened or decoded is
+one NO-REPORT unit like a report that never came back (#523): it never
+aborts the analysis of the other units.
 A corner is reduced to numbers only if f0, f_p45, f_m45 and zpk are finite
 real numbers, positive and ordered f_p45 < f0 < f_m45 with a positive Q;
 otherwise the row is NO-VALUE(<reason>).  Every expected (variant, point,
@@ -35,7 +38,7 @@ the stub's delta on it -- the quantity spec row 2 grades.  A ratio is
 emitted only when both endpoints are 'ok' in that variant; a missing
 endpoint leaves blanks, never an interpolation.
 """
-import csv, importlib.util, json, os, sys
+import csv, importlib.util, os, sys
 
 # Shared request/report inventory (issue #462) and per-report reduction
 # (issue #502): loaded by path because this script runs under python3 -I
@@ -83,29 +86,26 @@ def reduce_report(name, d):
 
 # Shared inventory discovery (issue #462): the union of returned reports and
 # submitted requests, so a requested unit whose report never came back still
-# gets one NO-REPORT coverage row per requested corner.
+# gets one NO-REPORT coverage row per requested corner.  The report is read
+# through the shared helper too (issue #523): one that cannot be opened is
+# that unit's NO-REPORT outcome, and the other units are still reduced.
 names = inventory.discover(rec)
 if not names:
     cov.add("", "", "", "", "EMPTY-INVENTORY", "no reports and no request files")
 for name in names:
-    p = os.path.join(rec, "reports", name + ".json")
-    if not os.path.exists(p):
+    d, why = inventory.read_report(rec, name)
+    if why == "absent":
         no_report(name, "no report file")
-        continue
-    try:
-        with open(p) as fh:
-            txt = fh.read()
-        d = json.loads(txt) if txt.strip() else None
-    except ValueError:
+    elif why == "unreadable":
+        no_report(name, "report is unreadable")
+    elif why == "not-json":
         no_report(name, "report is not JSON")
-        continue
-    if not isinstance(d, dict):
+    elif not isinstance(d, dict):
         no_report(name, "report is empty")
-        continue
-    if "corners" not in d:
+    elif "corners" not in d:
         no_report(name, "report has no corners")
-        continue
-    reduce_report(name, d)
+    else:
+        reduce_report(name, d)
 
 with open(os.path.join(rec, "stub-ab.csv"), "w", newline="") as fh:
     w = csv.DictWriter(fh, ["variant", "mos", "vctrl_v", "point", "process", "temp_c",

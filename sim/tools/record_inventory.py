@@ -12,6 +12,11 @@ back still exists as a request, and each of its requested corners must get
 an explicit NO-REPORT coverage outcome -- a requested corner may never
 silently disappear from the coverage CSV.
 
+Reading a discovered report is shared as well (#523, read_report): one that
+cannot be opened or decoded is that unit's NO-REPORT outcome, routed through
+no_report_coverage like a report that never came back, so one bad file never
+aborts the analysis of every other unit.
+
 A unit whose report DID come back carries the same request-status decision
 (#470): an absent or unreadable request gets exactly one request-level
 coverage entry per returned report, decided here (request_coverage) and
@@ -103,6 +108,33 @@ def discover(rec):
     for p in glob.glob(os.path.join(rec, "decks", "*.request.json")):
         names.add(os.path.basename(p)[:-len(".request.json")])
     return sorted(names)
+
+
+def read_report(rec, name):
+    """Open and JSON-decode reports/<name>.json -- the one read step between
+    discovery and reduction, shared by both entry points (issue #523), so a
+    discovered report that cannot be opened is one unit's NO-REPORT outcome
+    and never an aborted analysis.
+
+    Returns (d, why).  why is None once the file was read and decoded: d is
+    then the decoded object of whatever JSON type (None for a blank file)
+    and each caller applies its own object checks to it.  Otherwise d is
+    None and why names the failure, which the caller maps to its own
+    NO-REPORT coverage detail: "absent" (no report file), "unreadable" (it
+    exists but could not be opened or read: OSError, e.g. a directory or a
+    permission denial in its place) or "not-json" (malformed or non-text
+    input, or nesting beyond the JSON decoder's recursion limit)."""
+    p = os.path.join(rec, "reports", name + ".json")
+    if not os.path.exists(p):
+        return None, "absent"
+    try:
+        with open(p) as fh:
+            txt = fh.read()
+        return (json.loads(txt) if txt.strip() else None), None
+    except OSError:
+        return None, "unreadable"
+    except (ValueError, RecursionError):
+        return None, "not-json"
 
 
 def no_report_coverage(rec, name, why):
