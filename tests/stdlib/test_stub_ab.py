@@ -22,6 +22,12 @@ Issue #502: the corner validation and the per-report reduction are shared
 by both entry points through sim/tools/record_inventory.py as well, so the
 issue #166 per-corner isolation (one bad corner must not stop the others)
 and a guarded environment.remote lookup hold for both.
+
+Issue #523: opening and JSON-decoding the report file is shared through the
+same helper (read_report), so a discovered report that cannot be opened (a
+directory in its place) is one unit's NO-REPORT outcome in both entry
+points instead of an IsADirectoryError that aborted the stub analyzer with
+no CSV written.
 """
 import csv
 import json
@@ -339,6 +345,65 @@ class PartialRecordTests(unittest.TestCase):
     def test_delta_pairs_drop_to_36(self):
         delta = read_csv(os.path.join(self.rec, "stub-ab-delta.csv"))
         self.assertEqual(len(delta), 36)
+
+
+class UnreadableReportTests(unittest.TestCase):
+    """Issue #523 acceptance: the committed stub record with the returned
+    report for stub__tt_v1.5 replaced by an empty DIRECTORY of the same name
+    -- discovered, present, but not openable.  Before #523 the stub analyzer
+    caught only ValueError around its own read, so the IsADirectoryError
+    aborted it (exit 1, no CSV at all) and every other report's result was
+    lost; both entry points now read through the shared helper and degrade
+    to the same 81 ok + nine NO-REPORT as the absent-report case."""
+
+    # each entry point's own NO-REPORT detail for a report it cannot open
+    DETAILS = {ANALYZE: "report is unreadable", SUBSTRATE_ANALYZE: "unparseable report"}
+
+    @classmethod
+    def setUpClass(cls):
+        cls._tmp = tempfile.TemporaryDirectory()
+        cls.rec = os.path.join(cls._tmp.name, "record")
+        shutil.copytree(os.path.join(ROOT, RECORD), cls.rec)
+        for fn in CSVS:  # remove so stale copies cannot satisfy the checks
+            os.remove(os.path.join(cls.rec, fn))
+        os.remove(os.path.join(cls.rec, "reports", "stub__tt_v1.5.json"))
+        os.makedirs(os.path.join(cls.rec, "reports", "stub__tt_v1.5.json"))
+        cls.procs = {script: run_script(script, cls.rec)
+                     for script, _, _, _ in ENTRY_POINTS}
+
+    @classmethod
+    def tearDownClass(cls):
+        cls._tmp.cleanup()
+
+    def test_default_mode_exits_zero_without_traceback(self):
+        for script, _, _, _ in ENTRY_POINTS:
+            with self.subTest(script=script):
+                p = self.procs[script]
+                self.assertEqual(p.returncode, 0, p.stderr)
+                self.assertNotIn("Traceback", p.stderr)
+
+    def test_strict_mode_exits_two(self):
+        for script, _, _, _ in ENTRY_POINTS:
+            with self.subTest(script=script):
+                s = run_script(script, self.rec, "--strict")
+                self.assertEqual(s.returncode, 2, s.stderr)
+
+    def test_both_entry_points_write_all_four_csvs(self):
+        # the crash used to leave the record without any stub CSV at all
+        for fn in CSVS + SUBSTRATE_CSVS:
+            self.assertTrue(os.path.isfile(os.path.join(self.rec, fn)), fn)
+
+    def test_coverage_is_81_ok_and_nine_no_report(self):
+        for script, coverage_csv, _, _ in ENTRY_POINTS:
+            with self.subTest(script=script):
+                cov = read_csv(os.path.join(self.rec, coverage_csv))
+                self.assertEqual(len(cov), 90)
+                self.assertEqual(sum(c["outcome"] == "ok" for c in cov), 81)
+                missing = [c for c in cov if c["outcome"] == "NO-REPORT"]
+                self.assertEqual(len(missing), 9)
+                self.assertEqual({(c["variant"], c["point"]) for c in missing},
+                                 {("stub", "tt_v1.5")})
+                self.assertEqual({c["detail"] for c in missing}, {self.DETAILS[script]})
 
 
 class CompleteRecordTests(unittest.TestCase):

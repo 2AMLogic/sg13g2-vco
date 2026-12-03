@@ -10,10 +10,11 @@ sampling variance; its numerical resolution is the sweep step (2 MHz) -- about
 +-0.05 % on f0 and +-0.5 % on Q here.
 
 Validation and coverage (issue #166; the request/report inventory, the
-missing-report coverage, the per-report request-level coverage and -- since
-issue #502 -- the corner validation and the per-report reduction are shared
-with ../tank-stub-load/analyze.py through ../tools/record_inventory.py,
-issues #462, #470 and #502).  A corner is reduced to numbers only if
+report reading -- since issue #523 -- the missing-report coverage, the
+per-report request-level coverage and -- since issue #502 -- the corner
+validation and the per-report reduction are shared with
+../tank-stub-load/analyze.py through ../tools/record_inventory.py, issues
+#462, #470, #502 and #523).  A corner is reduced to numbers only if
 f0, f_p45, f_m45 and zpk are finite real numbers (not bool), positive, ordered
 f_p45 < f0 < f_m45, and the resulting Q is finite and positive; otherwise the
 row is "NO-VALUE (<reason>)" with blank derived columns.  When the record has
@@ -34,7 +35,7 @@ summary); with --strict, 2 if any coverage gap or invalid
 known +125 C dsubw NaN) never affect the exit status: that is spec/evidence,
 not tool health.
 """
-import csv, importlib.util, json, math, os, sys
+import csv, importlib.util, math, os, sys
 
 # Shared request/report inventory (issue #462) and per-report reduction
 # (issue #502): loaded by path because this script runs under python3 -I
@@ -81,19 +82,13 @@ if not names:
             "no reports/*.json and no decks/*.request.json found in " + rec)
     print("EMPTY-INVENTORY: no report or request evidence in %s" % rec, file=sys.stderr)
 for name in names:
-    p = os.path.join(rec, "reports", name + ".json")
-    if not os.path.exists(p):
+    d, why = inventory.read_report(rec, name)
+    if why == "absent":
         no_report(name, "no report file")
-        continue
-    try:
-        with open(p) as fh:
-            d = json.load(fh)
-        if not isinstance(d, dict):
-            raise ValueError("not an object")
-    except Exception:
+    elif why or not isinstance(d, dict):
         no_report(name, "unparseable report")
-        continue
-    reduce_report(name, d)
+    else:
+        reduce_report(name, d)
 
 flds = ["variant", "mos", "vctrl_v", "mim", "temp_c", "status", "f0_ghz", "zpk_ohm", "q_phase45", "job"]
 with open(os.path.join(rec, "tank-ab.csv"), "w", newline="") as f:

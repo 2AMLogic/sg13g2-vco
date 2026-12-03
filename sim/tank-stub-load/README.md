@@ -68,7 +68,10 @@ bench through `../tools/record_inventory.py`, issue #462): each of its
 requested corners gets a `NO-REPORT` coverage row, and `--strict` exits 2
 on such gaps. A returned report whose request file is absent or unreadable
 gets one request-level `COVERAGE-UNCHECKED` or `REQUEST-UNREADABLE` row,
-whatever its corner list (issue #470).
+whatever its corner list (issue #470). A report that is present but cannot
+be opened or decoded is likewise one `NO-REPORT` unit (the file is read
+through the same shared helper, issue #523): one bad file never aborts the
+analysis.
 
 ## Corner set (declared; it is a subset)
 
