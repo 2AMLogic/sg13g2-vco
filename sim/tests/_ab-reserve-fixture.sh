@@ -195,11 +195,13 @@ P
 done
 case "$experiment" in
   bn-substrate-tank)
-    exp_default='BACKEND=batch ARGV:<uvx><--from><klayout-tools==0.6.0><klt><sim><request.json><--backend><batch><--format><json><-o><out>'
-    exp_multi='BACKEND=batch ARGV:<uvx><--custom-opt><val><klt><sim><request.json><--backend><batch><--format><json><-o><out>'
+    exp_default='BACKEND=batch ARGV:<klt><sim><request.json><--backend><batch><--format><json><-o><out>'
+    multi_klt='uvx --from klayout-tools==0.6.0 klt'
+    exp_multi='BACKEND=batch ARGV:<uvx><--from><klayout-tools==0.6.0><klt><sim><request.json><--backend><batch><--format><json><-o><out>'
     ;;
   tank-stub-load)
     exp_default='BACKEND=batch ARGV:<klt><sim><request.json><--backend><batch><--wait-for-capacity><600><--format><json><-o><out>'
+    multi_klt="$T/defbin/uvx --custom-opt val klt"
     exp_multi='BACKEND=batch ARGV:<uvx><--custom-opt><val><klt><sim><request.json><--backend><batch><--wait-for-capacity><600><--format><json><-o><out>'
     ;;
   *) echo "unknown experiment: $experiment" >&2; exit 2 ;;
@@ -216,7 +218,7 @@ if [ "$RC" = 0 ] && [ "$got" = "$exp_default" ]; then
 else
   bad "default client argv rc=$RC got='$got' expected='$exp_default'"
 fi
-run9 "${prefix}_KLT=$T/defbin/uvx --custom-opt val klt" PATH="$T/defbin:$PATH"
+run9 "${prefix}_KLT=$multi_klt" PATH="$T/defbin:$PATH"
 got="$(cat "$ARGV_LOG")"
 if [ "$RC" = 0 ] && [ "$got" = "$exp_multi" ]; then
   ok "multiword ${prefix}_KLT override preserves argv boundaries"
