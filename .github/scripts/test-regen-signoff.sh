@@ -23,6 +23,7 @@ REAL_PYTHON3="$(command -v python3)"
 [ -n "$REAL_PYTHON3" ] || { echo "FAIL: no python3 on PATH" >&2; exit 1; }
 [ -x "$HERE/regen-signoff.sh" ] || { echo "FAIL: regen-signoff.sh missing" >&2; exit 1; }
 [ -f "$HERE/klt-pin.sh" ] || { echo "FAIL: klt-pin.sh missing" >&2; exit 1; }
+[ -f "$HERE/signoff_report.py" ] || { echo "FAIL: signoff_report.py missing" >&2; exit 1; }
 
 T="$(mktemp -d)"
 trap 'rm -rf "$T"' EXIT
@@ -116,7 +117,7 @@ BIN2="$T/bin-nouvx"; mk_common "$BIN2"
 repo() {
   local r="$1"
   mkdir -p "$r/.github/scripts" "$r/signoff"
-  cp "$HERE/regen-signoff.sh" "$HERE/klt-pin.sh" "$r/.github/scripts/"
+  cp "$HERE/regen-signoff.sh" "$HERE/klt-pin.sh" "$HERE/signoff_report.py" "$r/.github/scripts/"
   chmod +x "$r/.github/scripts/regen-signoff.sh"
   echo "$PIN" > "$r/.github/klt-version"
   printf '{ "block": "sg13g2-vco" }\n' > "$r/signoff/manifest.json"
