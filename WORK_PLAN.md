@@ -6,12 +6,11 @@ See each issue for its current dependencies. The generated region changes
 only when label state changes and the Guide debounce window has elapsed.
 
 <!-- guide:plan-body:start -->
-_Generated: 2026-12-03T16:38:53Z (snapshot; compare against live labels)_
+_Generated: 2026-12-03T19:08:57Z (snapshot; compare against live labels)_
 ## Operator Attention: Merge-Risk-Hold Pileup
 
 Judge-approved PRs under a hold (`loom:blocked` or `loom:operator`) — a human merge decision, or the prerequisite shown, is missing.
 
-- **#478**: docs: cite design/README.md by section heading in DR-004 and DR-006 *(held: champion ratification hold)*
 - **#532**: chore(loom): resync installed Loom to v0.20.78 *(held: champion merge-risk hold)*
 
 ## Very Important
@@ -58,7 +57,7 @@ _None._
 
 PRs that passed review (`loom:pr`); unmarked PRs are queued for Champion auto-merge, PRs marked `*(held …)*` are not (the hold decides).
 
-- **#478**: docs: cite design/README.md by section heading in DR-004 and DR-006 — closes #477 *(held: champion ratification hold)*
+- **#478**: docs: cite design/README.md by section heading in DR-004 and DR-006 — closes #477
 - **#532**: chore(loom): resync installed Loom to v0.20.78 *(held: champion merge-risk hold)*
 
 ## Proposed
@@ -88,7 +87,7 @@ _None._
 
 | Bucket | Count |
 |------|-------|
-| Operator merge-risk holds | 2 |
+| Operator merge-risk holds | 1 |
 | Very important | 0 |
 | Important | 4 |
 | Ready (`loom:issue`, net of holds/building/open-linked-PRs) | 0 |
