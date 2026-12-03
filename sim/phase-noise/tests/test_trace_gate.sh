@@ -77,6 +77,10 @@ mode=ok; [[ "${run}" == "${FAKE_RUN:-}" ]] && mode="${FAKE_MODE}"
 good() { awk 'BEGIN { for (i = 0; i <= 2000; i++) { t = i * 5e-12; printf "%.6e %.6e\n", t, 0.4*sin(6.283185307179586*5.384e9*t) } }'; }
 case "${mode}" in
   ok) good > "${out}" ;;
+  isf-write-error)
+    good > "${out}"
+    # The pilot already wrote the header. Fail the append of the first ISF row.
+    ln -sf /dev/full "${ISF_CSV}" || exit 1 ;;
   missing) ;;
   empty) : > "${out}" ;;
   malformed) { good | head -300; echo "1.6e-9 oops"; good | tail -n +302; } > "${out}" ;;
@@ -124,6 +128,22 @@ if ! grep -q "raw differential trace" <<<"${OUT}" && grep -q '^\[ref\]' <<<"${OU
    && grep -q '^\[tank_r1\]' <<<"${OUT}"; then
   pass "valid traces pass the gate and reach the extraction path"
 else fail "valid traces: rc=${RC}"; echo "${OUT}" | tail -8; fi
+
+# Observe the pilot's state just before its normal EXIT trap removes the
+# scratch directory. Export the CSV path to the simulator stub in this case.
+cat >> "${R}/sim/phase-noise/pn_bench.sh" <<'PROBE'
+export ISF_CSV
+trap '
+  echo "completed=${n_realizations:-unset}"
+  if [[ -s "${WORKDIR}/pn_tank_r1_vdiff" ]]; then echo "tank_r1 trace retained"; fi
+  cleanup
+' EXIT
+PROBE
+LC_ALL=C run_driver tank_r1 isf-write-error
+if [[ "${RC}" -ne 0 ]] && grep -Fq 'No space left on device' <<<"${OUT}" \
+   && grep -Fxq 'completed=0' <<<"${OUT}" && grep -Fxq 'tank_r1 trace retained' <<<"${OUT}"; then
+  pass "ISF append failure stops the pilot before trace removal or counting"
+else fail "ISF append failure: rc=${RC}"; echo "${OUT}" | tail -8; fi
 
 if [[ "${fails}" -ne 0 ]]; then echo "${fails} check(s) failed"; exit 1; fi
 echo "all cases passed"

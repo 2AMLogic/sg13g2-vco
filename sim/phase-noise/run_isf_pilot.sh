@@ -204,7 +204,8 @@ run_realization() {
   fi
   local dat="${WORKDIR}/pn_${run_id}_vdiff"
   [[ -f "${dat}" ]] || { echo "error: ${run_id} wrote no trace" >&2; return 1; }
-  pn_reduce_realization "${port}" "${idx}" "${dq}" "${dat}" "${WORKDIR}" "${twall}" || return 1
+  # Call directly so errexit stops on a failed row append before trace cleanup.
+  pn_reduce_realization "${port}" "${idx}" "${dq}" "${dat}" "${WORKDIR}" "${twall}"
   rm -f "${dat}"
   n_realizations=$((n_realizations + 1))
 }
