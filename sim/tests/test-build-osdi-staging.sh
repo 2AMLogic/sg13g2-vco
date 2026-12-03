@@ -115,11 +115,11 @@ expect_fail_keeps() {  # desc, expected-text, args...
      && [[ "$(sha "${P}/ngspice/osdi/mosvar.osdi")" == "${PDK_SHA}" ]] \
      && grep -qiE "${text}" "${T}/out.log"; then pass "${desc}"; else fail "${desc}"; sed 's/^/    /' "${T}/out.log" | tail -8; fi
 }
-( export STUB_VAF=fail; expect_fail_keeps "compiler failure (--force) keeps previous" "compiler failed" --force )
-( export STUB_VAF=partial; expect_fail_keeps "compiler partial output then failure keeps previous" "compiler failed" --force )
-( export STUB_CONTENT=ABI; expect_fail_keeps "incompatible ABI (zero-exit ngspice error) keeps previous" "only supports OSDI" --force )
-( export STUB_CONTENT=NOAC; expect_fail_keeps "zero exit without AC result keeps previous" "no AC result" --force )
-( export STUB_CONTENT=BADEXIT; expect_fail_keeps "nonzero ngspice exit keeps previous" "non-zero" --force )
+STUB_VAF=fail expect_fail_keeps "compiler failure (--force) keeps previous" "compiler failed" --force
+STUB_VAF=partial expect_fail_keeps "compiler partial output then failure keeps previous" "compiler failed" --force
+STUB_CONTENT=ABI expect_fail_keeps "incompatible ABI (zero-exit ngspice error) keeps previous" "only supports OSDI" --force
+STUB_CONTENT=NOAC expect_fail_keeps "zero exit without AC result keeps previous" "no AC result" --force
+STUB_CONTENT=BADEXIT expect_fail_keeps "nonzero ngspice exit keeps previous" "non-zero" --force
 reset_marks
 ( PATH="${NOSIM}"; "${BUILD}" --force > "${T}/out.log" 2>&1 ) && fail "absent ngspice exited zero" || {
   if [[ "$(sha "${OUT}/mosvar.osdi")" == "${GOOD_SHA}" ]] && grep -q "ngspice not on PATH" "${T}/out.log" \
