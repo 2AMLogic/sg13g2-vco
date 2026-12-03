@@ -13,6 +13,15 @@ Guide maintenance PRs are excluded.
 
 ### 2026-12-03
 
+- **PR #465**: DR-006: ratify option (b) at r_eff >= 1.427 (#198)
+- **Issue #526** (closed): Consolidate the remaining duplicated ISF schedule, CSV headers, and per-realization extraction into pn_bench.sh
+- **PR #531**: refactor: share ISF schedule, headers, band spread and realization reduce in pn_bench.sh
+- **Issue #523** (closed): Share tank A/B report loading so one unreadable file cannot abort the stub analysis
+- **PR #525**: fix(sim): share tank A/B report reading via record_inventory.read_report
+- **Issue #524** (closed): Stop the OSDI staging self-test if scratch directory creation fails
+- **PR #527**: fix: exit the OSDI staging self-test when scratch allocation fails
+- **Issue #520** (closed): Remove subshells that hide OSDI staging self-test failures
+- **PR #521**: fix: count OSDI staging self-test failures in the parent shell
 - **Issue #457** (closed): Retire the klt 0.6.0 fleet-client default in run_tank_ab.sh
 - **PR #519**: fix: use the installed klt for substrate-tank batch runs
 - **Issue #515** (closed): Run the archived nominal substrate-tank request on a batch submit worker
