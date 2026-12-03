@@ -11,8 +11,19 @@ Guide maintenance PRs are excluded.
 
 ## Entries
 
+### 2026-12-03
+
+- **Issue #457** (closed): Retire the klt 0.6.0 fleet-client default in run_tank_ab.sh
+- **PR #519**: fix: use the installed klt for substrate-tank batch runs
+- **Issue #515** (closed): Run the archived nominal substrate-tank request on a batch submit worker
+- **PR #518**: chore: record nominal bn-substrate-tank batch verification run
+- **Issue #514** (closed): Extract duplicated signoff payload and T1-direction Python heredocs out of check-signoff.sh and regen-signoff.sh
+- **PR #517**: refactor: extract signoff report checks into compiled stdlib CLI
+
 ### 2026-12-02
 
+- **Issue #509** (closed): Share the tank and stub A/B runner flow while preserving per-client batch flags
+- **PR #513**: refactor: extract shared A/B runner helper preserving per-client batch flags
 - **Issue #511** (closed): Move the ERC control-record writer and verdict gate out of layout/erc.sh heredocs into Python
 - **PR #512**: refactor: extract ERC control record and verdict checks into Python
 - **PR #507**: refactor: move DRC record writers and verdict checks into an offline CLI
