@@ -12,7 +12,7 @@
 set -u
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REAL_SIM="$(cd "${HERE}/.." && pwd)"
-T="$(mktemp -d)"
+T="$(mktemp -d)" || exit 1
 cleanup() { chmod -R u+w "$T" 2>/dev/null; rm -rf "${T:?}"; }
 trap cleanup EXIT
 fails=0
