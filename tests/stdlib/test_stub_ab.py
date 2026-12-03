@@ -33,7 +33,10 @@ import csv
 import json
 import os
 import shutil
+import subprocess
+import sys
 import tempfile
+import textwrap
 import unittest
 
 from _loader import ROOT, run_script
@@ -404,6 +407,44 @@ class UnreadableReportTests(unittest.TestCase):
                 self.assertEqual({(c["variant"], c["point"]) for c in missing},
                                  {("stub", "tt_v1.5")})
                 self.assertEqual({c["detail"] for c in missing}, {self.DETAILS[script]})
+
+
+class ReportDecodeLimitTests(unittest.TestCase):
+    def test_decoder_recursion_error_isolated_to_one_report(self):
+        # Inject the decoder failure for one report in the isolated CLI process.
+        runner = textwrap.dedent("""\
+            import json, runpy, sys
+            loads = json.loads
+            def decode(text, **kwargs):
+                if text == '"simulate decoder limit"':
+                    raise RecursionError
+                return loads(text, **kwargs)
+            json.loads = decode
+            sys.argv = sys.argv[1:]
+            runpy.run_path(sys.argv[0], run_name="__main__")
+        """)
+        cases = ((ANALYZE, CSVS, "report is not JSON"),
+                 (SUBSTRATE_ANALYZE, SUBSTRATE_CSVS, "unparseable report"))
+        for script, csvs, detail in cases:
+            for args, expected_exit in (([], 0), (["--strict"], 2)):
+                with self.subTest(script=script, args=args), tempfile.TemporaryDirectory() as rec:
+                    for part in ("decks", "reports"):
+                        shutil.copytree(os.path.join(ROOT, RECORD, part), os.path.join(rec, part))
+                    with open(os.path.join(rec, "reports", "stub__tt_v1.5.json"), "w") as fh:
+                        fh.write('"simulate decoder limit"')
+                    proc = subprocess.run([sys.executable, "-I", "-c", runner,
+                                           os.path.join(ROOT, script), rec, *args],
+                                          capture_output=True, text=True)
+                    self.assertEqual(proc.returncode, expected_exit, proc.stderr)
+                    for fn in csvs:
+                        self.assertTrue(os.path.isfile(os.path.join(rec, fn)), fn)
+                    corners = read_csv(os.path.join(rec, csvs[0]))
+                    self.assertEqual(sum(c["status"] == "ok" for c in corners), 81)
+                    coverage = read_csv(os.path.join(rec, csvs[-1]))
+                    self.assertEqual(sum(c["outcome"] == "ok" for c in coverage), 81)
+                    self.assertEqual([(c["variant"], c["point"], c["outcome"], c["detail"])
+                                      for c in coverage if c["outcome"] != "ok"],
+                                     [("stub", "tt_v1.5", "NO-REPORT", detail)] * 9)
 
 
 class CompleteRecordTests(unittest.TestCase):

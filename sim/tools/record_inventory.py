@@ -122,8 +122,8 @@ def read_report(rec, name):
     None and why names the failure, which the caller maps to its own
     NO-REPORT coverage detail: "absent" (no report file), "unreadable" (it
     exists but could not be opened or read: OSError, e.g. a directory or a
-    permission denial in its place) or "not-json" (it could not be decoded:
-    ValueError, malformed JSON or a non-text body)."""
+    permission denial in its place) or "not-json" (malformed or non-text
+    input, or nesting beyond the JSON decoder's recursion limit)."""
     p = os.path.join(rec, "reports", name + ".json")
     if not os.path.exists(p):
         return None, "absent"
@@ -133,7 +133,7 @@ def read_report(rec, name):
         return (json.loads(txt) if txt.strip() else None), None
     except OSError:
         return None, "unreadable"
-    except ValueError:
+    except (ValueError, RecursionError):
         return None, "not-json"
 
 
