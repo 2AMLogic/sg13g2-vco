@@ -21,6 +21,11 @@
 # SPICE NEVER RUNS HERE. --submit goes to the Spot batch fleet (klt sim --batch-set,
 # --backend batch, --wait-for-capacity 600). There is deliberately no local path.
 #
+# --submit SENDS THE PLAN, NOT THE DIRECTORY. klt gets exactly the requests grid-plan.csv
+# names -- the files --generate wrote for its (process, temperature) rows, the ones the
+# estimate priced -- and a missing one stops the submission before klt is invoked. Anything
+# else saved under OUTDIR, such as a backup copy of a corner, is never sent (#550).
+#
 # --reduce CLOSES THE LOOP (issue #329). It drives klt-sim/reduce_pn_grid.sh, which reduces
 # each returned corner with the SAME estimator functions run_isf_pilot.sh uses -- each with
 # its own carrier and impulse spacing out of grid-plan.csv, and its own port-noise points
@@ -43,7 +48,7 @@ NPER="${PN_SWEEP_NPER:-9}"   # 9 => plateau 0.35*9.1 = 3.2 periods => n_plateau 
 plan() {  # print the declared grid + derived cost; $1 = dir to generate into
   python3 "${GEN}" --grid "${UNITS_CSV}" "$1" --nper "${NPER}"
 }
-estimate_cpu_h() { awk -F, 'NR>1 { s += $8 } END { printf "%.0f", s }' "$1/grid-plan.csv"; }
+estimate_cpu_h() { awk -F, 'NR>1 { s += $8 } END { printf "%.0f", s }' < "$1/grid-plan.csv"; }
 
 case "${1:-}" in
   --list)
@@ -55,10 +60,28 @@ case "${1:-}" in
     [[ -n "${2:-}" ]] || { echo "usage: $0 --submit OUTDIR  (OUTDIR from --generate)" >&2; exit 2; }
     [[ -f "$2/grid-plan.csv" ]] || { echo "error: $2/grid-plan.csv missing; run --generate first" >&2; exit 2; }
     EST="$(estimate_cpu_h "$2")"
-    echo "about to submit $(( $(wc -l < "$2/grid-plan.csv") - 1 )) requests, ~${EST} CPU-h on the shared Spot fleet"
+    # The batch is what the plan priced: the request the generator wrote for each of its
+    # (process, temp_c) rows, at the path it wrote it to -- never a search of OUTDIR, which
+    # would send a saved copy of a corner in a backup directory uncounted and unpriced (#550).
+    OUTDIR="${2%/}"
+    if ! REQUEST_PATHS=$(awk -F, 'NR>1 && NF { print $1 "_" $2 "C/request-isf-post79.json" }' < "$2/grid-plan.csv" | sort); then
+      echo "error: could not build the request list from $2/grid-plan.csv; nothing submitted" >&2
+      exit 2
+    fi
+    REQS=()
+    if [[ -n "$REQUEST_PATHS" ]]; then
+      while IFS= read -r r; do REQS+=("${OUTDIR}/$r"); done <<< "$REQUEST_PATHS"
+    fi
+    echo "about to submit ${#REQS[@]} requests, ~${EST} CPU-h on the shared Spot fleet"
     [[ "${PN_SWEEP_ACK_CPU_H:-0}" -ge "${EST}" ]] || {
       echo "error: set PN_SWEEP_ACK_CPU_H=${EST} (or more) to acknowledge the cost; nothing submitted" >&2; exit 1; }
-    mapfile -t REQS < <(find "$2" -name request-isf-post79.json | sort)
+    MISSING=()
+    for r in "${REQS[@]}"; do [[ -f "$r" ]] || MISSING+=("${r#"${OUTDIR}/"}"); done
+    if [[ ${#MISSING[@]} -gt 0 ]]; then
+      echo "error: ${#MISSING[@]} of ${#REQS[@]} planned requests not found under $2; nothing submitted" >&2
+      printf '  %s\n' "${MISSING[@]}" >&2
+      exit 2
+    fi
     klt sim --batch-set "${REQS[@]}" --max-in-flight 4 --capacity-retries 5 \
       --wait-for-capacity 600 --submit-only --format json | tee "$2/batch-receipt.json" ;;
   --reduce)
