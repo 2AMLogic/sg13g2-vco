@@ -48,7 +48,7 @@ NPER="${PN_SWEEP_NPER:-9}"   # 9 => plateau 0.35*9.1 = 3.2 periods => n_plateau 
 plan() {  # print the declared grid + derived cost; $1 = dir to generate into
   python3 "${GEN}" --grid "${UNITS_CSV}" "$1" --nper "${NPER}"
 }
-estimate_cpu_h() { awk -F, 'NR>1 { s += $8 } END { printf "%.0f", s }' "$1/grid-plan.csv"; }
+estimate_cpu_h() { awk -F, 'NR>1 { s += $8 } END { printf "%.0f", s }' < "$1/grid-plan.csv"; }
 
 case "${1:-}" in
   --list)
@@ -64,7 +64,14 @@ case "${1:-}" in
     # (process, temp_c) rows, at the path it wrote it to -- never a search of OUTDIR, which
     # would send a saved copy of a corner in a backup directory uncounted and unpriced (#550).
     OUTDIR="${2%/}"
-    mapfile -t REQS < <(OUTDIR="${OUTDIR}" awk -F, 'NR>1 && NF { print ENVIRON["OUTDIR"] "/" $1 "_" $2 "C/request-isf-post79.json" }' "$2/grid-plan.csv" | sort)
+    if ! REQUEST_PATHS=$(awk -F, 'NR>1 && NF { print $1 "_" $2 "C/request-isf-post79.json" }' < "$2/grid-plan.csv" | sort); then
+      echo "error: could not build the request list from $2/grid-plan.csv; nothing submitted" >&2
+      exit 2
+    fi
+    REQS=()
+    if [[ -n "$REQUEST_PATHS" ]]; then
+      while IFS= read -r r; do REQS+=("${OUTDIR}/$r"); done <<< "$REQUEST_PATHS"
+    fi
     echo "about to submit ${#REQS[@]} requests, ~${EST} CPU-h on the shared Spot fleet"
     [[ "${PN_SWEEP_ACK_CPU_H:-0}" -ge "${EST}" ]] || {
       echo "error: set PN_SWEEP_ACK_CPU_H=${EST} (or more) to acknowledge the cost; nothing submitted" >&2; exit 1; }

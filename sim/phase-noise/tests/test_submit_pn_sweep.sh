@@ -159,6 +159,29 @@ submit short "$((REQ - 1))"; rc=$?
 eq "one CPU-h short: refused (exit 1)" "${rc}" "1"
 eq "  ...klt never invoked" "$(calls)" "0"
 
+# A bare assignment-shaped OUTDIR must still read the plan and charge its full cost.
+mv "${PLAN}" "${T}/nper=9"
+submit assignment "${REQ}" nper=9 < /dev/null; rc=$?
+eq "assignment-shaped OUTDIR submits" "${rc}" "0"
+has "  ...announces the same count and cost" "$(out assignment)" "135 requests, ~${REQ} CPU-h"
+sed 's|^plan/|nper=9/|' "${T}/paths-clean-relative.txt" > "${T}/expected-assignment.txt"
+paths assignment > "${T}/paths-assignment.txt"
+same "  ...sends every planned path in order" "${T}/expected-assignment.txt" "${T}/paths-assignment.txt"
+
+# Emit one valid path, then fail. No partial list may reach klt.
+cat > "${BIN}/sort" <<'STUB'
+#!/usr/bin/env bash
+sed -n '1p'
+exit 1
+STUB
+chmod +x "${BIN}/sort"
+rm -f "${T}/nper=9/batch-receipt.json"
+submit partial "${REQ}" ./nper=9; rc=$?
+ne "partial request list: non-zero exit" "${rc}" "0"
+eq "  ...klt never invoked" "$(calls)" "0"
+if [[ -e "${T}/nper=9/batch-receipt.json" ]]; then fail "partial request list wrote a batch receipt"
+else pass "  ...no batch receipt written"; fi
+
 echo "${fails} failure(s)"
 [[ ${fails} -eq 0 ]] || exit 1
 echo "all cases passed"
