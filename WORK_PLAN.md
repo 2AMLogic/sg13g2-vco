@@ -6,7 +6,7 @@ See each issue for its current dependencies. The generated region changes
 only when label state changes and the Guide debounce window has elapsed.
 
 <!-- guide:plan-body:start -->
-_Generated: 2026-12-04T05:55:06Z (snapshot; compare against live labels)_
+_Generated: 2026-12-04T09:13:32Z (snapshot; compare against live labels)_
 ## Operator Attention: Merge-Risk-Hold Pileup
 
 Judge-approved PRs under a hold (`loom:blocked` or `loom:operator`) — a human merge decision, or the prerequisite shown, is missing.
@@ -27,6 +27,7 @@ _None._
 - **#53**: sim: run the graded row-10/11 phase-noise grid for design/vco.sch (spec row 4) and widen the ISF impulse spacing *(held)*
 - **#62**: layout: LVS closure + signoff manifest refresh for sg13g2-vco (T1 item 1/2, part 3/3) *(held)*
 - **#162**: lvs: runset strict top-port check logs 3 port-name findings ('LA,VDD' vs 'VDD') after the cross-reference matches *(held)*
+- **#550**: Submit only the phase-noise requests named by the grid plan
 
 ## Ready
 
@@ -45,12 +46,14 @@ _None._
 Issues currently being built (`loom:building`).
 
 - **#477**: DR-006's design/README.md line citations are all ~46-50 lines stale
+- **#550**: Submit only the phase-noise requests named by the grid plan
+- **#552**: Clean up phase-noise reducer scratch files when a corner fails
 
 ## PRs Awaiting Review
 
 PRs waiting on Judge (`loom:review-requested`).
 
-_None._
+- **#551**: fix: submit only the phase-noise requests named by the grid plan
 
 ## Approved (Awaiting Merge)
 
@@ -86,11 +89,11 @@ _None._
 |------|-------|
 | Operator merge-risk holds | 1 |
 | Very important | 0 |
-| Important | 4 |
+| Important | 5 |
 | Ready (`loom:issue`, net of holds/building/open-linked-PRs) | 0 |
-| In Progress (`loom:building`) | 1 |
+| In Progress (`loom:building`) | 3 |
 | Held, no other bucket | 7 |
-| PRs awaiting review | 0 |
+| PRs awaiting review | 1 |
 | Approved PRs awaiting merge | 1 |
 | Curated | 9 |
 | Architect / Hermit proposals | 1 |
