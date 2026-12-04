@@ -6,6 +6,7 @@ set -u
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 G="${HERE}/../grade_pn_grid.py"
 SWEEP="${HERE}/../run_pn_sweep.sh"
+GEN="${HERE}/../klt-sim/gen_isf_request.py"
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
 fails=0
 pass() { echo "PASS $1"; }
@@ -79,6 +80,14 @@ else
   fail "preview differs from expected grid or needs carrier data"
 fi
 [[ -z "$(ls -A "$T/list-cwd")" ]] && pass "preview creates no files" || fail "preview created files"
+
+mkdir "$T/gen-list-cwd"
+if (cd "$T/gen-list-cwd" && python3 "$GEN" --list) > "$T/gen-preview" &&
+   cmp "$T/expected" "$T/gen-preview" && [[ -z "$(ls -A "$T/gen-list-cwd")" ]]; then
+  pass "generator --list prints the expected grid in order and creates no files"
+else
+  fail "generator --list failed, changed the expected grid, or created files"
+fi
 
 # A synthetic carrier at 27 C per process suffices for the generator's fallback.
 awk -F, 'BEGIN {print "process,temp_C,vct_V,status,f_osc_GHz_from_10_periods"}
