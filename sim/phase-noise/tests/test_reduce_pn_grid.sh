@@ -23,6 +23,8 @@ SWEEP="${PN}/run_pn_sweep.sh"
 REDUCER="${PN}/klt-sim/reduce_isf_fleet.sh"
 GRADER="${PN}/grade_pn_grid.py"
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
+SCRATCH="${T}/scratch"; DECOY="${SCRATCH}/decoy"; mkdir -p "${DECOY}"
+touch -d @946684800 "${SCRATCH}"; export TMPDIR="${SCRATCH}"
 fails=0
 pass() { echo "PASS $1"; }
 fail() { echo "FAIL $1"; fails=$((fails + 1)); }
@@ -292,6 +294,9 @@ else
 fi
 
 eq "nothing was written under sim/phase-noise/records" "$(records_state)" "${RECORDS_BEFORE}"
+
+eq "no reduction, passing or failed, left scratch behind under TMPDIR" "$(ls -A "${SCRATCH}")" "decoy"
+ne "  ...and the reducers allocated it there, so TMPDIR is honoured" "$(stat -c %Y "${SCRATCH}")" "946684800"
 
 echo "${fails} failure(s)"
 [[ ${fails} -eq 0 ]] || exit 1

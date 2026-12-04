@@ -87,7 +87,7 @@ NOISE_CSV="${OUT}-pilot-portnoise.csv"; SUMMARY_CSV="${OUT}-pilot-summary.csv"
 if [[ "${OUT_DIR}" == "${RECORDS_DIR}" ]]; then
   [[ ! -e "${SUMMARY_CSV}" ]] || { echo "error: ${SUMMARY_CSV} exists (records are append-only)" >&2; exit 1; }
 fi
-W="$(mktemp -d /tmp/isf-reduce.XXXXXX)"
+W="$(mktemp -d)"; trap 'rm -rf "${W}"' EXIT
 
 pn_init_schedule
 pn_write_csv_headers
@@ -181,4 +181,3 @@ if ! pn_reduce_ports "${REAL_CSV}"; then
 echo "wrote ${SUMMARY_CSV}"
 echo "verdict 1 MHz (row-4 orientation only): $(pn_verdict "${L1_MEAN}" "${PN_ROW4_1M_TARGET}" "${PN_ROW4_1M_STRETCH}")"
 echo "verdict 10 MHz (row-4 orientation only): $(pn_verdict "${L10_MEAN}" "${PN_ROW4_10M_TARGET}" "${PN_ROW4_10M_STRETCH}")"
-rm -rf "${W}"
