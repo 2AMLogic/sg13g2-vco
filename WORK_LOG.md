@@ -13,6 +13,7 @@ Guide maintenance PRs are excluded.
 
 ### 2026-12-04
 
+- **PR #553**: chore(loom): resync installed Loom to v0.20.87
 - **Issue #544** (closed): Derive the phase-noise corner preview from the request generator
 - **PR #547**: refactor: share phase-noise corner order between preview and generation
 - **Issue #541** (closed): Use one retained-role list for oscillator model snapshots
