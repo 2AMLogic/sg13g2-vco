@@ -13,6 +13,10 @@ Guide maintenance PRs are excluded.
 
 ### 2026-12-04
 
+- **Issue #550** (closed): Submit only the phase-noise requests named by the grid plan
+- **PR #551**: fix: submit only the phase-noise requests named by the grid plan
+- **Issue #552** (closed): Clean up phase-noise reducer scratch files when a corner fails
+- **PR #555**: fix: clean up phase-noise reducer scratch on early exit
 - **PR #553**: chore(loom): resync installed Loom to v0.20.87
 - **Issue #544** (closed): Derive the phase-noise corner preview from the request generator
 - **PR #547**: refactor: share phase-noise corner order between preview and generation
