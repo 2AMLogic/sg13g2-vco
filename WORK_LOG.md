@@ -11,6 +11,10 @@ Guide maintenance PRs are excluded.
 
 ## Entries
 
+### 2026-12-04
+
+- **PR #540**: chore(loom): resync installed Loom to v0.20.84
+
 ### 2026-12-03
 
 - **PR #465**: DR-006: ratify option (b) at r_eff >= 1.427 (#198)
