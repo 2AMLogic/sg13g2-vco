@@ -22,9 +22,22 @@ PN="$(cd "${HERE}/.." && pwd)"
 SWEEP="${PN}/run_pn_sweep.sh"
 REDUCER="${PN}/klt-sim/reduce_isf_fleet.sh"
 GRADER="${PN}/grade_pn_grid.py"
-T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
-SCRATCH="${T}/scratch"; DECOY="${SCRATCH}/decoy"; mkdir -p "${DECOY}"
-touch -d @946684800 "${SCRATCH}"; export TMPDIR="${SCRATCH}"
+T="$(mktemp -d)" || { echo "FAIL cannot allocate the fixture's temporary root" >&2; exit 1; }
+trap 'rm -rf "$T"' EXIT
+SCRATCH="${T}/scratch"; DECOY="${SCRATCH}/decoy"
+mkdir -p "${DECOY}" || { echo "FAIL cannot create the private scratch root" >&2; exit 1; }
+# A mktemp shim records every directory a reduction allocates, so the cleanup check below does
+# not rest on a timestamp (any process can touch one). Same real mktemp, same output.
+REAL_MKTEMP="$(command -v mktemp)"; ALLOC_LOG="${T}/alloc.log"; : > "${ALLOC_LOG}"
+mkdir -p "${T}/shim" || exit 1
+cat > "${T}/shim/mktemp" <<SHIM
+#!/usr/bin/env bash
+out="\$("${REAL_MKTEMP}" "\$@")" || exit \$?
+for a in "\$@"; do [[ "\$a" == -d ]] && printf '%s\\n' "\${out}" >> "${ALLOC_LOG}"; done
+printf '%s\\n' "\${out}"
+SHIM
+chmod +x "${T}/shim/mktemp" || exit 1
+export TMPDIR="${SCRATCH}" PATH="${T}/shim:${PATH}"
 fails=0
 pass() { echo "PASS $1"; }
 fail() { echo "FAIL $1"; fails=$((fails + 1)); }
@@ -296,7 +309,16 @@ fi
 eq "nothing was written under sim/phase-noise/records" "$(records_state)" "${RECORDS_BEFORE}"
 
 eq "no reduction, passing or failed, left scratch behind under TMPDIR" "$(ls -A "${SCRATCH}")" "decoy"
-ne "  ...and the reducers allocated it there, so TMPDIR is honoured" "$(stat -c %Y "${SCRATCH}")" "946684800"
+ALLOCS="$(cat "${ALLOC_LOG}")"
+if [[ -n "${ALLOCS}" ]]; then pass "the reducers allocated scratch (recorded at mktemp)"; else fail "no scratch allocation was recorded"; fi
+BAD_PARENT=0; LEFT=0
+while IFS= read -r d; do
+  [[ -z "${d}" ]] && continue
+  [[ "$(dirname "${d}")" == "${SCRATCH}" ]] || BAD_PARENT=$((BAD_PARENT + 1))
+  [[ ! -e "${d}" ]] || LEFT=$((LEFT + 1))
+done <<<"${ALLOCS}"
+eq "  ...every one under the private TMPDIR (TMPDIR is honoured)" "${BAD_PARENT}" "0"
+eq "  ...and every one removed" "${LEFT}" "0"
 
 echo "${fails} failure(s)"
 [[ ${fails} -eq 0 ]] || exit 1
