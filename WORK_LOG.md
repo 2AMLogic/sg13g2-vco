@@ -13,6 +13,10 @@ Guide maintenance PRs are excluded.
 
 ### 2026-12-04
 
+- **Issue #544** (closed): Derive the phase-noise corner preview from the request generator
+- **PR #547**: refactor: share phase-noise corner order between preview and generation
+- **Issue #541** (closed): Use one retained-role list for oscillator model snapshots
+- **PR #546**: fix(sim): verify all retained model snapshots from one role list
 - **Issue #534** (closed): DR-006: route 'none clears' to design work, not a row-2 relax; screen candidates before the corner campaign
 - **PR #538**: docs: append DR-006 amendment routing "none clears" to design work
 - **PR #540**: chore(loom): resync installed Loom to v0.20.84
