@@ -79,7 +79,9 @@ Checks of (1) against the two records that already state numbers:
   [Screen calibration record](../../sim/bn-substrate-tank/records/20261009-2100-2eb3659-candidate-screen/selfcheck.json)
   The F = 0 tuning ceiling is sqrt(1.350) = **1.162**, as `design/README.md`,
   "Re-tune against the corrected netlist (#93)", states. Row 2 passes only in
-  a 2 % sliver above the floor.
+  a 2 % sliver above the floor. That sliver is uncornered: the estimate is
+  TT / cap_typ / 27 °C only, and the surrogate holds the MOS-core C constant
+  over temperature by construction, so r = 1.350 carries no corner spread.
 - Using the rounded r = 1.350 in (1) gives **F <= 0.0632·V**, where `V` is
   the bank capacitance at the Cmax end (18.99 fF per cell, Vctrl = 3.3 V).
   `design/README.md`, "Re-tune against the corrected netlist (#93)", quotes
@@ -89,6 +91,9 @@ Checks of (1) against the two records that already state numbers:
   endpoint ratio (r ≈ 1.34983666) gives 0.08476484 ≈ **0.0848**. Rounding
   r to 1.350 first gives 0.08527132 ≈ **0.0853**. On DR-003's Cmax basis,
   the comparison with its 0.92 budget is 0.92 / 0.0632 = **14.6x** tighter.
+  `design/README.md`'s "roughly an 11x tighter" is the same budget against the
+  Cmin-end reference: 0.92 / 0.0848 = 10.9x. The two figures differ only in
+  which end `V` is taken at.
 
 Required ratio as a function of the fixed-C fraction (from (2)):
 
@@ -121,8 +126,9 @@ plausibly meet": that budget is unmeasured and is the dominant unknown.
 The effective cell is the intrinsic MOS core plus a roughly constant
 junction capacitance J: 18.99 - 10.46 = 8.53 fF and 14.07 - 5.567 = 8.50 fF,
 so J ~ 8.5 fF per `mos_small` cell (`sim/varactor-characterization/README.md`
-finding 1 for 10.46 / 5.567 fF; `sim/bn-substrate-tank/README.md` for the
-effective values). J is about 1.53 x the intrinsic `Cmin`. A constant
+finding 1 for 10.46 / 5.567 fF; the effective 18.99 / 14.07 fF are in the
+[screen calibration record](../../sim/bn-substrate-tank/records/20261009-2100-2eb3659-candidate-screen/selfcheck.json),
+not in `sim/bn-substrate-tank/README.md`). J is about 1.53 x the intrinsic `Cmin`. A constant
 additive J maps `r_eff = (r_int + j)/(1 + j)` with j = J / `Cmin_int`:
 1.88 -> 1.348 (close to the screen estimate of 1.350). **If** j were unchanged for
 another geometry (an assumption, not a measurement; J scales with well area
@@ -265,6 +271,13 @@ Dependencies on the outcome:
   R-C stand-in for the MOS core. Issue #198 must measure its own OSDI rows.
   Its +125 C results are evidence only. Row 11 still requires +125 C for
   signoff. [Passive-tank smoke record](../../sim/bn-substrate-tank/records/20261010-overlay-smoke-b233273/README.md)
+- **`sg13g2-lc-pll` consumes row 2 and row 3.** Its ratified DR-001 spec
+  imports row 2 (its I2) and the row-3 |Kvco| floor (its I3) from this repo at
+  VCO commit `17e49a8`, so a row-2 supersession (option (a)) or a row-3
+  re-derivation reaches it. This does not supply a requirement for X and Y
+  (its I2 lists no dependence beyond the window), but Decision 3's "no
+  PLL-embedded consumer" is about this block's own spec, not about downstream
+  imports.
 - **Nothing is measured here.** No simulation was run. Every number above
   comes from committed records or arithmetic on them. The other geometries'
   bn = substrate ratios, the true fixed-C budget and the HBT-pair parasitics
