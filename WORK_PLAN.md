@@ -6,12 +6,12 @@ See each issue for its current dependencies. The generated region changes
 only when label state changes and the Guide debounce window has elapsed.
 
 <!-- guide:plan-body:start -->
-_Generated: 2026-12-04T04:25:21Z (snapshot; compare against live labels)_
+_Generated: 2026-12-04T05:55:06Z (snapshot; compare against live labels)_
 ## Operator Attention: Merge-Risk-Hold Pileup
 
 Judge-approved PRs under a hold (`loom:blocked` or `loom:operator`) — a human merge decision, or the prerequisite shown, is missing.
 
-_None._
+- **#478**: docs: cite design/README.md by section heading in DR-004 and DR-006 *(held: champion ratification hold)*
 
 ## Very Important
 
@@ -45,19 +45,18 @@ _None._
 Issues currently being built (`loom:building`).
 
 - **#477**: DR-006's design/README.md line citations are all ~46-50 lines stale
-- **#541**: Use one retained-role list for oscillator model snapshots
 
 ## PRs Awaiting Review
 
 PRs waiting on Judge (`loom:review-requested`).
 
-- **#478**: docs: cite design/README.md by section heading in DR-004 and DR-006
+_None._
 
 ## Approved (Awaiting Merge)
 
 PRs that passed review (`loom:pr`); unmarked PRs are queued for Champion auto-merge, PRs marked `*(held …)*` are not (the hold decides).
 
-_None._
+- **#478**: docs: cite design/README.md by section heading in DR-004 and DR-006 — closes #477 *(held: champion ratification hold)*
 
 ## Proposed
 
@@ -76,7 +75,6 @@ Issues carrying `loom:curated`.
 ## Proposed (Architect / Hermit)
 
 - **#198**: sim: bounded bn=substrate varactor cell characterization per DR-006 option (b) (gated on ratification) *(architect)* *(held)*
-- **#544**: Derive the phase-noise corner preview from the request generator *(hermit)*
 
 ## Epics
 
@@ -86,15 +84,15 @@ _None._
 
 | Bucket | Count |
 |------|-------|
-| Operator merge-risk holds | 0 |
+| Operator merge-risk holds | 1 |
 | Very important | 0 |
 | Important | 4 |
 | Ready (`loom:issue`, net of holds/building/open-linked-PRs) | 0 |
-| In Progress (`loom:building`) | 2 |
+| In Progress (`loom:building`) | 1 |
 | Held, no other bucket | 7 |
-| PRs awaiting review | 1 |
-| Approved PRs awaiting merge | 0 |
+| PRs awaiting review | 0 |
+| Approved PRs awaiting merge | 1 |
 | Curated | 9 |
-| Architect / Hermit proposals | 2 |
+| Architect / Hermit proposals | 1 |
 | Active epics | 0 |
 <!-- guide:plan-body:end -->
