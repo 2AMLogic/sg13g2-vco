@@ -6,7 +6,7 @@ See each issue for its current dependencies. The generated region changes
 only when label state changes and the Guide debounce window has elapsed.
 
 <!-- guide:plan-body:start -->
-_Generated: 2026-12-03T23:39:20Z (snapshot; compare against live labels)_
+_Generated: 2026-12-04T01:09:47Z (snapshot; compare against live labels)_
 ## Operator Attention: Merge-Risk-Hold Pileup
 
 Judge-approved PRs under a hold (`loom:blocked` or `loom:operator`) — a human merge decision, or the prerequisite shown, is missing.
@@ -47,6 +47,7 @@ Issues currently being built (`loom:building`).
 
 - **#477**: DR-006's design/README.md line citations are all ~46-50 lines stale
 - **#534**: DR-006: route 'none clears' to design work, not a row-2 relax; screen candidates before the corner campaign
+- **#541**: Use one retained-role list for oscillator model snapshots
 
 ## PRs Awaiting Review
 
@@ -60,7 +61,6 @@ PRs that passed review (`loom:pr`); unmarked PRs are queued for Champion auto-me
 
 - **#478**: docs: cite design/README.md by section heading in DR-004 and DR-006 — closes #477 *(held: champion ratification hold)*
 - **#538**: docs: append DR-006 amendment routing "none clears" to design work — closes #534 *(held: champion ratification hold)*
-- **#540**: chore(loom): resync installed Loom to v0.20.84
 
 ## Proposed
 
@@ -80,7 +80,6 @@ Issues carrying `loom:curated`.
 ## Proposed (Architect / Hermit)
 
 - **#198**: sim: bounded bn=substrate varactor cell characterization per DR-006 option (b) (gated on ratification) *(architect)* *(held)*
-- **#541**: Use one retained-role list for oscillator model snapshots *(hermit)*
 
 ## Epics
 
@@ -94,11 +93,11 @@ _None._
 | Very important | 0 |
 | Important | 4 |
 | Ready (`loom:issue`, net of holds/building/open-linked-PRs) | 0 |
-| In Progress (`loom:building`) | 2 |
+| In Progress (`loom:building`) | 3 |
 | Held, no other bucket | 7 |
 | PRs awaiting review | 0 |
-| Approved PRs awaiting merge | 3 |
+| Approved PRs awaiting merge | 2 |
 | Curated | 10 |
-| Architect / Hermit proposals | 2 |
+| Architect / Hermit proposals | 1 |
 | Active epics | 0 |
 <!-- guide:plan-body:end -->
