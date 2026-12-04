@@ -47,8 +47,7 @@ estimate_cpu_h() { awk -F, 'NR>1 { s += $8 } END { printf "%.0f", s }' "$1/grid-
 
 case "${1:-}" in
   --list)
-    for m in tt ss ff sf fs; do for c in typ bcs wcs; do for h in typ bcs wcs; do
-      for t in -40 27 125; do echo "${m}_${c}_${h} ${t}"; done; done; done; done ;;
+    python3 "${GEN}" --list ;;
   --generate)
     [[ -n "${2:-}" ]] || { echo "usage: $0 --generate OUTDIR" >&2; exit 2; }
     plan "$2"; echo "estimated cost: $(estimate_cpu_h "$2") CPU-h (grid-plan.csv)" ;;
