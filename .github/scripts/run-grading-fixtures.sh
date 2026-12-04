@@ -146,6 +146,15 @@ if ! grep -q '^all cases passed$' "${LOGS}/pn-grid-reduce.log"; then
   fail "pn-grid-reduce: no 'all cases passed' line in ${LOGS}/pn-grid-reduce.log"
 fi
 
+# Graded-grid submission (issue #550): run_pn_sweep.sh --submit against a recording klt
+# stub -- the batch is exactly the requests grid-plan.csv names, a nested backup copy
+# changes nothing, and a missing planned request stops before klt is invoked. Needs python3.
+run_fixture pn-sweep-submit sim/phase-noise/tests/test_submit_pn_sweep.sh
+need_pass_lines pn-sweep-submit
+if ! grep -q '^all cases passed$' "${LOGS}/pn-sweep-submit.log"; then
+  fail "pn-sweep-submit: no 'all cases passed' line in ${LOGS}/pn-sweep-submit.log"
+fi
+
 if [[ ${FAILS} -gt 0 ]]; then
   echo "grading-fixtures: ${FAILS} failure(s)" >&2
   exit 1
