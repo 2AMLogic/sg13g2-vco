@@ -12,12 +12,16 @@
 #   3. a LIVE mutation after capture changes neither a later deck nor any
 #      recorded digest, and the summary still publishes;
 #   4. a BUNDLE mutation (nested library, OSDI, served .spiceinit, manifest,
-#      retained manifest) fails verification and publishes nothing;
+#      retained manifest, retained overlay snapshot) fails verification and
+#      publishes nothing;
 #   5. a missing nested dependency, a reference leaving the model root, an
 #      absolute reference, an init file that loads something, and a template
 #      naming an uncaptured library all fail BEFORE any deck exists;
 #   6. existing records are untouched, the retained manifest is append-only,
-#      and the design-currency classification is unchanged by the manifest.
+#      and the design-currency classification is unchanged by the manifest;
+#   7. a capture made WITHOUT the svaricap overlay (no model-overlay entry)
+#      retains nothing for it, still publishes, and the production reader
+#      still verifies it.
 # shellcheck disable=SC2034  # variables are read inside check()'s eval strings
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -223,8 +227,13 @@ tamper "$OSC_BUNDLE_DIR/osdi/mosvar.osdi" osdi append_x
 tamper "$WORKDIR/.spiceinit" served-spiceinit append_x
 tamper "$OSC_BUNDLE_DIR/MANIFEST.tsv" manifest append_x
 tamper "$JSON" retained-manifest append_x
+# the retained overlay snapshot gets the same integrity check as the inductor
+# model and .spiceinit (one retained-role list drives writer, copier, verifier)
+tamper "$SNAPDIR/overlay/svaricap-vj.json" retained-overlay append_x
+check "verification message names the retained overlay snapshot" 'grep -qF "model-inputs/overlay/svaricap-vj.json" "$T/err"'
 rm_file() { rm -f "$1"; }
 tamper "$OSC_BUNDLE_DIR/models/sub/nested.lib" deleted-library rm_file
+tamper "$SNAPDIR/overlay/svaricap-vj.json" deleted-retained-overlay rm_file
 check "restored bundle verifies again" 'osc_verify_model_bundle 2>/dev/null'
 
 # --------------------------- 5. failures before any simulation
@@ -354,6 +363,37 @@ mv "$T/mi.json" "$EXPERIMENT_DIR/records/${FIRST_ID}-model-inputs.json"
 check "record classified current" '[ "${with%% *}" = current ]'
 check "design-currency verdict unchanged by the model manifest" '[ -n "$with" ] && [ "$with" = "$without" ]'
 check "old record's classification unchanged" '[ -n "$OLD_CLS_BEFORE" ] && [ "$(cls "$OLD_ID")" = "$OLD_CLS_BEFORE" ]'
+
+# --------------------------- 7. a capture without the overlay
+# The overlay step is idle, as it would be for a PDK pin that already carries
+# the upstream fix: the manifest then has no model-overlay entry, and nothing
+# is retained or verified for that role. Runs in this shell (after every
+# other capture) because the override below cannot be undone.
+NOOVL_ID="20261009-000200-abc1234"
+new_run "$NOOVL_ID"
+apply_svaricap_vj_overlay() { return 0; }
+check "no overlay: capture succeeds" 'osc_capture_model_bundle >/dev/null'
+NJSON="$EXPERIMENT_DIR/records/${NOOVL_ID}-model-inputs.json"
+NSNAP="$EXPERIMENT_DIR/netlist-snapshots/${NOOVL_ID}/model-inputs"
+check "no overlay: no model-overlay entry, no overlay snapshot" \
+  '! grep -q "^model-overlay	" "$OSC_BUNDLE_MANIFEST" && [ ! -e "$NSNAP/overlay" ]'
+check "no overlay: only the two repo-owned inputs are retained" \
+  'python3 -I -c "
+import json,sys
+d=json.load(open(sys.argv[1])); kept=sorted(e[\"role\"] for e in d[\"inputs\"] if e[\"retained_snapshot\"] is not None)
+assert kept==[\"inductor-model\",\"simulator-init\"] and len(d[\"inputs\"])==12 and \"model-overlay\" not in [e[\"role\"] for e in d[\"inputs\"]]" "$NJSON" && [ -f "$NSNAP/inductor/sg13g2_inductor_em.spice" ] && [ -f "$NSNAP/init/.spiceinit" ]'
+echo "# summary" > "$WORKDIR/summary.md"
+check "no overlay: summary publishes" \
+  'osc_publish_summary "$WORKDIR/summary.md" "$EXPERIMENT_DIR/records/${NOOVL_ID}.md" 2>/dev/null && [ -f "$EXPERIMENT_DIR/records/${NOOVL_ID}.md" ]'
+# The production reader, on a tree holding only this record.
+NR="$T/reader-root/sim/oscillator-core"
+mkdir -p "$NR/records" "$NR/netlist-snapshots/${NOOVL_ID}/model-inputs"
+cp "$NJSON" "$NR/records/"
+cp -R "$NSNAP/." "$NR/netlist-snapshots/${NOOVL_ID}/model-inputs/"
+check "no overlay: production reader verifies the capture" \
+  'python3 -I "$READER" --root "$T/reader-root" check >"$T/reader.noovl.out" 2>"$T/reader.noovl.err" &&
+   grep -q "1 manifest(s) verified (2 retained snapshot(s) hash-checked, 10 external role(s) digest-only)" "$T/reader.noovl.out" &&
+   [ ! -s "$T/reader.noovl.err" ]'
 
 echo "model-bundle: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]
