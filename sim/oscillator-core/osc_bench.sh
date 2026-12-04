@@ -260,6 +260,18 @@ osc_preflight() {
 # osc_provenance_md names explicitly. Their nested references are followed.
 OSC_MODEL_LIB_ROOTS="cornerHBT.lib cornerMOShv.lib cornerCAP.lib sg13g2_svaricaphv_mod.lib sg13g2_hbt_mod.lib"
 
+# OSC_RETAINED_ROLES -- the manifest roles a reserved record keeps as
+# snapshots: the two repo-owned inputs (inductor model, .spiceinit) and the
+# overlay provenance the capture writes. Declared once; the manifest writer
+# (osc_model_inputs_json), the snapshot copier (osc_retain_model_inputs) and
+# the pre-publication verifier (osc_verify_model_bundle) all read it, so a
+# role cannot be retained yet skip verification. PDK libraries and the OSDI
+# binary are external (digest only). model-overlay is in a manifest only when
+# the overlay ran; a capture without it retains nothing for that role. The
+# CI reader (.github/scripts/model_inputs_check.py) keeps its own copy of the
+# policy deliberately, so a defect here cannot validate itself.
+OSC_RETAINED_ROLES="inductor-model simulator-init model-overlay"
+
 # osc_record_reserved -- exit 0 when this run owns a reserved record id (the
 # same condition osc_write_source_provenance writes under). Fixtures and unit
 # tests that source this file without one write nothing under records/.
@@ -298,11 +310,17 @@ osc_model_inputs_rel() {
   echo "${EXPERIMENT_DIR#"${REPO_ROOT}"/}/records/${RECORD_ID}-model-inputs.json"
 }
 
-# osc_retained_rel <bundle-relative path> -- repo-relative path under which a
-# repo-owned input (inductor model, .spiceinit) is retained for a reserved
-# record. PDK libraries and the OSDI binary are external and not retained.
+# osc_retained_rel <bundle-relative path> -- repo-relative path under which an
+# OSC_RETAINED_ROLES input is retained for a reserved record. PDK libraries
+# and the OSDI binary are external and not retained.
 osc_retained_rel() {
   echo "${EXPERIMENT_DIR#"${REPO_ROOT}"/}/netlist-snapshots/${RECORD_ID}/model-inputs/$1"
+}
+
+# osc_role_is_retained <role> -- exit 0 when <role> is one of OSC_RETAINED_ROLES.
+osc_role_is_retained() {
+  case " ${OSC_RETAINED_ROLES} " in *" $1 "*) return 0 ;; esac
+  return 1
 }
 
 # osc_capture_model_bundle
@@ -367,12 +385,14 @@ osc_model_inputs_json() {
     retain=1
     snap_prefix="$(osc_retained_rel "")"
   fi
-  awk -F'\t' -v rid="${rid}" -v root="${REPO_ROOT:-}/" -v retain="${retain}" -v sp="${snap_prefix}" '
+  awk -F'\t' -v rid="${rid}" -v root="${REPO_ROOT:-}/" -v retain="${retain}" -v sp="${snap_prefix}" \
+    -v roles="${OSC_RETAINED_ROLES}" '
     function js(s) { gsub(/\\/, "\\\\", s); gsub(/"/, "\\\"", s); return "\"" s "\"" }
+    BEGIN { roles = " " roles " " }
     {
       orig = $4
       if (root != "/" && index(orig, root) == 1) orig = substr(orig, length(root) + 1)
-      kept = (retain && ($1 == "inductor-model" || $1 == "simulator-init" || $1 == "model-overlay")) ? js(sp $2) : "null"
+      kept = (retain && index(roles, " " $1 " ")) ? js(sp $2) : "null"
       line[++n] = sprintf("    {\"role\": %s, \"bundle_path\": %s, \"sha256\": %s, \"original_path\": %s, \"retained_snapshot\": %s}", \
                           js($1), js($2), js($3), js(orig), kept)
     }
@@ -401,18 +421,17 @@ osc_put_append_only() {
 }
 
 # osc_retain_model_inputs -- for a reserved record: the JSON manifest under
-# records/, and copies of the repo-owned inputs under netlist-snapshots/.
-# Append-only: an existing file with different content is refused.
+# records/, and copies of every OSC_RETAINED_ROLES entry under
+# netlist-snapshots/. Append-only: an existing file with different content is
+# refused.
 osc_retain_model_inputs() {
   osc_record_reserved || return 0
   local json role rel sha dest
   json="${REPO_ROOT}/$(osc_model_inputs_rel)"
   while IFS='	' read -r role rel sha _; do
-    case "${role}" in
-      inductor-model|simulator-init|model-overlay)
-        dest="${REPO_ROOT}/$(osc_retained_rel "${rel}")"
-        osc_put_append_only "${OSC_BUNDLE_DIR}/${rel}" "${dest}" || return 1 ;;
-    esac
+    osc_role_is_retained "${role}" || continue
+    dest="${REPO_ROOT}/$(osc_retained_rel "${rel}")"
+    osc_put_append_only "${OSC_BUNDLE_DIR}/${rel}" "${dest}" || return 1
   done < "${OSC_BUNDLE_MANIFEST}"
   osc_put_append_only "${OSC_BUNDLE_DIR}/model-inputs.json" "${json}"
 }
@@ -421,8 +440,8 @@ osc_retain_model_inputs() {
 # Integrity check of everything the run's decks read and its records cite:
 # every bundle file against its captured digest, the manifest itself, the
 # .spiceinit ngspice reads from WORKDIR, and (for a reserved record) the
-# retained manifest and snapshots. Fails, naming each discrepancy, if any
-# changed after capture.
+# retained manifest and every OSC_RETAINED_ROLES snapshot. Fails, naming each
+# discrepancy, if any changed after capture.
 osc_verify_model_bundle() {
   osc_require_bundle || return 1
   local bad=0 role rel sha
@@ -438,12 +457,10 @@ osc_verify_model_bundle() {
       echo "error: retained $(osc_model_inputs_rel) is missing or differs from the captured manifest." >&2; bad=1
     }
     while IFS='	' read -r role rel sha _; do
-      case "${role}" in
-        inductor-model|simulator-init)
-          [[ "$(sha256_of "${REPO_ROOT}/$(osc_retained_rel "${rel}")")" == "${sha}" ]] || {
-            echo "error: retained snapshot $(osc_retained_rel "${rel}") does not match its captured digest." >&2; bad=1
-          } ;;
-      esac
+      osc_role_is_retained "${role}" || continue
+      [[ "$(sha256_of "${REPO_ROOT}/$(osc_retained_rel "${rel}")")" == "${sha}" ]] || {
+        echo "error: retained snapshot $(osc_retained_rel "${rel}") does not match its captured digest." >&2; bad=1
+      }
     done < "${OSC_BUNDLE_MANIFEST}"
   fi
   [[ ${bad} -eq 0 ]]
