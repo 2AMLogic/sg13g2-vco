@@ -13,6 +13,8 @@ Guide maintenance PRs are excluded.
 
 ### 2026-12-04
 
+- **Issue #534** (closed): DR-006: route 'none clears' to design work, not a row-2 relax; screen candidates before the corner campaign
+- **PR #538**: docs: append DR-006 amendment routing "none clears" to design work
 - **PR #540**: chore(loom): resync installed Loom to v0.20.84
 
 ### 2026-12-03
