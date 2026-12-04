@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Simulator-free DRIVER-BOUNDARY fixture for the raw-waveform gate (issue
 # #157). It runs the real sim/phase-noise/run_isf_pilot.sh from a throwaway
-# copy of the repo in which only the outside world is stubbed: design/
+# tree of the pilot's inputs in which only the outside world is stubbed: design/
 # netlist.sh and sim/tools/build-osdi.sh (no xschem/OpenVAF), a fake PDK
 # model tree, and a fake `ngspice` on PATH that writes a chosen wrdata trace.
 # No ngspice, PDK or xschem is used; nothing is written to the real repo.
@@ -20,20 +20,24 @@ fails=0
 pass() { echo "PASS $1"; }
 fail() { echo "FAIL $1"; fails=$((fails + 1)); }
 
-# ---- throwaway repo copy with stubs ----------------------------------------
-R="${T}/repo"; mkdir -p "${R}"
-# File list: tracked files when run from a git checkout; otherwise (the
-# grading-fixture dispatcher runs from a disposable copy of the tracked tree,
-# which has no .git) every file under design/ and sim/ -- the same set.
-list_files() {
-  if git -C "${REAL_REPO}" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
-    git -C "${REAL_REPO}" ls-files -z design sim
-  else
-    ( cd "${REAL_REPO}" && find design sim -type f -print0 )
-  fi
-}
-( cd "${REAL_REPO}" && list_files | grep -zv '^sim/.*/records/' \
-    | tar --null -T - -cf - ) | tar -C "${R}" -xf -
+# ---- throwaway tree of the pilot's inputs, with stubs -----------------------
+# Stage only what run_isf_pilot.sh reads, by path: the driver sources its
+# bench files and captures the netlist, inductor model, init and overlay
+# script. Real contents and executable modes are kept, and a named input that
+# cannot be copied stops the fixture here. A new pilot input must join this
+# list -- until it does the real driver fails inside the private tree.
+R="${T}/repo"
+for f in design/vco.spice sim/env.sh sim/lib.sh \
+         sim/oscillator-core/osc_bench.sh \
+         sim/inductor-model/sg13g2_inductor_em.spice \
+         sim/tools/svaricap_overlay.py sim/phase-noise/.spiceinit \
+         sim/phase-noise/pn_bench.sh sim/phase-noise/run_isf_pilot.sh \
+         sim/phase-noise/testbench/tb_vco_isf_impulse.spice.tmpl \
+         sim/phase-noise/testbench/tb_vco_port_noise.spice.tmpl; do
+  mkdir -p "${R}/$(dirname "${f}")" \
+    && cp --preserve=mode "${REAL_REPO}/${f}" "${R}/${f}" \
+    || { echo "error: cannot stage ${f} into the fixture tree" >&2; exit 1; }
+done
 printf '#!/usr/bin/env bash\nexit 0\n' > "${R}/design/netlist.sh"
 printf '#!/usr/bin/env bash\nexit 0\n' > "${R}/sim/tools/build-osdi.sh"
 chmod +x "${R}/design/netlist.sh" "${R}/sim/tools/build-osdi.sh"
