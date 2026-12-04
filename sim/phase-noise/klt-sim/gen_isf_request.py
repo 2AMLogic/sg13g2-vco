@@ -13,6 +13,7 @@ Graded-grid additions (issue #53; same device section, same estimator):
   --process NAME --temp T
                       one named PVT corner (NAME = mos_cap_hbt, e.g. ss_bcs_wcs) instead of the
                       pilot's tt_typ_typ / 27 C
+  --list              print the grid's process and temperature pairs in request order
   --grid UNITS_CSV OUTDIR
                       write one request per (process, temp) of the 135-point row-10/11 grid under
                       OUTDIR/<process>_<T>C/, plus OUTDIR/grid-plan.csv (which records each
@@ -25,6 +26,7 @@ Graded-grid additions (issue #53; same device section, same estimator):
                       sources, so the carrier calibration forces one request per corner.
 """
 import csv, json, shutil, sys
+from itertools import product
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -76,6 +78,10 @@ def pwl(times, pname):
 
 def all_process_names():
     return [f"{m}_{c}_{h}" for m in MOS for c in CAP for h in HBT]
+
+
+def grid_corners():
+    return product(all_process_names(), TEMPS)
 
 
 def noise(out, port, all_corners=False):
@@ -151,18 +157,17 @@ def grid(units_csv, out, nper):
     # nper reads the steps at the wrong instants and reports nothing wrong (issue #329).
     plan = [["process", "temp_c", "f0_hz", "f0_source", "tstop_s", "n_units", "n_plateau_expected",
              "cost_cpu_h", "nper"]]
-    for proc in all_process_names():
-        for t in TEMPS:
-            if (proc, t) in f0s:
-                f0, src = f0s[(proc, t)], "oscillator-core-fleet-grid"
-            elif (proc, 27) in f0s:
-                f0, src = f0s[(proc, 27)], "fallback-27C"
-            else:
-                raise SystemExit(f"error: no carrier for {proc} at {t} C or 27 C in {units_csv}")
-            n, tstop = isf(out / f"{proc}_{t}C", f0, nper, proc, t)
-            cost = n * tstop * 1e12 / RATE_PS_PER_S / 3600.0
-            plan.append([proc, t, f"{f0:.6e}", src, f"{tstop:.6e}", n,
-                         expected_n_plateau(f0, f0, nper), f"{cost:.3f}", nper])
+    for proc, t in grid_corners():
+        if (proc, t) in f0s:
+            f0, src = f0s[(proc, t)], "oscillator-core-fleet-grid"
+        elif (proc, 27) in f0s:
+            f0, src = f0s[(proc, 27)], "fallback-27C"
+        else:
+            raise SystemExit(f"error: no carrier for {proc} at {t} C or 27 C in {units_csv}")
+        n, tstop = isf(out / f"{proc}_{t}C", f0, nper, proc, t)
+        cost = n * tstop * 1e12 / RATE_PS_PER_S / 3600.0
+        plan.append([proc, t, f"{f0:.6e}", src, f"{tstop:.6e}", n,
+                     expected_n_plateau(f0, f0, nper), f"{cost:.3f}", nper])
     with open(out / "grid-plan.csv", "w", newline="") as fh:
         csv.writer(fh, lineterminator="\n").writerows(plan)
     tot = sum(float(r[7]) for r in plan[1:])
@@ -172,6 +177,10 @@ def grid(units_csv, out, nper):
 
 
 def main():
+    if sys.argv[1] == "--list":
+        for proc, t in grid_corners():
+            print(proc, t)
+        return
     nper = int(argval("--nper", NPER))
     if "--grid" in sys.argv:
         i = sys.argv.index("--grid")
