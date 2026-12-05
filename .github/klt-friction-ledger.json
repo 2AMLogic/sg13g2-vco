@@ -393,11 +393,11 @@
     {
       "number": 6914,
       "gap": "Whether label-based terminal ordering or marker-only net naming can preserve the pinned runset's negative controls and support signoff remains open.",
-      "status": "open",
-      "status_checked_on": "2026-11-22",
+      "status": "closed",
+      "status_checked_on": "2026-12-05",
       "klt_version_verified": "0.9.2",
       "workarounds": [],
-      "note": "The measurement proposal depends on the fixture from #6903. The 0.9.2 allowlist pins the IHP v0.3.0 deck. Grading a normalised result requires an operator ruling."
+      "note": "Closed completed upstream 2026-12-03 (checked 2026-12-05). The closure changed no code: klayout-tools#7795 (merged 2026-11-24) is a measurement study of 8 layout/reference cases compared 4 ways, which found that label-ordered terminal naming also accepted the swapped-label negative control and that marker-only net naming failed the correctly wired as-drawn control. The grading question was settled by operator ruling on 2026-12-02 (round 20261201-r23, question r23-klt6914) as `diagnostic-only`: modified comparisons stay diagnostic, cannot establish `met` for signoff item 4 or item 11, and leave PINNED_RUNSETS and the item 4 / item 11 grading rules unchanged. Behavior at the 0.9.2 pin is therefore unchanged, with nothing to wait for at a later pin: measured 2026-12-05 at 0.9.2, signoff_runset.PINNED_RUNSETS still carries 3 entries, including ihp-sg13g2 at IHP-Open-PDK v0.3.0 (sha256:e01bcb1e..., commit 5cccb161), as recorded for #4309. Nothing to retire: no workaround."
     }
   ]
 }
