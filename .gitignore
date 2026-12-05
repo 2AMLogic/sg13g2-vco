@@ -113,3 +113,9 @@ sim/inductor-model/em-extraction/.stage-*/
 
 # reserve_record_id O_EXCL lock files (never deleted; not evidence)
 sim/**/corners/.*.lock
+
+# Repo Skills machine-local install metadata (absolute source path + timestamp)
+.claude/skills/repo/.install-local.json
+
+# Repo Skills Codex-side machine-local install metadata (never committed)
+.agents/skills/repo/.install-local.json
