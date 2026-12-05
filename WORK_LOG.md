@@ -13,6 +13,8 @@ Guide maintenance PRs are excluded.
 
 ### 2026-12-05
 
+- **Issue #529** (closed): ci: friction-upstream ledger drift repair
+- **PR #562**: fix: mark friction ledger entry 6914 closed upstream
 - **PR #560**: chore(loom): resync installed Loom to v0.20.92
 - **PR #559**: Install Repo Skills 0.27.8
 
