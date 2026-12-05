@@ -540,6 +540,15 @@ output is still `records/`, still append-only, and its pre-#329 four-positional 
 (the one record `20261105-200000-6834172` cites) still runs and still reproduces that
 record's numbers — `tests/test_reduce_pn_grid.sh` checks that too.
 
+**`--submit` sends the plan's requests, nothing else (issue #550).** `run_pn_sweep.sh
+--submit OUTDIR` hands `klt sim --batch-set` exactly one request per row of
+`grid-plan.csv` — the file `--generate` wrote at `<process>_<T>C/request-isf-post79.json`,
+the ones the printed estimate priced — in sorted path order, as it always has. It does not
+search `OUTDIR`: a corner copied under a backup directory used to enter the batch uncounted
+and unpriced. A planned request that is no longer there is named and the submission stops
+before `klt` is invoked, so a copy stored elsewhere cannot stand in for the priced file
+(`tests/test_submit_pn_sweep.sh`).
+
 ---
 
 ## The non-PDK inductor model's error bars travel with every number here

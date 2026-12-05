@@ -5,6 +5,8 @@
 set -u
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 G="${HERE}/../grade_pn_grid.py"
+SWEEP="${HERE}/../run_pn_sweep.sh"
+GEN="${HERE}/../klt-sim/gen_isf_request.py"
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
 fails=0
 pass() { echo "PASS $1"; }
@@ -68,10 +70,36 @@ has "out refuses overwrite" "$(python3 "$G" "$T/ok.csv" --out "$T/g.csv" 2>&1)" 
 python3 "$G" "$T/partial.csv" --out "$T/g2.csv" >/dev/null
 has "partial out says INCOMPLETE" "$(cat "$T/g2.csv")" "False,,,,INCOMPLETE"
 
-# grid declaration: 135 corners, nothing is run
-n="$("${HERE}/../run_pn_sweep.sh" --list | wc -l | tr -d ' ')"
-[[ "$n" == 135 ]] && pass "grid is 135 corners" || fail "grid is $n corners"
-[[ "$("${HERE}/../run_pn_sweep.sh" --submit 2>&1 | head -n1)" == usage* ]] && pass "submit needs a dir" || fail "submit needs a dir"
+# Compare the preview byte-for-byte with the fixture's independently enumerated grid.
+awk -F, 'NR > 1 {print $1, $2}' "$T/ok.csv" > "$T/expected"
+mkdir "$T/list-cwd"
+if (cd "$T/list-cwd" && PN_SWEEP_F0_UNITS="$T/missing.csv" "$SWEEP" --list) > "$T/preview" &&
+   cmp "$T/expected" "$T/preview"; then
+  pass "preview lists every expected corner in order without carrier data"
+else
+  fail "preview differs from expected grid or needs carrier data"
+fi
+[[ -z "$(ls -A "$T/list-cwd")" ]] && pass "preview creates no files" || fail "preview created files"
+
+mkdir "$T/gen-list-cwd"
+if (cd "$T/gen-list-cwd" && python3 "$GEN" --list) > "$T/gen-preview" &&
+   cmp "$T/expected" "$T/gen-preview" && [[ -z "$(ls -A "$T/gen-list-cwd")" ]]; then
+  pass "generator --list prints the expected grid in order and creates no files"
+else
+  fail "generator --list failed, changed the expected grid, or created files"
+fi
+
+# A synthetic carrier at 27 C per process suffices for the generator's fallback.
+awk -F, 'BEGIN {print "process,temp_C,vct_V,status,f_osc_GHz_from_10_periods"}
+         $2 == 27 {print $1 ",27,1.65,pass,4.2"}' "$T/ok.csv" > "$T/units.csv"
+if PN_SWEEP_F0_UNITS="$T/units.csv" "$SWEEP" --generate "$T/plan" > /dev/null &&
+   awk -F, 'NR > 1 {print $1, $2}' "$T/plan/grid-plan.csv" > "$T/planned" &&
+   cmp "$T/planned" "$T/preview"; then
+  pass "preview matches the generated plan in order"
+else
+  fail "preview differs from generated plan or generation failed"
+fi
+[[ "$("$SWEEP" --submit 2>&1 | head -n1)" == usage* ]] && pass "submit needs a dir" || fail "submit needs a dir"
 
 echo "${fails} failure(s)"
 [[ ${fails} -eq 0 ]]

@@ -164,9 +164,12 @@ Every deck is rendered against the bundle (`osc_render`); the PDK, inductor and
 OSDI digests in the narrative (`osc_provenance_md`, the runners' inductor
 line) come from the bundle's manifest, never from re-hashing live files; and
 `osc_publish_summary` re-verifies every copy, the manifest, the served
-`.spiceinit` and the retained files before the summary `.md` is written. Editing a
-live library, model, OSDI binary or init file mid-run therefore reaches no later
-point and no recorded digest. An edit to the bundle fails the run, and no summary
+`.spiceinit` and the retained files before the summary `.md` is written. The
+retained roles are declared once (`OSC_RETAINED_ROLES` in `osc_bench.sh`) and
+read by the manifest writer, the snapshot copier and that verifier alike, so a
+role cannot be retained yet escape the check. Editing a live library, model,
+OSDI binary or init file mid-run therefore reaches no later point and no
+recorded digest. An edit to the bundle fails the run, and no summary
 is written. A missing root or nested dependency, a reference that leaves the model
 directory or is absolute (it could not be served from a copy without rewriting
 bytes), an init file that loads anything (`source`/`osdi`/`codemodel`), or a
