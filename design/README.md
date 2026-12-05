@@ -524,7 +524,7 @@ in `sim/bn-substrate-tank/README.md` ("Candidate re-tune (#93)").
   that 374-point grid.** Best row-1-passing ratio is 1.122. The extended
   envelope (below) has exactly one screen pass outside this grid.
 - Structural reason: the bn=substrate cell C swings only x1.350 (14.07 -> 18.99
-  fF effective), so even with zero fixed C the constant-L ratio ceiling is
+  fF effective; a nominal TT/27 C screen estimate, not a corner-backed measurement), so even with zero fixed C the constant-L ratio ceiling is
   1.162, and row 2 (>= 1.15) needs fixed C <= ~8.5 % of the Vctrl=0 varactor C.
   For `p11`/`p13` the EM L(f) dispersion lowers the realised ratio further
   (for `p1`, whose L falls slowly with f, it lifts it slightly above 1.162).
@@ -572,7 +572,7 @@ in `sim/bn-substrate-tank/README.md` ("Candidate re-tune (#93)").
 - **Decision needed** (separate decision record; not made here). Key input:
   row 2's achievability arithmetic (DR-003 §Decision 2, "F <= 0.92 V" for
   >= 15 %) assumes the DR-001 `Cmax/Cmin` of 1.88-2.08x. The bn=substrate cell
-  measures only **1.35x** (this record's calibration). With 1.35x, the same
+  is estimated at only **1.35x** (this record's nominal calibration). With 1.35x, the same
   arithmetic gives **F <= 0.085 V**, roughly an 11x tighter fixed-C budget.
   That premise of row 2 no longer holds for the device the netlist now uses.
   The options are

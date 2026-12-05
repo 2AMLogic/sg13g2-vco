@@ -9,8 +9,9 @@
 - **Decided by**: Builder agent, issue #184 (recommendation); ratified by the
   operator (rjwalters) in attended `/fleet:decide` r20 on #198, which set the
   threshold
-- **Supersedes**: none. It resolves the handoff `design/README.md:526`
-  ("Decision needed (separate decision record; not made here)") left by the
+- **Supersedes**: none. It resolves the handoff `design/README.md`,
+  "Re-tune against the corrected netlist (#93)" ("Decision needed (separate
+  decision record; not made here)") left by the
   #93 re-tune, and builds on DR-005 (which created the shortfall) and
   DR-003 §Decision 2 (whose achievability arithmetic it re-derives).
 
@@ -70,42 +71,70 @@ Checks of (1) against the two records that already state numbers:
   therefore the same `Cmax` quantity; no DR-003 change is needed, and the
   spec row's "V at Vctrl=0" is read in the sweep coordinate, not edited here):
   (1 - 1.3225/1.88)/0.3225 = **0.920**, reproducing "F <= 0.92·V". Good.
-- Floor with F = 0: `r >= 1.3225`. The measured bn=substrate cell is **1.350**
-  (14.07 -> 18.99 fF effective, `design/README.md:480`), whose F = 0 ceiling
-  is sqrt(1.350) = **1.162**, as the README states. Row 2 passes only in a
-  2 % sliver above the floor.
-- Same arithmetic at r = 1.350: F <= (1 - 0.97963)/0.3225 = **0.0632·V**, with
-  `V` the Vctrl = 3.3 V (`Cmax`) capacitance. `design/README.md:526` writes this
-  as "F <= 0.085 V" and `:503` as 0.0848 x (300 x 14.07 fF). Those are the same
-  budget referenced to the **Cmin end** (14.07 fF): 0.0632 x 1.350 = 0.0853.
-  The two statements agree numerically (0.0848 vs 0.0853 is the 1.3497 vs 1.350
-  rounding) but use a different reference capacitance from DR-003's 0.92, so
-  the "11x tighter" comparison is really 0.92 / 0.0632 = **14.6x** in a
-  like-for-like (Cmax-referenced) convention. The qualitative conclusion is
-  unchanged; this record uses the Cmax convention throughout.
+- At F = 0, row 2 requires `r >= 1.3225`. The nominal bn=substrate surrogate
+  A/B tank simulation (TT, cap_typ, 27 °C) gives resonances of 4.27470 GHz at Vctrl = 0
+  and 3.84202 GHz at 3.3 V. Using the fitted L(f) and MIM capacitance, the
+  screen infers effective per-cell capacitances of 14.07 fF and 18.99 fF,
+  respectively. Their estimated ratio rounds to **1.350**.
+  [Screen calibration record](../../sim/bn-substrate-tank/records/20261009-2100-2eb3659-candidate-screen/selfcheck.json)
+  The F = 0 tuning ceiling is sqrt(1.350) = **1.162**, as `design/README.md`,
+  "Re-tune against the corrected netlist (#93)", states. That ceiling is a
+  constant-L figure only: with the fitted L(f) of the `p11` geometry (about
+  5.46 nH to 6.06 nH across a 1.15x span centred at 5 GHz), the capacitance
+  ratio needed for a 1.15 frequency ratio is 1.15^2 x 1.110 = 1.468, which
+  r = 1.350 cannot reach even at F = 0 (see Amendment 2026-12-03).
+  Candidate tank assessment therefore uses fitted-L(f) endpoints; the
+  `r_eff >= 1.427` screening threshold of Decision 1 is unchanged. The
+  constant-L 2 % sliver is not evaluated over corners: the estimate is
+  TT / cap_typ / 27 °C only. The surrogate holds only the MOS core fixed; the
+  junction J is the native `dsubw`. The screen's own table below gives
+  **1.3349** for this cell at ss/+27 °C (sliver 2.1 % -> 0.9 %), and the
+  cited A/B record moves the cap_typ tank ratio 1.1142 (-40 °C) -> 1.1126
+  (27 °C), so r = 1.350 is a nominal point, not a corner-backed value.
+- Using the rounded r = 1.350 in (1) gives **F <= 0.0632·V**, where `V` is
+  the bank capacitance at the Cmax end (18.99 fF per cell, Vctrl = 3.3 V).
+  `design/README.md`, "Re-tune against the corrected netlist (#93)", quotes
+  "F <= 0.085 V" and 0.0848 x (300 x 14.07 fF), both referenced to the
+  **Cmin end** (14.07 fF per cell, Vctrl = 0). At that end, (1) gives a
+  maximum fixed-C fraction of `(r - 1.3225)/0.3225`. Using the calibrated
+  endpoint ratio (r ≈ 1.34983666) gives 0.08476484 ≈ **0.0848**. Rounding
+  r to 1.350 first gives 0.08527132 ≈ **0.0853**. On DR-003's Cmax basis,
+  the comparison with its 0.92 budget is 0.92 / 0.0632 = **14.6x** tighter.
+  On a common `Cmin` basis DR-003's budget is 1.88 x 0.9195 = 1.729 x `Cmin`,
+  and 1.729 / 0.0848 = 20.4x. That factor is reference-dependent, not a
+  cleaner like-for-like figure than 14.6x: the two `Cmin`s are different
+  capacitances (DR-003's intrinsic 5.567 fF vs the effective 14.07 fF). In
+  absolute terms the amendment's check 2 gives about 8x (76.9 fF -> 9.6 fF at
+  16 cells/side). `design/README.md`'s "roughly an 11x tighter"
+  (0.92 / 0.0848 = 10.85x) is a mixed-reference quotient: DR-003's
+  `Cmax`-referenced 0.92 divided by the `Cmin`-referenced 0.0848. This record
+  uses the Cmax convention throughout, and the F/V table and Decision 1 assume it.
 
-Required ratio as a function of the fixed-C fraction (from (2)):
+Required ratio as a function of the fixed-C fraction (from (2)); this table is
+constant-L only. On the fitted L(f) the required ratio is 1.468 at F = 0, and
+r = 1.350 misses it at any F:
 
 | F / V (`V` = `Cmax`, at Vctrl = 3.3 V) | required r | note |
 |---|---|---|
 | 0 | 1.3225 | structural floor |
 | 0.02 | 1.331 | |
 | 0.05 | 1.344 | |
-| 0.0632 | 1.350 | measured cell: zero margin |
+| 0.0632 | 1.350 | nominal screen estimate at the limit (rounded) |
 | 0.10 | 1.367 | |
 | 0.227 | 1.427 | |
 | 0.25 | 1.438 | |
 | 0.50 | 1.577 | |
 | 0.92 | 1.880 | DR-003's premise |
 
-For the stretch (1.20, R = 1.44): `r >= 1.44` even at F = 0; the measured cell
-cannot reach the stretch at any F.
+The stretch (1.20, R = 1.44) requires `r >= 1.44` even at F = 0.
+With the screen's estimated cell ratio of 1.350, no F can reach the stretch.
 
 Absolute scale (derived, not measured): row 7 gives C_tot of about 88.5 fF at
 5 GHz band centre, so V is of order 90 fF; at r = 1.350 the F budget is about
 5.6 fF, against the baseline's `cap_cmim` alone at 20.57 fF
-(`design/README.md:112`; the PDK's smallest `cap_cmim` is about 2 fF at
-1.14 um) before any HBT-pair parasitic or routing. That is why the question
+(`design/README.md`, "Tank sizing, with its arithmetic"; the PDK's smallest
+`cap_cmim` is about 2 fF at 1.14 um) before any HBT-pair parasitic or
+routing. That is why the question
 is not only "what ratio" but "what ratio at a fixed-C budget the layout can
 plausibly meet": that budget is unmeasured and is the dominant unknown.
 
@@ -114,10 +143,11 @@ plausibly meet": that budget is unmeasured and is the dominant unknown.
 The effective cell is the intrinsic MOS core plus a roughly constant
 junction capacitance J: 18.99 - 10.46 = 8.53 fF and 14.07 - 5.567 = 8.50 fF,
 so J ~ 8.5 fF per `mos_small` cell (`sim/varactor-characterization/README.md`
-finding 1 for 10.46 / 5.567 fF; `sim/bn-substrate-tank/README.md` for the
-effective values). J is about 1.53 x the intrinsic `Cmin`. A constant
+finding 1 for 10.46 / 5.567 fF; the effective 18.99 / 14.07 fF are in the
+[screen calibration record](../../sim/bn-substrate-tank/records/20261009-2100-2eb3659-candidate-screen/selfcheck.json),
+not in `sim/bn-substrate-tank/README.md`). J is about 1.53 x the intrinsic `Cmin`. A constant
 additive J maps `r_eff = (r_int + j)/(1 + j)` with j = J / `Cmin_int`:
-1.88 -> 1.348 (reproduces the measured 1.350). **If** j were unchanged for
+1.88 -> 1.348 (close to the screen estimate of 1.350). **If** j were unchanged for
 another geometry (an assumption, not a measurement; J scales with well area
 and that area-to-intrinsic-C relation is unknown for other `w`, `l`, `Nx`),
 `mos_mid`'s 2.08 would map to 1.427. That is the only reason option (b) is
@@ -185,10 +215,11 @@ Ratified 2026-11-26 (operator, on #198), with the threshold set in Decision 1.
 
 ## Alternatives considered
 
-- **(a) Supersede row 2 now** (`design/README.md:526`). Not chosen first:
-  the evidence does not yet exclude every geometry. Only `mos_small` has been
-  characterized at bn = substrate (the 1.35x in `sim/bn-substrate-tank/`);
-  the other three DR-001 geometries (`sim/varactor-characterization/README.md`
+- **(a) Supersede row 2 now** (`design/README.md`, "Re-tune against the
+  corrected netlist (#93)"). Not chosen first:
+  the evidence does not yet exclude every geometry. The bn=substrate tank
+  screen estimates a ratio of 1.350 for `mos_small` alone.
+  The other three DR-001 geometries (`sim/varactor-characterization/README.md`
   finding 1: `mos_mid` 2.08, `mos_large`/`mos_xlarge` 1.88) have only the
   bn-tied ratio. Relaxing a ratified row on a one-device sample would be the
   "relax to pass" move `CLAUDE.md` forbids. It remains the stated fallback.
@@ -257,6 +288,15 @@ Dependencies on the outcome:
   R-C stand-in for the MOS core. Issue #198 must measure its own OSDI rows.
   Its +125 C results are evidence only. Row 11 still requires +125 C for
   signoff. [Passive-tank smoke record](../../sim/bn-substrate-tank/records/20261010-overlay-smoke-b233273/README.md)
+- **`sg13g2-lc-pll` consumes row 2 and row 3.** Its ratified DR-001 spec
+  imports row 2 (its I2) and the row-3 |Kvco| floor (its I3) from this repo at
+  VCO commit `17e49a8`, so a row-2 supersession (option (a)) or a row-3
+  re-derivation reaches it. This does not supply a requirement for X and Y
+  (its I2 and I3 list no dependence beyond the window), but that repo's I6
+  budgets about 2.1 fF of added tank load, roughly 37 % of this record's
+  ~5.6 fF F budget, which is the stated dominant unknown. Decision 3's "no
+  PLL-embedded consumer" is about this block's own spec, not about downstream
+  imports.
 - **Nothing is measured here.** No simulation was run. Every number above
   comes from committed records or arithmetic on them. The other geometries'
   bn = substrate ratios, the true fixed-C budget and the HBT-pair parasitics
@@ -286,7 +326,7 @@ Dependencies on the outcome:
   `r_eff` over the required -40 and +27 C corners, with the measured J, >=
   1.427, **and** row 5 by DR-003's rule, **and** a centre that reaches row 1;
   all +125 C rows are reported and excluded from both clearing and failing.
-  Decisions 2, 4 and 5 are untouched. Nothing above this line is edited.
+  Decisions 2, 4 and 5 are untouched. This amendment edits nothing above this line.
 - **Written by**: Builder agent, issue #534.
 
 ### Two reference checks
@@ -298,8 +338,9 @@ Dependencies on the outcome:
    V = (16/2) × 10.4522 = **83.62 fF**. At the clearing threshold,
    0.227V = **18.98 fF**, below the 20.57 fF baseline MIM. For the same
    count wired to substrate, V ≈ 8 × 18.99 = **151.9 fF** and 0.227V
-   would be **34.5 fF** *if* that cell reached 1.427. At its measured
-   1.350, equation (1) instead allows 0.0632V, about **9.6 fF**.
+   would be **34.5 fF** *if* that cell reached 1.427. At the screen's
+   estimated 1.350 (a nominal screen estimate, not a measurement), equation (1)
+   instead allows 0.0632V, about **9.6 fF**.
    Use each bank's own effective capacitance and ratio for its budget.
    [Tank sizing and tank A/B calibration](../../design/README.md)
 

@@ -106,7 +106,7 @@ gates** rather than silently DRAFT. Each gate has now landed on `main`:
 |---|---|---|
 | 0 — Supply voltage / device flavor | "pending the #33 negative-gm pair architecture record (device class + rail); its landing record sets this row" | **DR-002** (#33, closed 2026-09-21): SiGe HBT `npn13G2v` cross-coupled pair, tail-current biased, **from the 3.3 V rail**. `design/vco.spice` instantiates exactly that. |
 | 3 — Kvco slope **and its linearity** | "pending tank sizing in the schematic pass; kernel data already recorded" | **`design/vco.sch` + `design/vco.spice`** (#44, closed 2026-09-25): the concrete fixed-C/varactor split — 32 `mos_small`-geometry `sg13_hv_svaricap` cells against a **measured** fixed capacitance `F` = 25.5–25.9 fF — plus `design/README.md`'s self-consistent `L_diff(f)` solution that reproduces both measured band endpoints to better than 0.2 %. |
-| 7 — Output swing | "pending #33 (pair topology + rail) and the buffer decision" | #33's half as above. **The buffer half is decided here**, and it is the decision the committed schematic already assumes (`design/README.md:99-100`). |
+| 7 — Output swing | "pending #33 (pair topology + rail) and the buffer decision" | #33's half as above. **The buffer half is decided here**, and it is the decision the committed schematic already assumes (`design/README.md`, "The circuit, as drawn"). |
 
 DR-003's Status prose settles the one question a reader might otherwise raise
 about DR-002: both records are merged on `main`, and merge is what binds them
@@ -341,10 +341,10 @@ half-decided.
 
 **No output buffer in v1.** This ratifies what the committed schematic
 already assumes — `design/vco.spice` contains no buffer stage, and
-`design/README.md:99-100` says so in as many words ("there is no output
-buffer (row 7 is OPEN, and adding a buffer would bind it)"). The decision is
-made here rather than left implicit because the row cannot be ratified
-without it: the buffer is what would otherwise set the load.
+`design/README.md`, "The circuit, as drawn", says so in as many words
+("there is no output buffer (row 7 is OPEN, and adding a buffer would bind
+it)"). The decision is made here rather than left implicit because the row
+cannot be ratified without it: the buffer is what would otherwise set the load.
 
 Consequence, stated rather than buried: **v1 has no capability to drive a
 50 Ω instrument, and this row makes no such claim.** It is a
