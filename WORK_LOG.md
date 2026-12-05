@@ -11,8 +11,15 @@ Guide maintenance PRs are excluded.
 
 ## Entries
 
+### 2026-12-05
+
+- **PR #560**: chore(loom): resync installed Loom to v0.20.92
+- **PR #559**: Install Repo Skills 0.27.8
+
 ### 2026-12-04
 
+- **Issue #557** (closed): Stage only the pilot inputs in the phase-noise trace fixture
+- **PR #558**: test(phase-noise): stage only the pilot inputs in the trace-gate fixture
 - **Issue #550** (closed): Submit only the phase-noise requests named by the grid plan
 - **PR #551**: fix: submit only the phase-noise requests named by the grid plan
 - **Issue #552** (closed): Clean up phase-noise reducer scratch files when a corner fails
