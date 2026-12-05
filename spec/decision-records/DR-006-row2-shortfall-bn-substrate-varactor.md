@@ -85,9 +85,12 @@ Checks of (1) against the two records that already state numbers:
   r = 1.350 cannot reach even at F = 0 (see Amendment 2026-12-03).
   Candidate tank assessment therefore uses fitted-L(f) endpoints; the
   `r_eff >= 1.427` screening threshold of Decision 1 is unchanged. The
-  constant-L 2 % sliver is uncornered: the estimate is
-  TT / cap_typ / 27 °C only, and the surrogate holds the MOS-core C constant
-  over temperature by construction, so r = 1.350 carries no corner spread.
+  constant-L 2 % sliver is not evaluated over corners: the estimate is
+  TT / cap_typ / 27 °C only. The surrogate holds only the MOS core fixed; the
+  junction J is the native `dsubw`. The screen's own table below gives
+  **1.3349** for this cell at ss/+27 °C (sliver 2.1 % -> 0.9 %), and the
+  cited A/B record moves the cap_typ tank ratio 1.1142 (-40 °C) -> 1.1126
+  (27 °C), so r = 1.350 is a nominal point, not a corner-backed value.
 - Using the rounded r = 1.350 in (1) gives **F <= 0.0632·V**, where `V` is
   the bank capacitance at the Cmax end (18.99 fF per cell, Vctrl = 3.3 V).
   `design/README.md`, "Re-tune against the corrected netlist (#93)", quotes
@@ -98,12 +101,18 @@ Checks of (1) against the two records that already state numbers:
   r to 1.350 first gives 0.08527132 ≈ **0.0853**. On DR-003's Cmax basis,
   the comparison with its 0.92 budget is 0.92 / 0.0632 = **14.6x** tighter.
   On a common `Cmin` basis DR-003's budget is 1.88 x 0.9195 = 1.729 x `Cmin`,
-  so the like-for-like ratio is 1.729 / 0.0848 = **20.4x**. `design/README.md`'s
-  "roughly an 11x tighter" (0.92 / 0.0848 = 10.9x) is a mixed-reference
-  quotient: DR-003's `Cmax`-referenced 0.92 divided by the `Cmin`-referenced
-  0.0848. It is not a like-for-like comparison.
+  and 1.729 / 0.0848 = 20.4x. That factor is reference-dependent, not a
+  cleaner like-for-like figure than 14.6x: the two `Cmin`s are different
+  capacitances (DR-003's intrinsic 5.567 fF vs the effective 14.07 fF). In
+  absolute terms the amendment's check 2 gives about 8x (76.9 fF -> 9.6 fF at
+  16 cells/side). `design/README.md`'s "roughly an 11x tighter"
+  (0.92 / 0.0848 = 10.85x) is a mixed-reference quotient: DR-003's
+  `Cmax`-referenced 0.92 divided by the `Cmin`-referenced 0.0848. This record
+  uses the Cmax convention throughout, and the F/V table and Decision 1 assume it.
 
-Required ratio as a function of the fixed-C fraction (from (2)):
+Required ratio as a function of the fixed-C fraction (from (2)); this table is
+constant-L only. On the fitted L(f) the required ratio is 1.468 at F = 0, and
+r = 1.350 misses it at any F:
 
 | F / V (`V` = `Cmax`, at Vctrl = 3.3 V) | required r | note |
 |---|---|---|
@@ -283,7 +292,9 @@ Dependencies on the outcome:
   imports row 2 (its I2) and the row-3 |Kvco| floor (its I3) from this repo at
   VCO commit `17e49a8`, so a row-2 supersession (option (a)) or a row-3
   re-derivation reaches it. This does not supply a requirement for X and Y
-  (its I2 lists no dependence beyond the window), but Decision 3's "no
+  (its I2 and I3 list no dependence beyond the window), but that repo's I6
+  budgets about 2.1 fF of added tank load, roughly 37 % of this record's
+  ~5.6 fF F budget, which is the stated dominant unknown. Decision 3's "no
   PLL-embedded consumer" is about this block's own spec, not about downstream
   imports.
 - **Nothing is measured here.** No simulation was run. Every number above
@@ -327,8 +338,9 @@ Dependencies on the outcome:
    V = (16/2) × 10.4522 = **83.62 fF**. At the clearing threshold,
    0.227V = **18.98 fF**, below the 20.57 fF baseline MIM. For the same
    count wired to substrate, V ≈ 8 × 18.99 = **151.9 fF** and 0.227V
-   would be **34.5 fF** *if* that cell reached 1.427. At its measured
-   1.350, equation (1) instead allows 0.0632V, about **9.6 fF**.
+   would be **34.5 fF** *if* that cell reached 1.427. At the screen's
+   estimated 1.350 (a nominal screen estimate, not a measurement), equation (1)
+   instead allows 0.0632V, about **9.6 fF**.
    Use each bank's own effective capacitance and ratio for its budget.
    [Tank sizing and tank A/B calibration](../../design/README.md)
 
