@@ -8,6 +8,22 @@ experiment's grid off-host should be a submit, not a rewrite.
 
 Upstream issue: **[2AMLogic/klayout-tools#2511](https://github.com/2AMLogic/klayout-tools/issues/2511)**.
 
+> **Update (issue #50, 2026-12-06): the grid has run.** The four gaps
+> reproduced below have closed upstream, and the graded row-10/11 PVT grid —
+> 135/135 points, the row-6 margin pass and DR-004 stage 2 — ran on the batch
+> fleet. What it took, including two tool facts met on the way (the
+> runner/client version skew and the fleet image's ngspice-47) and the two
+> bench decisions the run rests on, is in
+> [`pvt-grid-hot125-rd/README.md`](pvt-grid-hot125-rd/README.md); the verdicts
+> are in
+> [`../records/20261206-204103-682295e6-pvt-grid-closeout.md`](../records/20261206-204103-682295e6-pvt-grid-closeout.md).
+> The sections below are left as written: they are the record of the finding.
+> `request-pvt-grid.json` stays the expression of the 5 ns local bench for the
+> corner runner; the graded run used the 10 ns request of
+> `remeasure-nonhot-post79/` instead, because a five-nanosecond window cannot
+> hold the estimator's 21 crossings at this design's frequencies (the 20261105
+> re-measure showed that).
+
 ## Why the grid wants to leave the host at all
 
 `../run_pvt_sweep.sh` declares 1350 transient points plus a 33-corner × 9-rung

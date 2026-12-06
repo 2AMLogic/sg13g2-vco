@@ -1,0 +1,433 @@
+* tb_vco_core_margin -- row-6 startup-margin bench (tail-current-scaling proxy)
+* record 20261206-204103-682295e6-pvt-grid-closeout   corner mg_vco_fs_cap_bcs_hbt_bcs_125c
+*
+* GENERATED FILE. Committed source:
+* sim/oscillator-core/testbench/tb_vco_core_margin.spice.tmpl. Tokens are
+* substituted by sim/oscillator-core/osc_bench.sh; the substituted deck is
+* frozen per corner under netlist-snapshots/<record-id>/.
+*
+* WHAT ROW 6 ASKS FOR, AND WHAT THIS MEASURES INSTEAD
+* --------------------------------------------------
+* spec/target-spec.md row 6 is a RATIO -- total g_m >= 3.0 x tank loss
+* conductance -- not "it oscillated". An oscillation proves the ratio exceeds
+* 1, never that it exceeds 3, so "it started, therefore row 6 is met" is not
+* a measurement of row 6 and this bench does not make that claim.
+*
+* This deck measures the declared PROXY of the two the issue allows: the
+* oscillation THRESHOLD TAIL CURRENT. It walks the bias mirror's reference
+* resistor RREF up a ladder, which walks the tail current down, measures the
+* tail current at each rung from the tail device's own emitter resistor, and
+* finds the rung at which the oscillation stops establishing. The reported
+* margin is
+*
+*     margin_proxy = I_tail(nominal) / I_tail(threshold)
+*
+* WHY THAT MAPS ONTO THE ROW'S g_m / G_tank
+* For a bipolar cross-coupled pair each device carries I_tail/2 at balance
+* and g_m = I_C / V_T, so g_m is proportional to I_tail EXACTLY in the
+* forward-active exponential region -- not approximately, and with no
+* geometry factor. Startup requires g_m >= G_tank, so the current at which
+* startup ceases is the current at which g_m = G_tank, and the ratio of the
+* nominal current to it IS g_m,nom / G_tank, the row's own quantity.
+*
+* WHERE THE MAP IS IMPERFECT -- the stated limits, not a disclaimer:
+*   1. g_m ∝ I_tail assumes the HBT stays in forward active and out of high
+*      injection. The run therefore MEASURES I_tail at every rung from
+*      V(TE)/R(RTE) rather than assuming it tracks 1/RREF, so a departure is
+*      visible in the recorded ladder instead of hidden inside it.
+*   2. G_tank is treated as constant along the ladder. It is not exactly:
+*      V(TAIL)'s DC level moves as the current falls, which moves the
+*      varactor bank's bias and the pair's own base/collector loading. The
+*      recorded V(TAIL) per rung bounds that drift.
+*   3. The threshold is BRACKETED, never interpolated: the record reports the
+*      last rung that oscillated and the first that did not, and the margin
+*      as the interval between the two ratios. A single number would imply a
+*      resolution the ladder does not have.
+*   4. Near threshold the startup time constant diverges, so a rung whose
+*      envelope is still growing when the 6n window ends is recorded
+*      as NOT oscillating. That biases the measured threshold current UP and
+*      therefore the margin DOWN: the proxy is conservative, and a row-6 PASS
+*      from it is a lower bound, while a row-6 MISS from it could in
+*      principle be a window artifact and is recorded with its envelope
+*      growth so a reader can see which.
+*   5. The oscillation criterion below is an ABSOLUTE amplitude, but this is a
+*      CURRENT-LIMITED oscillator: its steady-state amplitude falls roughly
+*      with I_tail, so walking the current down walks the amplitude through
+*      the fixed criterion level BEFORE the circuit stops oscillating. The
+*      measured ladder shows exactly this -- at the nominal corner the tank
+*      is still ringing coherently at 5.35 GHz, above the perturbation it
+*      started from, several rungs past the rung the criterion calls the
+*      threshold. So the reported threshold current is an UPPER bound on the
+*      true one and the reported margin a LOWER bound on the true margin,
+*      compounding with limit 4 in the same conservative direction. The per-
+*      rung `vpp_diff_late_v` and `f_late_hz` are recorded for every rung so
+*      a reader can apply a different criterion to the same evidence without
+*      re-simulating. Both bounds erring the same way is deliberate: a row-6
+*      PASS from this proxy is trustworthy, a row-6 MISS needs the ladder
+*      read before it is believed.
+*
+* The oscillation criterion per rung is stated, not implied: the envelope's
+* peak-to-peak over the last quarter of the transient must reach
+* 10 x the 10 mV differential initial condition.
+* An envelope that merely fails to decay is not an oscillation.
+
+.lib $PDK_ROOT/ihp-sg13g2/libs.tech/ngspice/models/cornerHBT.lib hbt_bcs
+.lib $PDK_ROOT/ihp-sg13g2/libs.tech/ngspice/models/cornerMOShv.lib mos_fs
+.lib $PDK_ROOT/ihp-sg13g2/libs.tech/ngspice/models/cornerCAP.lib cap_bcs
+.include model-inputs/sg13g2_inductor_em.spice
+.include model-inputs/svar_rd125.spice
+.temp 125
+
+* ---- begin design/vco.spice device section ----
+XL1 VDD OUTP 0 inductor w=8.22e-6 s=3.74e-6 d=141.975e-6 nr_r=4 m=1
+XL2 VDD OUTN 0 inductor w=8.22e-6 s=3.74e-6 d=141.975e-6 nr_r=4 m=1
+XC1 OUTP OUTN cap_cmim w=3.65e-6 l=3.65e-6 m=1
+XCVP1 VCTRL OUTP VCTRL 0 svar_loc w=3.74e-6 l=0.3e-6 Nx=1
+XCVP2 VCTRL OUTP VCTRL 0 svar_loc w=3.74e-6 l=0.3e-6 Nx=1
+XCVP3 VCTRL OUTP VCTRL 0 svar_loc w=3.74e-6 l=0.3e-6 Nx=1
+XCVP4 VCTRL OUTP VCTRL 0 svar_loc w=3.74e-6 l=0.3e-6 Nx=1
+XCVP5 VCTRL OUTP VCTRL 0 svar_loc w=3.74e-6 l=0.3e-6 Nx=1
+XCVP6 VCTRL OUTP VCTRL 0 svar_loc w=3.74e-6 l=0.3e-6 Nx=1
+XCVP7 VCTRL OUTP VCTRL 0 svar_loc w=3.74e-6 l=0.3e-6 Nx=1
+XCVP8 VCTRL OUTP VCTRL 0 svar_loc w=3.74e-6 l=0.3e-6 Nx=1
+XCVP9 VCTRL OUTP VCTRL 0 svar_loc w=3.74e-6 l=0.3e-6 Nx=1
+XCVP10 VCTRL OUTP VCTRL 0 svar_loc w=3.74e-6 l=0.3e-6 Nx=1
+XCVP11 VCTRL OUTP VCTRL 0 svar_loc w=3.74e-6 l=0.3e-6 Nx=1
+XCVP12 VCTRL OUTP VCTRL 0 svar_loc w=3.74e-6 l=0.3e-6 Nx=1
+XCVP13 VCTRL OUTP VCTRL 0 svar_loc w=3.74e-6 l=0.3e-6 Nx=1
+XCVP14 VCTRL OUTP VCTRL 0 svar_loc w=3.74e-6 l=0.3e-6 Nx=1
+XCVP15 VCTRL OUTP VCTRL 0 svar_loc w=3.74e-6 l=0.3e-6 Nx=1
+XCVP16 VCTRL OUTP VCTRL 0 svar_loc w=3.74e-6 l=0.3e-6 Nx=1
+XCVN1 VCTRL OUTN VCTRL 0 svar_loc w=3.74e-6 l=0.3e-6 Nx=1
+XCVN2 VCTRL OUTN VCTRL 0 svar_loc w=3.74e-6 l=0.3e-6 Nx=1
+XCVN3 VCTRL OUTN VCTRL 0 svar_loc w=3.74e-6 l=0.3e-6 Nx=1
+XCVN4 VCTRL OUTN VCTRL 0 svar_loc w=3.74e-6 l=0.3e-6 Nx=1
+XCVN5 VCTRL OUTN VCTRL 0 svar_loc w=3.74e-6 l=0.3e-6 Nx=1
+XCVN6 VCTRL OUTN VCTRL 0 svar_loc w=3.74e-6 l=0.3e-6 Nx=1
+XCVN7 VCTRL OUTN VCTRL 0 svar_loc w=3.74e-6 l=0.3e-6 Nx=1
+XCVN8 VCTRL OUTN VCTRL 0 svar_loc w=3.74e-6 l=0.3e-6 Nx=1
+XCVN9 VCTRL OUTN VCTRL 0 svar_loc w=3.74e-6 l=0.3e-6 Nx=1
+XCVN10 VCTRL OUTN VCTRL 0 svar_loc w=3.74e-6 l=0.3e-6 Nx=1
+XCVN11 VCTRL OUTN VCTRL 0 svar_loc w=3.74e-6 l=0.3e-6 Nx=1
+XCVN12 VCTRL OUTN VCTRL 0 svar_loc w=3.74e-6 l=0.3e-6 Nx=1
+XCVN13 VCTRL OUTN VCTRL 0 svar_loc w=3.74e-6 l=0.3e-6 Nx=1
+XCVN14 VCTRL OUTN VCTRL 0 svar_loc w=3.74e-6 l=0.3e-6 Nx=1
+XCVN15 VCTRL OUTN VCTRL 0 svar_loc w=3.74e-6 l=0.3e-6 Nx=1
+XCVN16 VCTRL OUTN VCTRL 0 svar_loc w=3.74e-6 l=0.3e-6 Nx=1
+XQ1 OUTP OUTN TAIL 0 npn13G2v Nx=1 El=1.0
+XQ2 OUTN OUTP TAIL 0 npn13G2v Nx=1 El=1.0
+XQ3 TAIL NBIAS TE 0 npn13G2v Nx=1 El=2.0
+RTE TE 0 2k m=1
+RREF VDD NBIAS 20.5k m=1
+XQ4 NBIAS NBIAS RE 0 npn13G2v Nx=1 El=1.0
+RRE RE 0 4k m=1
+VSUP VDD 0 dc 3.3
+VCT VCTRL 0 dc 1.65
+* ---- end design/vco.spice device section ----
+
+Bvdiff VDIFF 0 V = V(OUTP) - V(OUTN)
+Bvtail VTL   0 V = V(TAIL)
+Rvdiff VDIFF 0 1G
+Rvtail VTL   0 1G
+
+.ic v(OUTP)=3.305 v(OUTN)=3.295
+
+.nodeset
++ v(nbias)=1.19391
++ v(outn)=3.295
++ v(outp)=3.305
++ v(re)=0.409855
++ v(tail)=2.51648
++ v(te)=0.408111
++ v(vcm)=3.3
++ v(vctrl)=0.0
++ v(vdd)=3.3
++ v(vdiff)=0.01
++ v(xc1.1)=3.305
++ v(xcvn1.2)=3.295
++ v(xcvn1.4)=0.0
++ v(xcvn1.bi1)=3.295
++ v(xcvn1.bi2)=3.295
++ v(xcvn1.g2a)=0.0
++ v(xcvn1.w0)=3.295
++ v(xcvn1.w1)=9.26972e-10
++ v(xcvn10.2)=3.295
++ v(xcvn10.4)=0.0
++ v(xcvn10.bi1)=3.295
++ v(xcvn10.bi2)=3.295
++ v(xcvn10.g2a)=0.0
++ v(xcvn10.w0)=3.295
++ v(xcvn10.w1)=9.26972e-10
++ v(xcvn11.2)=3.295
++ v(xcvn11.4)=0.0
++ v(xcvn11.bi1)=3.295
++ v(xcvn11.bi2)=3.295
++ v(xcvn11.g2a)=0.0
++ v(xcvn11.w0)=3.295
++ v(xcvn11.w1)=9.26972e-10
++ v(xcvn12.2)=3.295
++ v(xcvn12.4)=0.0
++ v(xcvn12.bi1)=3.295
++ v(xcvn12.bi2)=3.295
++ v(xcvn12.g2a)=0.0
++ v(xcvn12.w0)=3.295
++ v(xcvn12.w1)=9.26972e-10
++ v(xcvn13.2)=3.295
++ v(xcvn13.4)=0.0
++ v(xcvn13.bi1)=3.295
++ v(xcvn13.bi2)=3.295
++ v(xcvn13.g2a)=0.0
++ v(xcvn13.w0)=3.295
++ v(xcvn13.w1)=9.26972e-10
++ v(xcvn14.2)=3.295
++ v(xcvn14.4)=0.0
++ v(xcvn14.bi1)=3.295
++ v(xcvn14.bi2)=3.295
++ v(xcvn14.g2a)=0.0
++ v(xcvn14.w0)=3.295
++ v(xcvn14.w1)=9.26972e-10
++ v(xcvn15.2)=3.295
++ v(xcvn15.4)=0.0
++ v(xcvn15.bi1)=3.295
++ v(xcvn15.bi2)=3.295
++ v(xcvn15.g2a)=0.0
++ v(xcvn15.w0)=3.295
++ v(xcvn15.w1)=9.26972e-10
++ v(xcvn16.2)=3.295
++ v(xcvn16.4)=0.0
++ v(xcvn16.bi1)=3.295
++ v(xcvn16.bi2)=3.295
++ v(xcvn16.g2a)=0.0
++ v(xcvn16.w0)=3.295
++ v(xcvn16.w1)=9.26972e-10
++ v(xcvn2.2)=3.295
++ v(xcvn2.4)=0.0
++ v(xcvn2.bi1)=3.295
++ v(xcvn2.bi2)=3.295
++ v(xcvn2.g2a)=0.0
++ v(xcvn2.w0)=3.295
++ v(xcvn2.w1)=9.26972e-10
++ v(xcvn3.2)=3.295
++ v(xcvn3.4)=0.0
++ v(xcvn3.bi1)=3.295
++ v(xcvn3.bi2)=3.295
++ v(xcvn3.g2a)=0.0
++ v(xcvn3.w0)=3.295
++ v(xcvn3.w1)=9.26972e-10
++ v(xcvn4.2)=3.295
++ v(xcvn4.4)=0.0
++ v(xcvn4.bi1)=3.295
++ v(xcvn4.bi2)=3.295
++ v(xcvn4.g2a)=0.0
++ v(xcvn4.w0)=3.295
++ v(xcvn4.w1)=9.26972e-10
++ v(xcvn5.2)=3.295
++ v(xcvn5.4)=0.0
++ v(xcvn5.bi1)=3.295
++ v(xcvn5.bi2)=3.295
++ v(xcvn5.g2a)=0.0
++ v(xcvn5.w0)=3.295
++ v(xcvn5.w1)=9.26972e-10
++ v(xcvn6.2)=3.295
++ v(xcvn6.4)=0.0
++ v(xcvn6.bi1)=3.295
++ v(xcvn6.bi2)=3.295
++ v(xcvn6.g2a)=0.0
++ v(xcvn6.w0)=3.295
++ v(xcvn6.w1)=9.26972e-10
++ v(xcvn7.2)=3.295
++ v(xcvn7.4)=0.0
++ v(xcvn7.bi1)=3.295
++ v(xcvn7.bi2)=3.295
++ v(xcvn7.g2a)=0.0
++ v(xcvn7.w0)=3.295
++ v(xcvn7.w1)=9.26972e-10
++ v(xcvn8.2)=3.295
++ v(xcvn8.4)=0.0
++ v(xcvn8.bi1)=3.295
++ v(xcvn8.bi2)=3.295
++ v(xcvn8.g2a)=0.0
++ v(xcvn8.w0)=3.295
++ v(xcvn8.w1)=9.26972e-10
++ v(xcvn9.2)=3.295
++ v(xcvn9.4)=0.0
++ v(xcvn9.bi1)=3.295
++ v(xcvn9.bi2)=3.295
++ v(xcvn9.g2a)=0.0
++ v(xcvn9.w0)=3.295
++ v(xcvn9.w1)=9.26972e-10
++ v(xcvp1.2)=3.305
++ v(xcvp1.4)=0.0
++ v(xcvp1.bi1)=3.305
++ v(xcvp1.bi2)=3.305
++ v(xcvp1.g2a)=0.0
++ v(xcvp1.w0)=3.305
++ v(xcvp1.w1)=9.29778e-10
++ v(xcvp10.2)=3.305
++ v(xcvp10.4)=0.0
++ v(xcvp10.bi1)=3.305
++ v(xcvp10.bi2)=3.305
++ v(xcvp10.g2a)=0.0
++ v(xcvp10.w0)=3.305
++ v(xcvp10.w1)=9.29778e-10
++ v(xcvp11.2)=3.305
++ v(xcvp11.4)=0.0
++ v(xcvp11.bi1)=3.305
++ v(xcvp11.bi2)=3.305
++ v(xcvp11.g2a)=0.0
++ v(xcvp11.w0)=3.305
++ v(xcvp11.w1)=9.29778e-10
++ v(xcvp12.2)=3.305
++ v(xcvp12.4)=0.0
++ v(xcvp12.bi1)=3.305
++ v(xcvp12.bi2)=3.305
++ v(xcvp12.g2a)=0.0
++ v(xcvp12.w0)=3.305
++ v(xcvp12.w1)=9.29778e-10
++ v(xcvp13.2)=3.305
++ v(xcvp13.4)=0.0
++ v(xcvp13.bi1)=3.305
++ v(xcvp13.bi2)=3.305
++ v(xcvp13.g2a)=0.0
++ v(xcvp13.w0)=3.305
++ v(xcvp13.w1)=9.29778e-10
++ v(xcvp14.2)=3.305
++ v(xcvp14.4)=0.0
++ v(xcvp14.bi1)=3.305
++ v(xcvp14.bi2)=3.305
++ v(xcvp14.g2a)=0.0
++ v(xcvp14.w0)=3.305
++ v(xcvp14.w1)=9.29778e-10
++ v(xcvp15.2)=3.305
++ v(xcvp15.4)=0.0
++ v(xcvp15.bi1)=3.305
++ v(xcvp15.bi2)=3.305
++ v(xcvp15.g2a)=0.0
++ v(xcvp15.w0)=3.305
++ v(xcvp15.w1)=9.29778e-10
++ v(xcvp16.2)=3.305
++ v(xcvp16.4)=0.0
++ v(xcvp16.bi1)=3.305
++ v(xcvp16.bi2)=3.305
++ v(xcvp16.g2a)=0.0
++ v(xcvp16.w0)=3.305
++ v(xcvp16.w1)=9.29778e-10
++ v(xcvp2.2)=3.305
++ v(xcvp2.4)=0.0
++ v(xcvp2.bi1)=3.305
++ v(xcvp2.bi2)=3.305
++ v(xcvp2.g2a)=0.0
++ v(xcvp2.w0)=3.305
++ v(xcvp2.w1)=9.29778e-10
++ v(xcvp3.2)=3.305
++ v(xcvp3.4)=0.0
++ v(xcvp3.bi1)=3.305
++ v(xcvp3.bi2)=3.305
++ v(xcvp3.g2a)=0.0
++ v(xcvp3.w0)=3.305
++ v(xcvp3.w1)=9.29778e-10
++ v(xcvp4.2)=3.305
++ v(xcvp4.4)=0.0
++ v(xcvp4.bi1)=3.305
++ v(xcvp4.bi2)=3.305
++ v(xcvp4.g2a)=0.0
++ v(xcvp4.w0)=3.305
++ v(xcvp4.w1)=9.29778e-10
++ v(xcvp5.2)=3.305
++ v(xcvp5.4)=0.0
++ v(xcvp5.bi1)=3.305
++ v(xcvp5.bi2)=3.305
++ v(xcvp5.g2a)=0.0
++ v(xcvp5.w0)=3.305
++ v(xcvp5.w1)=9.29778e-10
++ v(xcvp6.2)=3.305
++ v(xcvp6.4)=0.0
++ v(xcvp6.bi1)=3.305
++ v(xcvp6.bi2)=3.305
++ v(xcvp6.g2a)=0.0
++ v(xcvp6.w0)=3.305
++ v(xcvp6.w1)=9.29778e-10
++ v(xcvp7.2)=3.305
++ v(xcvp7.4)=0.0
++ v(xcvp7.bi1)=3.305
++ v(xcvp7.bi2)=3.305
++ v(xcvp7.g2a)=0.0
++ v(xcvp7.w0)=3.305
++ v(xcvp7.w1)=9.29778e-10
++ v(xcvp8.2)=3.305
++ v(xcvp8.4)=0.0
++ v(xcvp8.bi1)=3.305
++ v(xcvp8.bi2)=3.305
++ v(xcvp8.g2a)=0.0
++ v(xcvp8.w0)=3.305
++ v(xcvp8.w1)=9.29778e-10
++ v(xcvp9.2)=3.305
++ v(xcvp9.4)=0.0
++ v(xcvp9.bi1)=3.305
++ v(xcvp9.bi2)=3.305
++ v(xcvp9.g2a)=0.0
++ v(xcvp9.w0)=3.305
++ v(xcvp9.w1)=9.29778e-10
++ v(xl1.n02)=3.305
++ v(xl1.n03)=3.305
++ v(xl1.n04)=3.305
++ v(xl1.n05)=3.305
++ v(xl1.n06)=3.305
++ v(xl1.n07)=3.305
++ v(xl1.n08)=3.305
++ v(xl1.n09)=3.305
++ v(xl1.n10)=3.305
++ v(xl1.n11)=3.305
++ v(xl1.n12)=3.305
++ v(xl1.n20)=0.0
++ v(xl1.n21)=0.0
++ v(xl2.n02)=3.295
++ v(xl2.n03)=3.295
++ v(xl2.n04)=3.295
++ v(xl2.n05)=3.295
++ v(xl2.n06)=3.295
++ v(xl2.n07)=3.295
++ v(xl2.n08)=3.295
++ v(xl2.n09)=3.295
++ v(xl2.n10)=3.295
++ v(xl2.n11)=3.295
++ v(xl2.n12)=3.295
++ v(xl2.n20)=0.0
++ v(xl2.n21)=0.0
++ v(xq1.s1)=1.05895e-09
++ v(xq1.t)=0.87694
++ v(xq2.s1)=1.05451e-09
++ v(xq2.t)=1.21636
++ v(xq3.s1)=1.45182e-09
++ v(xq3.t)=2.82087
++ v(xq4.s1)=3.80121e-10
++ v(xq4.t)=1.05438
+.control
+pre_osdi $PDK_ROOT/ihp-sg13g2/libs.tech/ngspice/osdi/mosvar.osdi
+* Named rather than `save all`, for the reason stated in
+* tb_vco_core_tran.spice.tmpl: storing every internal subcircuit node at every
+* accepted timepoint costs ~10 % of the run and changes no extracted number.
+save v(VDIFF) v(VTL) i(VSUP) v(NBIAS) v(TE) v(TAIL) v(OUTP) v(OUTN)
+alter VCT dc = 1.65
+* The ladder is a list of ABSOLUTE RREF values in ohms, computed by
+* osc_bench.sh from the nominal RREF it read out of the derived netlist --
+* not a list of multipliers, because ngspice's `foreach` iterates over
+* literal words and cannot do the arithmetic. The first entry is always the
+* netlist's own nominal value, so the nominal tail current is measured by
+* the same path as every scaled one.
+foreach rr 20500 41000 61500 82000 123000 164000 246000 328000 492000
+  alter @RREF[resistance] = $rr
+  op
+  echo margin_rung $rr
+  print v(NBIAS) v(TE) v(TAIL) i(VSUP)
+  tran 1p 6n 0 2p
+  let vdiff_m = v(VDIFF)
+  wrdata mg_vco_fs_cap_bcs_hbt_bcs_125c_vdiff_$rr vdiff_m
+  let vte_m = v(TE)
+  wrdata mg_vco_fs_cap_bcs_hbt_bcs_125c_vte_$rr vte_m
+  let vtail_m = v(VTL)
+  wrdata mg_vco_fs_cap_bcs_hbt_bcs_125c_vtail_$rr vtail_m
+end
+.endc
+.end
+

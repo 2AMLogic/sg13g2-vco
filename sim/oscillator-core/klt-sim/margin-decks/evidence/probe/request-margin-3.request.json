@@ -1,0 +1,47 @@
+{
+ "backend": "batch",
+ "engine": "ngspice",
+ "models": {
+  "pdk": "ihp-sg13g2"
+ },
+ "decks": [
+  {
+   "id": "mg_s2_SLOW_2.970v_-40c",
+   "deck": "mg_s2_SLOW_2.970v_-40c.spice",
+   "outputs": [
+    "mg_s2_SLOW_2.970v_-40c_vdiff_20500",
+    "mg_s2_SLOW_2.970v_-40c_vte_20500",
+    "mg_s2_SLOW_2.970v_-40c_vtail_20500",
+    "mg_s2_SLOW_2.970v_-40c_vdiff_41000",
+    "mg_s2_SLOW_2.970v_-40c_vte_41000",
+    "mg_s2_SLOW_2.970v_-40c_vtail_41000",
+    "mg_s2_SLOW_2.970v_-40c_vdiff_61500",
+    "mg_s2_SLOW_2.970v_-40c_vte_61500",
+    "mg_s2_SLOW_2.970v_-40c_vtail_61500",
+    "mg_s2_SLOW_2.970v_-40c_vdiff_82000",
+    "mg_s2_SLOW_2.970v_-40c_vte_82000",
+    "mg_s2_SLOW_2.970v_-40c_vtail_82000",
+    "mg_s2_SLOW_2.970v_-40c_vdiff_123000",
+    "mg_s2_SLOW_2.970v_-40c_vte_123000",
+    "mg_s2_SLOW_2.970v_-40c_vtail_123000",
+    "mg_s2_SLOW_2.970v_-40c_vdiff_164000",
+    "mg_s2_SLOW_2.970v_-40c_vte_164000",
+    "mg_s2_SLOW_2.970v_-40c_vtail_164000",
+    "mg_s2_SLOW_2.970v_-40c_vdiff_246000",
+    "mg_s2_SLOW_2.970v_-40c_vte_246000",
+    "mg_s2_SLOW_2.970v_-40c_vtail_246000",
+    "mg_s2_SLOW_2.970v_-40c_vdiff_328000",
+    "mg_s2_SLOW_2.970v_-40c_vte_328000",
+    "mg_s2_SLOW_2.970v_-40c_vtail_328000",
+    "mg_s2_SLOW_2.970v_-40c_vdiff_492000",
+    "mg_s2_SLOW_2.970v_-40c_vte_492000",
+    "mg_s2_SLOW_2.970v_-40c_vtail_492000"
+   ],
+   "timeout_s": 600
+  }
+ ],
+ "options": {
+  "timeout_s": 600
+ },
+ "engine_version": "47"
+}

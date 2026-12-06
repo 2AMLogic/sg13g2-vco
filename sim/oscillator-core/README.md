@@ -9,6 +9,10 @@
 > the OSDI varactor; the batch runner cannot take an `osdi_preload` request).
 > Do not read any frequency, tuning ratio or `Kvco` below as describing the
 > current `design/vco.spice`.
+>
+> The fleet records from `20261105-*` on, including the graded record of #50,
+> measure the post-#79 netlist; their verdicts are in
+> ["The graded grid, as run on the fleet"](#the-graded-grid-as-run-on-the-fleet-issue-50).
 
 The first experiment in this tree that contains an **oscillator**. The other
 three characterize the devices an LC-VCO is built from
@@ -21,11 +25,16 @@ Issue #47. Step (3) of the operator's sequencing on #3, first half — the
 phase-noise bench (row 4) is deliberately separate (#49), see "What this does
 not show".
 
-**Read this first.** The bench is complete and exercised against the real
+**Read this first.** The local bench is complete and exercised against the real
 netlist, and it has produced measured numbers — but **over a declared
-*subset* of the corner grid, so it grades no `spec/target-spec.md` row.** The
-graded grid is ~180 CPU-hours and could not be routed off-host; see "The
-graded grid is a fleet job" below, and #50.
+*subset* of the corner grid, so the local records grade no
+`spec/target-spec.md` row.** The graded grid itself **has run**, on the batch
+fleet and with a `.meas` estimator rather than this bench's extractors (issue
+#50): 135/135 PVT points complete; rows 1, 2, 3 and 6 **NOT MET**, row 8
+**MET**, row 7 swing MET at the nominal rail and NOT MET at 2.970 V / 125 °C.
+See ["The graded grid, as run on the fleet"](#the-graded-grid-as-run-on-the-fleet-issue-50)
+below; "What has been measured" further down is the pre-#79 pilot's and is not
+those verdicts.
 
 ## What is measured, and which `spec/target-spec.md` rows it feeds
 
@@ -37,7 +46,7 @@ graded grid is a fleet job" below, and #50.
 | 6 — startup / negative-g<sub>m</sub> margin `≥ 3.0`, at every bound corner of the row-10 set | the **tail-current-scaling threshold proxy**, bracketed | see "Row 6: what is actually measured" — "it oscillated" is *not* reported as a row-6 pass |
 | 7 — output swing `Vpp_diff ≥ 0.40 V` (stretch 0.65 V) in `W`, no buffer, plus the HBT compliance `(VDD + Vpp_diff/4) − V(TAIL)_min ≤ 2.2 V` (RATIFIED, DR-004) | `vpp_diff_v` at the tank nodes per window point; per point, the **sampled cycle minimum** of `V(TAIL)`, the actual rail and `VCE_max` with its sampling bound | see "Row 7: swing and cycle-minimum compliance" — a compliance value inside its sampling bound of the limit is `WITHIN SAMPLING BOUND`, never a pass; the global verdict is stage-1 (nominal rail); the DR-004 supply sub-corners are graded per rail by the same grader and compared by `report_supply_stage2.sh` |
 | 8 — core power `≤ 10 mW` at nominal rail, band centre, nominal temperature | the **large-signal** average supply current over the settled window, reported separately from the DC operating point's current | both are recorded, in distinct columns, and never conflated |
-| 10 / 11 — PVT corner set and −40 … +125 °C | the grid `run_pvt_sweep.sh` declares and that every graded number must span | **not yet run** — see below |
+| 10 / 11 — PVT corner set and −40 … +125 °C | the grid `run_pvt_sweep.sh` declares and that every graded number must span | **run on the batch fleet (#50)**: 135/135 points complete — see below. The local `run_pvt_sweep.sh` invocation itself has not run to completion |
 
 Row 4 (phase noise) is **not** graded here.
 
@@ -189,9 +198,10 @@ reference. MOS `sf`/`fs` are in that set for the same reason they are in the
 main grid: `varactor-characterization` established by reading `cornerMOShv.lib`
 that they carry *distinct* `sg13g2_hv_svaricap_{vfbo,toxo,dlq,dwq}` values, so
 they are not interior to `ss`/`ff` for the device that does the tuning.
-**Those 32 corners have not been run** (see below); what has been measured is
-the nominal corner, which establishes that the proxy behaves as its derivation
-says it should but grades nothing.
+**All 33 ladders have now run**, on the batch fleet with this directory's own
+deck and extractors (issue #50): 17 MET, 12 straddling the bound, 4 NOT MET —
+the verdict is in ["The graded grid, as run on the fleet"](#the-graded-grid-as-run-on-the-fleet-issue-50)
+below. The nominal-corner ladder further down is the pre-#79 pilot's.
 
 ### Row 7: swing and cycle-minimum compliance
 
@@ -249,6 +259,11 @@ Row 7 is ratified by DR-004 (d)/(e) and graded by `osc_emit_row7` /
   per rail through the same `osc_emit_row7` and `report_supply_stage2.sh`
   compares them with the matching nominal corner (issue #119); this summary
   refuses a rail-tagged CSV rather than merging the two rails.
+- **Fleet path (issue #50).** The graded record's swing comes from `.meas`
+  maxima and minima over the settled window: MET at all 135 stage-1 points,
+  **NOT MET at 2.970 V / 125 °C** in stage 2 (0.368–0.376 V). The compliance
+  half is **not graded there** — the fleet report carries no cycle minimum of
+  `V(TAIL)` — and stays owed to a run that keeps its traces.
 - **Rail identity** (issue #119): `osc_emit_row7` takes an optional rail (7th
   argument), exactly like `osc_emit_tuning`. A points CSV with a `vsup_v`
   column requires it and only that rail's rows are graded; a rail-less CSV
@@ -538,7 +553,7 @@ Two things in that table are worth reading rather than skipping:
    different criterion to the same evidence without re-simulating. This is
    limit 5 in `testbench/tb_vco_core_margin.spice.tmpl`'s header.
 
-## The graded grid is a fleet job, and it did not run here
+## The graded grid is a fleet job
 
 `run_pvt_sweep.sh` declares MOS `{tt,ss,ff,sf,fs}` × MIM
 `{cap_typ,cap_bcs,cap_wcs}` × HBT `{hbt_typ,hbt_bcs,hbt_wcs}` × T
@@ -563,19 +578,86 @@ than nothing.
 | Name the `save` set instead of `save all` | ~10 % (169 s → 153 s on the same 2 ns transient), bit-identical extracted `f_osc` and `Vpp` — **taken** |
 | Coarsen the timestep ceiling, 2 ps → 5 ps | **no speedup at all**: 169 s vs 183 s. The cost is the Newton iterations per accepted point, not the number of accepted points. **Rejected** — it would buy only discretization error |
 
-180 CPU-hours is what is left after both of the levers that worked.
+180 CPU-hours is what is left after both of the levers that worked — **on one
+core of the dispatch host, at the bench's own 5 ns window**. On the batch
+fleet the same deck cost far less: a 10 ns unit ran in 4–5 s and the whole
+close-out in about 2.1 CPU-hours of engine time (#50). "~180 CPU-hours" is the
+local invocation's figure, not the grid's.
 
-**That grid was not run in this PR.** The host these agents run on is a shared
-dispatch worker whose operating rules send any multi-corner SPICE grid to a
-batch fleet via `klt sim`, and `klt sim` cannot express this deck: it has no way
-to load the Verilog-A/OSDI varactor model, no way to set the `ngbehavior=hsa`
-compatibility mode the PDK's model cards need, and
-`remote_launcher.SUPPORTED_PDKS` is `("sky130A", "gf180mcu")` — the off-host
-backends have no `ihp-sg13g2` image. All of that is **reproduced rather than
-asserted** in [`klt-sim/`](klt-sim/), together with the request document to
-submit once it closes, and filed upstream as
-[2AMLogic/klayout-tools#2511](https://github.com/2AMLogic/klayout-tools/issues/2511)
-under this repo's friction protocol. Running the grid is tracked as **#50**.
+**The grid ran on the fleet (issue #50), not through `run_pvt_sweep.sh`.** The
+host these agents run on is a shared dispatch worker whose operating rules send
+any multi-corner SPICE grid to a batch fleet via `klt sim`. When #47 landed
+`klt sim` could not express this deck at all — no OSDI loading, no
+compatibility-mode selection, no `ihp-sg13g2` image — reproduced rather than
+asserted in [`klt-sim/`](klt-sim/) and filed as
+[2AMLogic/klayout-tools#2511](https://github.com/2AMLogic/klayout-tools/issues/2511);
+that gap has since closed upstream. The no-argument local entry point above is
+unchanged: it remains the cold-start reproduction of this method with this
+directory's own extractors, and it has not itself been run to completion.
+
+### The graded grid, as run on the fleet (issue #50)
+
+Record [`records/20261206-204103-682295e6-pvt-grid-closeout.md`](records/20261206-204103-682295e6-pvt-grid-closeout.md);
+requests and evidence under [`klt-sim/`](klt-sim/) (`pvt-grid-hot125-rd/`,
+`margin-decks/`, `supply-stage2-post79/`). Stage 1 reuses the −40/27 °C fleet
+measurements of `records/20261105-*` and adds the 125 °C row (450 units) and
+the 90 band-centre units row 8 is graded from. Row 6 is this directory's own
+margin deck, rendered per corner and run as deck-list units so that the traces
+come back to the same `osc_metrics` and the same bracket
+(`osc_margin_grade_traces`, the grading half of `osc_margin_corner` extracted
+for #50). DR-004 stage 2 is 180 units at the two sub-corner rails.
+
+| Row | Verdict over the row-10/11 grid |
+|---|---|
+| 1 | **NOT MET**, 135/135: 4.1193–4.2844 GHz at band centre, 4.8–8.5 % under 4.5 GHz |
+| 2 | **NOT MET**, 135/135: 1.09560–1.12437 against 1.15 |
+| 3 | **NOT MET**, 135/135: single-signed, coverage and chord INL hold everywhere; **mean `Kvco` 212.4–274.6 MHz/V against 381** |
+| 6 | **NOT MET**: of the 32 bound corners 16 MET (all at −40 °C), 12 straddle the bound, 4 NOT MET (125 °C, `cap_wcs` + `hbt_wcs`) |
+| 7 (swing) | MET 135/135 at the nominal rail (min 0.4446 V); **NOT MET at 2.970 V / 125 °C** in stage 2 (0.368–0.376 V). Compliance not graded on this path |
+| 8 | **MET**: 45/45 corners at 27 °C, worst 1.0156 mW |
+
+Stage 2's escalation report reads **`ESCALATION_REQUIRED`** — rows 1, 6 and 7
+swing move beyond the margin stage 1 left — so DR-004 stage 3 routes to a
+superseding decision record and was not run.
+
+**Method difference, stated.** The fleet path measures with klt's `.meas`
+cards (a ten-period crossing count, `t_10_periods`) because the fleet report
+carries no traces. That is a coarser estimator than `osc_metrics`, which is
+the one `run_method_check.sh` validates; its stated floor is about 0.08 % per
+frequency, and `grade_fleet_grid.py` applies this bench's rule that a row-2
+ratio inside the floor of its bound reads `WITHIN QUANTIZATION FLOOR OF BOUND`,
+never a bare pass or a clean miss. The margin ladders are the exception: they
+return their traces, so row 6 is graded by the same code as the local bench.
+
+**Two bench decisions the fleet record rests on** — full statement and
+measured bounds in
+[`klt-sim/pvt-grid-hot125-rd/README.md`](klt-sim/pvt-grid-hot125-rd/README.md):
+
+- *The 125 °C varactor well diode.* At 125 °C the pinned PDK's `dsubw` card
+  returns a NaN capacitance (`records/20261110-050317-2287682-*`). By operator
+  ruling (2026-12-06) the hot units re-reference that one card to the run
+  temperature (the `rd` variant). **This differs from `sim/README.md`'s "Model
+  overlay policy"**, which names the `vj = 0.3357` overlay as the sanctioned
+  route and says `tnom = T` is not a production workaround: the local bench
+  above applies the overlay, the fleet image carries neither, and the policy
+  text is for a human to reconcile.
+- *The engine.* The fleet image has run ngspice-47 since 2026-11-13, which
+  cannot start this deck's transient operating point from the default start at
+  either temperature tried without a workaround (the yield record's `selft=0`
+  body was the earlier
+  workaround, licensed for 27 °C only). Every hinted fleet request instead
+  carries the retained ngspice-46 operating point as `options.nodeset` — a
+  pure initial guess that changes no netlist or model byte and leaves
+  self-heating on, validated against the retained ngspice-46 values to
+  ≤ 4.2 × 10⁻⁶ on the ten-period time — and pins `engine_version: "47"`. It
+  was a Builder decision, taken with that evidence and flagged for review, not
+  an operator ruling.
+
+Grading tools: `merge_fleet_units.py` (per-unit table from fleet reports),
+`grade_fleet_grid.py` (rows 1/2/3/7 swing/8; known-answer check
+`tests/test_grade_fleet_grid.sh`), `grade_margin_fleet.sh` (row 6 from the
+returned traces), `report_supply_stage2_fleet.sh` (DR-004 escalation on the
+fleet CSVs, with the same `s2_status`).
 
 ## What is here
 
@@ -585,13 +667,18 @@ oscillator-core/
   .spiceinit               ngbehavior=hsa, copied into every run's scratch dir
   osc_bench.sh             experiment-local shared driver (sourced, not run)
   run_pvt_sweep.sh         the graded row-10/11 grid + the row-6 margin pass
-  run_pilot_grid.sh        the declared SUBSET that has actually been measured
+  run_pilot_grid.sh        the declared SUBSET measured locally (pre-#79)
   run_method_check.sh      known-answer check of the extractors (no PDK)
   testbench/
     tb_vco_core_tran.spice.tmpl              startup / f_osc / supply current
     tb_vco_core_margin.spice.tmpl            the row-6 tail-current ladder
     tb_period_count_known_answer.spice.tmpl  the synthetic closed-form traces
-  klt-sim/                 the corner-runner request, and why it does not run
+  klt-sim/                 the corner-runner requests: the #47 reproduction of the
+                          tool gaps, and #50's graded-grid submissions
+  merge_fleet_units.py     per-unit table from klt sim reports (issue #50)
+  grade_fleet_grid.py      rows 1/2/3/7 swing/8 from that table
+  grade_margin_fleet.sh    row 6 from the traces of fleet-run ladders
+  report_supply_stage2_fleet.sh  DR-004 escalation on the fleet CSVs
   netlist-snapshots/<record-id>/   the exact deck simulated, per point
   corners/<record-id>/             the raw ngspice log, per point
   records/<record-id>*.{md,csv}    the append-only evidence
@@ -621,18 +708,21 @@ are historical evidence and are not rewritten. PDK-free check:
 |---|---|
 | `records/20260926-002254-9c26531*` and `records/20260926-010713-e391693*` from `run_method_check.sh` | the extractor validation, 56/56 quantities within their derived tolerances at both tree states. Grades no spec row and says nothing about `design/vco.sch`. |
 | `records/20260926-010627-e391693*` from `run_pilot_grid.sh` | the measured pilot subset above: the typical process corner over the three row-11 temperatures, the timestep-convergence delta, and the nominal-corner row-6 margin ladder. **Grades no spec row** — one process corner is not row 10's PVT set, and one margin corner is not row 6's "every bound corner". |
+| `records/20261105-*` (issues #94, #252, #280–#309) | the first fleet measurements of the post-#79 netlist: the 5 ns grid and its grading, the ten-period re-measure, the elaboration smoke run, the operating point, and the 125 °C start-up trace that isolated the `dsubw` card. The 125 °C row is incomplete in all of them |
+| `records/20261206-204103-682295e6-pvt-grid-closeout*` (issue #50) | **the graded PVT grid**: 135/135 points, rows 1/2/3/7-swing/8, the 33 row-6 ladders, and DR-004 stage 2 with its escalation report — the verdicts above |
 | `records/*-surrogate-pre79*`, `records/*-surrogate-corrected*` (issue #179) | **SCREENING ONLY — grades no specification row.** Single-point runs of an OSDI-free charge-based varactor surrogate: a pre-#79-topology known-answer comparison with the pilot row, and one corrected-topology startup smoke point. OSDI device noise is omitted. The generator (`surrogate_bench.py`, `sim/tools/svaricap_surrogate.py` and their tests) was removed in issue #292; recover it from git history (last present at `5c36a99`). See `records/20261106-000000-removal-surrogate-generator.md`. |
 
 ## What this does **not** show
 
-- **No graded PVT verdict.** The row 1 / 2 / 3 / 6 / 7 / 8 verdicts this bench is
-  built to produce require `run_pvt_sweep.sh` to have run over the row-10/11
-  grid. It has not (#50). Everything measured here is at the **typical**
-  process corner: **whether the sizing still lands in the row-1 band at
-  `mos_ss`/`cap_wcs`/`hbt_wcs`, whether row 2's 1.15 ratio survives the MIM's
-  ±10 % process spread, and whether the row-6 margin holds at the bound
-  corners are all unmeasured**, and this directory says so rather than
-  implying otherwise.
+- **No graded PVT verdict from this bench's own extractors.** The graded
+  verdicts are in ["The graded grid, as run on the fleet"](#the-graded-grid-as-run-on-the-fleet-issue-50)
+  above and come from klt's `.meas` path on the post-#79 netlist;
+  `run_pvt_sweep.sh` itself has not run over the row-10/11 grid with
+  `osc_metrics`, and the local records below are the pre-#79 typical-corner
+  pilot. What the fleet run does settle: the sizing does **not** land in the
+  row-1 band at any of the 135 corners, row 2's 1.15 ratio does **not** hold
+  anywhere measured, and the row-6 margin holds at every −40 °C bound corner
+  but not at 125 °C.
 - **No phase noise.** Row 4 is not graded here, and not because it is
   inconvenient: `CLAUDE.md` requires every phase-noise number to carry its
   transient length, window, estimator (or ISF derivation), variance and known
@@ -667,6 +757,7 @@ vertices *aggregate* (SLOW = `ss`/`hbt_wcs`/`cap_wcs`, TYP =
 | `run_supply_stage2.sh` | rows 1/6/7/8 driver (`--list`/`--check` need no PDK; a real run is a ~27 CPU-hour fleet job -- **not for a shared dispatch host**) |
 | `../phase-noise/run_supply_stage2.sh` | row 4: the existing ISF pilot per sub-corner via `PILOT_*` overrides (~14 CPU-hours) |
 | `report_supply_stage2.sh` | PDK-free report: per-point row results, comparison with the matching stage-1 margin, `ESCALATION_REQUIRED` / `NO_ESCALATION` / `INSUFFICIENT`; row 7 as two separate comparisons (swing, compliance) |
+| `report_supply_stage2_fleet.sh` | the same rule (`s2_status`) on the CSVs of a fleet run — rows 1, 6, 7 swing and 8 only, since the fleet report carries neither row 4 nor `V(TAIL)`'s cycle minimum; it can read `ESCALATION_REQUIRED` or `INSUFFICIENT_EVIDENCE`, never `NO_ESCALATION` |
 | `tests/test_supply_stage2.sh` | CI check (`method-check.yml`): enumeration, rails in decks, nominal reproducibility, rail identity, fixtures |
 
 **Rail parameterization.** `osc_bench.sh`'s `OSC_VSUP_V` (empty = nominal
@@ -710,6 +801,14 @@ a grade whose verdict contradicts its value, or differing provenance. The
 sampling bound assumes a locally sinusoidal waveform; a sharper cusp can hide
 more (stated in the report). The overall status can read `NO_ESCALATION` only
 when every row, including both row-7 metrics at all 18 points, was compared.
+
+**Run on the fleet (issue #50).** Stage 2 ran as 180 `klt sim` units
+(`klt-sim/supply-stage2-post79/`) and its margin pass as eight deck-list
+ladders; `report_supply_stage2_fleet.sh` graded it **`ESCALATION_REQUIRED`**:
+row 7 swing goes MET → NOT MET at 2.970 V / 125 °C, row 1 worsens on the whole
+2.970 V rail, and row 6's bracket drops a rung for FAST at 125 °C on both
+rails. Row 4 and row-7 compliance remain `INSUFFICIENT` on that path. The
+stage-3 decision is a superseding decision record's to make.
 
 ```
 sim/oscillator-core/run_supply_stage2.sh --list     # the 18 points, no PDK

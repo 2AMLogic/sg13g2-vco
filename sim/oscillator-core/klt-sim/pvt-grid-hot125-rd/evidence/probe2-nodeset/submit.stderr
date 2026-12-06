@@ -1,0 +1,22 @@
+klt: batch job klt-sim-7b4095d8ad4c submitting to s3://<bucket>/jobs/klt-sim-7b4095d8ad4c
+klt: batch job klt-sim-a92335eb5cbe submitting to s3://<bucket>/jobs/klt-sim-a92335eb5cbe
+klt: batch job klt-sim-2e38b6b8c895 submitting to s3://<bucket>/jobs/klt-sim-2e38b6b8c895
+klt: batch job klt-sim-469bb01c85fc submitting to s3://<bucket>/jobs/klt-sim-469bb01c85fc
+klt sim: batch job klt-sim-2e38b6b8c895 (request-probe2-ns-pdk-10ns.json): submitted
+klt sim: batch job klt-sim-a92335eb5cbe (request-probe2-ns-pdk-2ns.json): submitted
+klt sim: batch job klt-sim-7b4095d8ad4c (request-probe2-ns-rd-2ns.json): submitted
+klt sim: batch job klt-sim-469bb01c85fc (request-probe2-ns-rd-10ns.json): submitted
+klt sim: batch job klt-sim-2e38b6b8c895 launched; re-attach with `klt sim <request> --backend batch --attach klt-sim-2e38b6b8c895`
+klt sim: batch job klt-sim-a92335eb5cbe launched; re-attach with `klt sim <request> --backend batch --attach klt-sim-a92335eb5cbe`
+klt sim: batch job klt-sim-469bb01c85fc launched; re-attach with `klt sim <request> --backend batch --attach klt-sim-469bb01c85fc`
+klt sim: batch job klt-sim-a92335eb5cbe state=no status.json yet elapsed=1s
+klt sim: batch job klt-sim-2e38b6b8c895 state=no status.json yet elapsed=1s
+klt sim: batch job klt-sim-7b4095d8ad4c launched; re-attach with `klt sim <request> --backend batch --attach klt-sim-7b4095d8ad4c`
+klt sim: batch job klt-sim-469bb01c85fc state=no status.json yet elapsed=1s
+klt sim: batch job klt-sim-7b4095d8ad4c state=no status.json yet elapsed=1s
+klt sim: batch job klt-sim-2e38b6b8c895 (request-probe2-ns-pdk-10ns.json): done
+klt sim: batch job klt-sim-a92335eb5cbe (request-probe2-ns-pdk-2ns.json): failed
+klt sim: batch job klt-sim-469bb01c85fc (request-probe2-ns-rd-10ns.json): running
+klt sim: batch job klt-sim-469bb01c85fc state=running elapsed=32s
+klt sim: batch job klt-sim-7b4095d8ad4c (request-probe2-ns-rd-2ns.json): failed
+klt sim: batch job klt-sim-469bb01c85fc (request-probe2-ns-rd-10ns.json): done

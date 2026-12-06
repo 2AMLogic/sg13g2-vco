@@ -1,0 +1,9 @@
+klt: batch job klt-sim-c0e806f7674a submitting to s3://<bucket>/jobs/klt-sim-c0e806f7674a
+{
+  "schema_version": 1,
+  "error": {
+    "command": "sim",
+    "message": "pinned simulator unavailable: request requires ngspice 47; the batch runner's report reported no ngspice version",
+    "code": "engine_version_unmet"
+  }
+}

@@ -353,7 +353,7 @@
         "command": null,
         "kind": "generic",
         "check_status": "pass",
-        "content_hash": "sha256:2b00cc63b9040671e284a57695351993577e046d4452aae12f00a029fb78f7f8",
+        "content_hash": "sha256:9797c84c3f123e91bd8e96fbe857128a81499c778bb8135c6052168d3b185c30",
         "input_verified": true,
         "exit_status": 0,
         "artifact_binding": {
@@ -362,7 +362,7 @@
             "path": "signoff/evidence/inventory-9-testbenches.json",
             "scope": "repo"
           },
-          "content_hash": "sha256:2b00cc63b9040671e284a57695351993577e046d4452aae12f00a029fb78f7f8",
+          "content_hash": "sha256:9797c84c3f123e91bd8e96fbe857128a81499c778bb8135c6052168d3b185c30",
           "input_verified": true,
           "summary": "Audited inventory for T1 item 9 (Testbenches shipped): 13 testbench templates under sim/*/testbench/, each with its sha256, the runner script(s) that reference it, the pinned PDK release (sim/pdk.json) and the pinned klt version. Benches whose graded run is blocked (#50, #53, #94) are listed as shipped-but-not-yet-graded. This proves the benches ship and their bytes are unchanged; it does not run a simulation or grade any specification row.",
           "source": "signoff/evidence/inventory-9-testbenches.json"
@@ -384,7 +384,7 @@
         "command": null,
         "kind": "generic",
         "check_status": "pass",
-        "content_hash": "sha256:286f9497fcb55e9f55dd52e2e77eda0133648b40ae803bf4c0577619651c2b96",
+        "content_hash": "sha256:b1afb2991624d6236b3da50fb036d9e7f1576875c1364b572c9839ea07b8d438",
         "input_verified": true,
         "exit_status": 0,
         "artifact_binding": {
@@ -393,7 +393,7 @@
             "path": "signoff/evidence/inventory-10-repo-hygiene.json",
             "scope": "repo"
           },
-          "content_hash": "sha256:286f9497fcb55e9f55dd52e2e77eda0133648b40ae803bf4c0577619651c2b96",
+          "content_hash": "sha256:b1afb2991624d6236b3da50fb036d9e7f1576875c1364b572c9839ea07b8d438",
           "input_verified": true,
           "summary": "Audited inventory for T1 item 10 (Repo hygiene): 12 files (README.md, LICENSE, the ratified spec and its DR-003/DR-004 decision records, the CI workflows and the shared gate runner), each with its sha256, plus the CI command that validates harness and evidence formats ('.github/scripts/check-all.sh test'). signoff/inventories.py --check re-derives the inventory from the live tree in CI.",
           "source": "signoff/evidence/inventory-10-repo-hygiene.json"

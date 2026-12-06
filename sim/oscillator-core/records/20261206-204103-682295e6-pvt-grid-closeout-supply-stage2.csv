@@ -1,0 +1,99 @@
+process,rail_v,temp_c,row,stage1_value,stage1_margin,stage2_value,stage2_margin,status,note
+SLOW,2.970,-40,row1,f_min=3.8220;f_max=4.2434GHz,-0.678,f_min=3.7308;f_max=4.2238GHz,-0.7692,ESCALATION_REQUIRED,-
+SLOW,2.970,-40,row7_swing,vpp_min_in_W=0.6037V,0.2037,vpp_min_in_W=0.5019V,0.1019,NO_ESCALATION,-
+SLOW,2.970,-40,row8,p_core=0.9856mW,9.0144,p_core=0.7679mW,9.2321,NO_ESCALATION,-
+SLOW,2.970,-40,row4,-,nan,-,nan,INSUFFICIENT,not on this path: phase-noise ISF bench (issue #53)
+SLOW,2.970,-40,row7_compliance,-,nan,-,nan,INSUFFICIENT,not on this path: no cycle minimum of V(TAIL)
+SLOW,2.970,27,row1,f_min=3.7920;f_max=4.1842GHz,-0.708,f_min=3.7025;f_max=4.1634GHz,-0.7975,ESCALATION_REQUIRED,-
+SLOW,2.970,27,row7_swing,vpp_min_in_W=0.5267V,0.1267,vpp_min_in_W=0.4363V,0.0363,NO_ESCALATION,-
+SLOW,2.970,27,row8,p_core=1.0063mW,8.9937,p_core=0.7869mW,9.2131,NO_ESCALATION,-
+SLOW,2.970,27,row4,-,nan,-,nan,INSUFFICIENT,not on this path: phase-noise ISF bench (issue #53)
+SLOW,2.970,27,row7_compliance,-,nan,-,nan,INSUFFICIENT,not on this path: no cycle minimum of V(TAIL)
+SLOW,2.970,125,row1,f_min=3.7754;f_max=4.1363GHz,-0.7246,f_min=3.6898;f_max=4.1170GHz,-0.8102,ESCALATION_REQUIRED,-
+SLOW,2.970,125,row7_swing,vpp_min_in_W=0.4517V,0.0517,vpp_min_in_W=0.3683V,-0.0317,ESCALATION_REQUIRED,swing MET -> NOT MET
+SLOW,2.970,125,row8,p_core=1.0396mW,8.9604,p_core=0.8176mW,9.1824,NO_ESCALATION,-
+SLOW,2.970,125,row4,-,nan,-,nan,INSUFFICIENT,not on this path: phase-noise ISF bench (issue #53)
+SLOW,2.970,125,row7_compliance,-,nan,-,nan,INSUFFICIENT,not on this path: no cycle minimum of V(TAIL)
+TYP,2.970,-40,row1,f_min=3.8253;f_max=4.2727GHz,-0.6747,f_min=3.7294;f_max=4.2529GHz,-0.7706,ESCALATION_REQUIRED,-
+TYP,2.970,-40,row7_swing,vpp_min_in_W=0.6023V,0.2023,vpp_min_in_W=0.5002V,0.1002,NO_ESCALATION,-
+TYP,2.970,-40,row8,p_core=0.9894mW,9.0106,p_core=0.7710mW,9.229,NO_ESCALATION,-
+TYP,2.970,-40,row4,-,nan,-,nan,INSUFFICIENT,not on this path: phase-noise ISF bench (issue #53)
+TYP,2.970,-40,row7_compliance,-,nan,-,nan,INSUFFICIENT,not on this path: no cycle minimum of V(TAIL)
+TYP,2.970,27,row1,f_min=3.7971;f_max=4.2135GHz,-0.7029,f_min=3.7028;f_max=4.1925GHz,-0.7972,ESCALATION_REQUIRED,-
+TYP,2.970,27,row7_swing,vpp_min_in_W=0.5285V,0.1285,vpp_min_in_W=0.4375V,0.0375,NO_ESCALATION,-
+TYP,2.970,27,row8,p_core=1.0117mW,8.9883,p_core=0.7914mW,9.2086,NO_ESCALATION,-
+TYP,2.970,27,row4,-,nan,-,nan,INSUFFICIENT,not on this path: phase-noise ISF bench (issue #53)
+TYP,2.970,27,row7_compliance,-,nan,-,nan,INSUFFICIENT,not on this path: no cycle minimum of V(TAIL)
+TYP,2.970,125,row1,f_min=3.7840;f_max=4.1678GHz,-0.716,f_min=3.6934;f_max=4.1483GHz,-0.8066,ESCALATION_REQUIRED,-
+TYP,2.970,125,row7_swing,vpp_min_in_W=0.4578V,0.0578,vpp_min_in_W=0.3735V,-0.0265,ESCALATION_REQUIRED,swing MET -> NOT MET
+TYP,2.970,125,row8,p_core=1.0476mW,8.9524,p_core=0.8243mW,9.1757,NO_ESCALATION,-
+TYP,2.970,125,row4,-,nan,-,nan,INSUFFICIENT,not on this path: phase-noise ISF bench (issue #53)
+TYP,2.970,125,row7_compliance,-,nan,-,nan,INSUFFICIENT,not on this path: no cycle minimum of V(TAIL)
+FAST,2.970,-40,row1,f_min=3.8258;f_max=4.3016GHz,-0.6742,f_min=3.7248;f_max=4.2816GHz,-0.7752,ESCALATION_REQUIRED,-
+FAST,2.970,-40,row7_swing,vpp_min_in_W=0.5994V,0.1994,vpp_min_in_W=0.4971V,0.0971,NO_ESCALATION,-
+FAST,2.970,-40,row8,p_core=0.9922mW,9.0078,p_core=0.7733mW,9.2267,NO_ESCALATION,-
+FAST,2.970,-40,row4,-,nan,-,nan,INSUFFICIENT,not on this path: phase-noise ISF bench (issue #53)
+FAST,2.970,-40,row7_compliance,-,nan,-,nan,INSUFFICIENT,not on this path: no cycle minimum of V(TAIL)
+FAST,2.970,27,row1,f_min=3.7995;f_max=4.2425GHz,-0.7005,f_min=3.7000;f_max=4.2212GHz,-0.8,ESCALATION_REQUIRED,-
+FAST,2.970,27,row7_swing,vpp_min_in_W=0.5282V,0.1282,vpp_min_in_W=0.4368V,0.0368,NO_ESCALATION,-
+FAST,2.970,27,row8,p_core=1.0155mW,8.9845,p_core=0.7948mW,9.2052,NO_ESCALATION,-
+FAST,2.970,27,row4,-,nan,-,nan,INSUFFICIENT,not on this path: phase-noise ISF bench (issue #53)
+FAST,2.970,27,row7_compliance,-,nan,-,nan,INSUFFICIENT,not on this path: no cycle minimum of V(TAIL)
+FAST,2.970,125,row1,f_min=3.7900;f_max=4.1988GHz,-0.71,f_min=3.6939;f_max=4.1790GHz,-0.8061,ESCALATION_REQUIRED,-
+FAST,2.970,125,row7_swing,vpp_min_in_W=0.4608V,0.0608,vpp_min_in_W=0.3759V,-0.0241,ESCALATION_REQUIRED,swing MET -> NOT MET
+FAST,2.970,125,row8,p_core=1.0532mW,8.9468,p_core=0.8291mW,9.1709,NO_ESCALATION,-
+FAST,2.970,125,row4,-,nan,-,nan,INSUFFICIENT,not on this path: phase-noise ISF bench (issue #53)
+FAST,2.970,125,row7_compliance,-,nan,-,nan,INSUFFICIENT,not on this path: no cycle minimum of V(TAIL)
+SLOW,3.630,-40,row1,f_min=3.8220;f_max=4.2434GHz,-0.678,f_min=3.9802;f_max=4.2609GHz,-0.5198,NO_ESCALATION,-
+SLOW,3.630,-40,row7_swing,vpp_min_in_W=0.6037V,0.2037,vpp_min_in_W=0.7260V,0.326,NO_ESCALATION,-
+SLOW,3.630,-40,row8,p_core=0.9856mW,9.0144,p_core=1.2308mW,8.7692,NO_ESCALATION,-
+SLOW,3.630,-40,row4,-,nan,-,nan,INSUFFICIENT,not on this path: phase-noise ISF bench (issue #53)
+SLOW,3.630,-40,row7_compliance,-,nan,-,nan,INSUFFICIENT,not on this path: no cycle minimum of V(TAIL)
+SLOW,3.630,27,row1,f_min=3.7920;f_max=4.1842GHz,-0.708,f_min=3.9366;f_max=4.2026GHz,-0.5634,NO_ESCALATION,-
+SLOW,3.630,27,row7_swing,vpp_min_in_W=0.5267V,0.1267,vpp_min_in_W=0.6322V,0.2322,NO_ESCALATION,-
+SLOW,3.630,27,row8,p_core=1.0063mW,8.9937,p_core=1.2528mW,8.7472,NO_ESCALATION,-
+SLOW,3.630,27,row4,-,nan,-,nan,INSUFFICIENT,not on this path: phase-noise ISF bench (issue #53)
+SLOW,3.630,27,row7_compliance,-,nan,-,nan,INSUFFICIENT,not on this path: no cycle minimum of V(TAIL)
+SLOW,3.630,125,row1,f_min=3.7754;f_max=4.1363GHz,-0.7246,f_min=3.9039;f_max=4.1532GHz,-0.5961,NO_ESCALATION,-
+SLOW,3.630,125,row7_swing,vpp_min_in_W=0.4517V,0.0517,vpp_min_in_W=0.5445V,0.1445,ESCALATION_REQUIRED,-
+SLOW,3.630,125,row8,p_core=1.0396mW,8.9604,p_core=1.2886mW,8.7114,NO_ESCALATION,-
+SLOW,3.630,125,row4,-,nan,-,nan,INSUFFICIENT,not on this path: phase-noise ISF bench (issue #53)
+SLOW,3.630,125,row7_compliance,-,nan,-,nan,INSUFFICIENT,not on this path: no cycle minimum of V(TAIL)
+TYP,3.630,-40,row1,f_min=3.8253;f_max=4.2727GHz,-0.6747,f_min=3.9953;f_max=4.2904GHz,-0.5047,NO_ESCALATION,-
+TYP,3.630,-40,row7_swing,vpp_min_in_W=0.6023V,0.2023,vpp_min_in_W=0.7263V,0.3263,NO_ESCALATION,-
+TYP,3.630,-40,row8,p_core=0.9894mW,9.0106,p_core=1.2351mW,8.7649,NO_ESCALATION,-
+TYP,3.630,-40,row4,-,nan,-,nan,INSUFFICIENT,not on this path: phase-noise ISF bench (issue #53)
+TYP,3.630,-40,row7_compliance,-,nan,-,nan,INSUFFICIENT,not on this path: no cycle minimum of V(TAIL)
+TYP,3.630,27,row1,f_min=3.7971;f_max=4.2135GHz,-0.7029,f_min=3.9523;f_max=4.2321GHz,-0.5477,NO_ESCALATION,-
+TYP,3.630,27,row7_swing,vpp_min_in_W=0.5285V,0.1285,vpp_min_in_W=0.6360V,0.236,NO_ESCALATION,-
+TYP,3.630,27,row8,p_core=1.0117mW,8.9883,p_core=1.2590mW,8.741,NO_ESCALATION,-
+TYP,3.630,27,row4,-,nan,-,nan,INSUFFICIENT,not on this path: phase-noise ISF bench (issue #53)
+TYP,3.630,27,row7_compliance,-,nan,-,nan,INSUFFICIENT,not on this path: no cycle minimum of V(TAIL)
+TYP,3.630,125,row1,f_min=3.7840;f_max=4.1678GHz,-0.716,f_min=3.9220;f_max=4.1847GHz,-0.578,NO_ESCALATION,-
+TYP,3.630,125,row7_swing,vpp_min_in_W=0.4578V,0.0578,vpp_min_in_W=0.5527V,0.1527,ESCALATION_REQUIRED,-
+TYP,3.630,125,row8,p_core=1.0476mW,8.9524,p_core=1.2981mW,8.7019,NO_ESCALATION,-
+TYP,3.630,125,row4,-,nan,-,nan,INSUFFICIENT,not on this path: phase-noise ISF bench (issue #53)
+TYP,3.630,125,row7_compliance,-,nan,-,nan,INSUFFICIENT,not on this path: no cycle minimum of V(TAIL)
+FAST,3.630,-40,row1,f_min=3.8258;f_max=4.3016GHz,-0.6742,f_min=4.0089;f_max=4.3196GHz,-0.4911,NO_ESCALATION,-
+FAST,3.630,-40,row7_swing,vpp_min_in_W=0.5994V,0.1994,vpp_min_in_W=0.7252V,0.3252,NO_ESCALATION,-
+FAST,3.630,-40,row8,p_core=0.9922mW,9.0078,p_core=1.2382mW,8.7618,NO_ESCALATION,-
+FAST,3.630,-40,row4,-,nan,-,nan,INSUFFICIENT,not on this path: phase-noise ISF bench (issue #53)
+FAST,3.630,-40,row7_compliance,-,nan,-,nan,INSUFFICIENT,not on this path: no cycle minimum of V(TAIL)
+FAST,3.630,27,row1,f_min=3.7995;f_max=4.2425GHz,-0.7005,f_min=3.9665;f_max=4.2612GHz,-0.5335,NO_ESCALATION,-
+FAST,3.630,27,row7_swing,vpp_min_in_W=0.5282V,0.1282,vpp_min_in_W=0.6374V,0.2374,NO_ESCALATION,-
+FAST,3.630,27,row8,p_core=1.0155mW,8.9845,p_core=1.2638mW,8.7362,NO_ESCALATION,-
+FAST,3.630,27,row4,-,nan,-,nan,INSUFFICIENT,not on this path: phase-noise ISF bench (issue #53)
+FAST,3.630,27,row7_compliance,-,nan,-,nan,INSUFFICIENT,not on this path: no cycle minimum of V(TAIL)
+FAST,3.630,125,row1,f_min=3.7900;f_max=4.1988GHz,-0.71,f_min=3.9387;f_max=4.2157GHz,-0.5613,NO_ESCALATION,-
+FAST,3.630,125,row7_swing,vpp_min_in_W=0.4608V,0.0608,vpp_min_in_W=0.5576V,0.1576,ESCALATION_REQUIRED,-
+FAST,3.630,125,row8,p_core=1.0532mW,8.9468,p_core=1.3047mW,8.6953,NO_ESCALATION,-
+FAST,3.630,125,row4,-,nan,-,nan,INSUFFICIENT,not on this path: phase-noise ISF bench (issue #53)
+FAST,3.630,125,row7_compliance,-,nan,-,nan,INSUFFICIENT,not on this path: no cycle minimum of V(TAIL)
+SLOW,2.970,-40,row6,margin_lo=5.21175,2.21175,margin_lo=3.51582,0.51582,NO_ESCALATION,lower end of the bracket on both sides
+SLOW,2.970,125,row6,margin_lo=1.83252,-1.16748,margin_lo=1.83296,-1.16704,NO_ESCALATION,lower end of the bracket on both sides
+FAST,2.970,-40,row6,margin_lo=5.20953,2.20953,margin_lo=3.51834,0.51834,NO_ESCALATION,lower end of the bracket on both sides
+FAST,2.970,125,row6,margin_lo=2.66823,-0.33177,margin_lo=1.83289,-1.16711,ESCALATION_REQUIRED,lower end of the bracket on both sides
+SLOW,3.630,-40,row6,margin_lo=5.21175,2.21175,margin_lo=5.18988,2.18988,NO_ESCALATION,lower end of the bracket on both sides
+SLOW,3.630,125,row6,margin_lo=1.83252,-1.16748,margin_lo=2.66249,-0.33751,NO_ESCALATION,lower end of the bracket on both sides
+FAST,3.630,-40,row6,margin_lo=5.20953,2.20953,margin_lo=5.19202,2.19202,NO_ESCALATION,lower end of the bracket on both sides
+FAST,3.630,125,row6,margin_lo=2.66823,-0.33177,margin_lo=2.66154,-0.33846,ESCALATION_REQUIRED,lower end of the bracket on both sides

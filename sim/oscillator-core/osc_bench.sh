@@ -1289,6 +1289,7 @@ osc_run_point() {
 # One corner of the row-6 margin bench: walk the RREF ladder, record the
 # measured tail current and envelope at each rung, and append both the
 # per-rung rows (${MARGIN_CSV}) and the bracketed margin (${MARGIN_SUM_CSV}).
+# The run is here; the grading is osc_margin_grade_traces below.
 # --------------------------------------------------------------------------
 osc_margin_corner() {
   local base="$1" mos="$2" cap="$3" hbt="$4" temp="$5"
@@ -1330,6 +1331,27 @@ osc_margin_corner() {
   class="$(osc_run_ngspice "${netlist}" "${log}")"
   rc="${class#rc=}"; rc="${rc%% *}"
   model_error="${class##*model_error=}"
+
+  osc_margin_grade_traces "${base}" "${mos}" "${cap}" "${hbt}" "${temp}" \
+                           "${ladder}" "${prefix}" "${rc}" "${model_error}"
+}
+
+# --------------------------------------------------------------------------
+# osc_margin_grade_traces <base> <mos> <cap> <hbt> <temp> <ladder> <prefix> <rc> <model_error>
+# The grading half of the row-6 margin bench, with no simulator in it (issue
+# #50): read the per-rung traces a margin deck wrote -- ${WORKDIR}/<prefix>_
+# {vdiff,vte,vtail}_<rr>, one triple per absolute RREF value in <ladder> --
+# apply the stated oscillation criterion to each rung, and append the per-rung
+# rows (${MARGIN_CSV}) and the bracketed margin (${MARGIN_SUM_CSV}).
+# osc_margin_corner calls it right after its own ngspice run; grade_margin_
+# fleet.sh calls it on the traces the batch fleet returned for the same deck
+# template. <rc> / <model_error> are the run classification osc_run_ngspice
+# would print ("rc=<n> model_error=<0|1>"); the traces are removed once graded.
+# Exit 0 when the run classified clean -- the margin verdict itself is data.
+# --------------------------------------------------------------------------
+osc_margin_grade_traces() {
+  local base="$1" mos="$2" cap="$3" hbt="$4" temp="$5" ladder="$6" prefix="$7" rc="$8" model_error="$9"
+  local corner_id="mg_${base}"
 
   # Oscillation criterion, stated: the envelope's peak-to-peak over the last
   # quarter of the transient must reach OSC_OSC_CRIT_MULT x the .ic

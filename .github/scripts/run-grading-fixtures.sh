@@ -2,7 +2,7 @@
 # Simulator-free grading-fixture dispatcher (issue #132). The single list of
 # the repo's PDK-free, ngspice-free grading/known-answer fixtures: the emit-
 # tuning, row-3, row-7, waveform-validity (stubbed simulator), DR-004
-# stage-2 supply, phase-noise validity (#137), raw-trace gate (#157,
+# stage-2 supply (local and fleet), row-6 fleet grading (#50), phase-noise validity (#137), raw-trace gate (#157,
 # wired in by #217) and graded-grid reduction (#329) fixtures. Shared by
 # `check-all.sh grading-fixtures` (in the
 # `test` / `ci` aggregates) and run-method-checks.sh, so the two cannot drift.
@@ -112,6 +112,20 @@ s2_pass="$(grep -c '^PASS ' "${LOGS}/supply-stage2.log" || true)"
 if [[ "${s2_pass}" -lt "${MIN_S2}" ]] || grep -q '^FAIL ' "${LOGS}/supply-stage2.log"; then
   fail "supply-stage2: ${s2_pass} PASS lines (minimum ${MIN_S2}) or a FAIL line in ${LOGS}/supply-stage2.log"
 fi
+
+# DR-004 escalation on a fleet run's CSVs (issue #50): report_supply_stage2_fleet.sh
+# over synthetic units graded by the real grade_fleet_grid.py -- the rule's three
+# outcomes on rows 1, 6, 7 swing and 8, rows 4 / compliance insufficient on this
+# path, and a missing row failing the whole report. Needs python3.
+run_fixture supply-stage2-fleet sim/oscillator-core/tests/test_supply_stage2_fleet.sh
+need_pass_lines supply-stage2-fleet
+
+# Row-6 grading of fleet-run ladders (issue #50): grade_margin_fleet.sh over
+# synthetic wrdata traces -- brackets and verdicts, I_tail from V(TE)/R(RTE), the
+# oscillation criterion, an unclean run, a ladder that never came back, both CSV
+# layouts. The real osc_metrics and osc_margin_grade_traces; no simulator.
+run_fixture margin-fleet-grade sim/oscillator-core/tests/test_grade_margin_fleet.sh
+need_pass_lines margin-fleet-grade
 
 # Phase-noise measurement validity (issue #137): pn_verdict, the gamma/noise
 # reducers and the ensemble reduction on synthetic NaN/inf/malformed/missing
