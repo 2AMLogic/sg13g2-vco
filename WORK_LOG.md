@@ -11,6 +11,11 @@ Guide maintenance PRs are excluded.
 
 ## Entries
 
+### 2026-12-06
+
+- **PR #478**: docs: cite design/README.md by section heading in DR-004 and DR-006
+- **Issue #477** (closed): DR-006's design/README.md line citations are all ~46-50 lines stale
+
 ### 2026-12-05
 
 - **Issue #529** (closed): ci: friction-upstream ledger drift repair
