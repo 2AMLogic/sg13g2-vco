@@ -121,15 +121,10 @@ nkl_ver="$("${NBIN}/klayout" -b -v 2>/dev/null | awk '{print $2}')"
   echo "error: KLayout for the runset is '${nkl_ver}', expected ${NATIVE_KLAYOUT_VERSION}" >&2; exit 1; }
 npy_kl="$("${NPY}" -c 'import klayout; print(klayout.__version__)')"
 
-KLT_REL="${KLT_RELEASE_ENV:-${HERE}/build/klt-0.8.0}"
-if [[ ! -x "${KLT_REL}/bin/klt" ]]; then
-  need uv
-  uv venv -q "${KLT_REL}"
-  VIRTUAL_ENV="${KLT_REL}" uv pip install -q "klayout-tools==0.8.0"
-fi
-[[ "$("${KLT_REL}/bin/klt" --version 2>&1 | head -1)" == "klt 0.8.0" ]] || {
-  echo "error: ${KLT_REL} does not hold the tagged klayout-tools 0.8.0" >&2; exit 1; }
-echo "== tools: KLayout ${nkl_ver} (runset), klayout module ${npy_kl}, $("${KLT_REL}/bin/klt" --version | head -1) (klt leg)"
+# shellcheck source=layout/scripts/klt_release_env.sh
+source "${HERE}/scripts/klt_release_env.sh"
+klt_release KLT "${KLT_RECORD_PIN}"
+echo "== tools: KLayout ${nkl_ver} (runset), klayout module ${npy_kl}, $("${KLT}" --version | head -1) (klt leg)"
 echo "== deck:  IHP sg13g2.lvs runset @ sha256:${deck_sha}"
 
 # ------------------------------------------------------------ reference --
@@ -270,7 +265,7 @@ run a-plain-vs-c1 "${SCRATCH}/ctl/a-l1-flipped.gds" "${SCRATCH}/ref/diag-l1.cir"
 # --------------------------------------------------------------- klt leg --
 # The repo's pinned klt, on its own documented path: inline extraction with
 # the curated sg13g2 deck against the simulation-form reference (T1/T2 only).
-echo "== klt leg: klt 0.8.0 lvs (inline curated extraction) + extract census"
+echo "== klt leg: klt ${KLT_RECORD_PIN} lvs (inline curated extraction) + extract census"
 python3 -I - "${SRC}" "${SCRATCH}/klt/ref-subckt.spice" <<'PY'
 import sys
 out, ctl = [], False
@@ -289,10 +284,10 @@ cat > "${SCRATCH}/klt/request.json" <<JSON
  "reference": {"netlist": "ref-subckt.spice", "form": "subckt-call", "deck": "sg13g2", "top": "vco"}}
 JSON
 klt_rc=0
-"${KLT_REL}/bin/klt" lvs "${SCRATCH}/klt/request.json" --format json \
+"${KLT}" lvs "${SCRATCH}/klt/request.json" --format json \
   > "${SCRATCH}/klt/lvs.json" 2> "${SCRATCH}/klt/lvs.err" || klt_rc=$?
 xrc=0
-"${KLT_REL}/bin/klt" extract "${GDS}" --deck sg13g2 --top vco --format json \
+"${KLT}" extract "${GDS}" --deck sg13g2 --top vco --format json \
   -o "${SCRATCH}/klt/extract.spice" > "${SCRATCH}/klt/extract.json" 2> "${SCRATCH}/klt/extract.err" || xrc=$?
 echo "   klt lvs exit ${klt_rc}; klt extract exit ${xrc}"
 
@@ -302,14 +297,8 @@ echo "   klt lvs exit ${klt_rc}; klt extract exit ${xrc}"
 # own extraction of this stream) against the derived reference.  Throwaway
 # venv (KLT_LATEST_ENV), never the host's klt.
 KLT_LATEST_VER="0.8.0"
-KLT_LAT="${KLT_LATEST_ENV:-${HERE}/build/klt-${KLT_LATEST_VER}}"
-if [[ ! -x "${KLT_LAT}/bin/klt" ]]; then
-  need uv
-  uv venv -q "${KLT_LAT}"
-  VIRTUAL_ENV="${KLT_LAT}" uv pip install -q "klayout-tools==${KLT_LATEST_VER}"
-fi
-[[ "$("${KLT_LAT}/bin/klt" --version 2>&1 | head -1)" == "klt ${KLT_LATEST_VER}"* ]] || {
-  echo "error: ${KLT_LAT} does not hold the tagged klayout-tools ${KLT_LATEST_VER}" >&2; exit 1; }
+KLT_LAT_ENV="${KLT_LATEST_ENV:-${HERE}/build/klt-${KLT_LATEST_VER}}"
+klt_release KLT_LAT "${KLT_LATEST_VER}" "${KLT_LAT_ENV}" prefix
 LAT="${SCRATCH}/klt-latest"
 mkdir -p "${LAT}"
 cp "${SCRATCH}/klt/ref-subckt.spice" "${LAT}/ref-subckt.spice"
@@ -321,13 +310,13 @@ cat > "${LAT}/request-netlist.json" <<JSON
  "reference": {"netlist": "reference.cir", "top": "vco"}}
 JSON
 lat_rc=0
-"${KLT_LAT}/bin/klt" lvs "${LAT}/request.json" --format json \
+"${KLT_LAT}" lvs "${LAT}/request.json" --format json \
   > "${LAT}/lvs.json" 2> "${LAT}/lvs.err" || lat_rc=$?
 latn_rc=0
-"${KLT_LAT}/bin/klt" lvs "${LAT}/request-netlist.json" --format json \
+"${KLT_LAT}" lvs "${LAT}/request-netlist.json" --format json \
   > "${LAT}/lvs-netlist.json" 2> "${LAT}/lvs-netlist.err" || latn_rc=$?
 latx_rc=0
-"${KLT_LAT}/bin/klt" extract "${GDS}" --deck sg13g2 --top vco --format json \
+"${KLT_LAT}" extract "${GDS}" --deck sg13g2 --top vco --format json \
   -o "${LAT}/extract.spice" > "${LAT}/extract.json" 2> "${LAT}/extract.err" || latx_rc=$?
 echo "   klt ${KLT_LATEST_VER}: lvs exit ${lat_rc}; lvs (pre-extracted) exit ${latn_rc}; extract exit ${latx_rc}"
 export LAT_RC="${lat_rc}" LATN_RC="${latn_rc}" LATX_RC="${latx_rc}" KLT_LATEST_VER

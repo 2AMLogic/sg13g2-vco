@@ -7,7 +7,9 @@ shared runner: `.github/scripts/check-all.sh py-tests` (stdlib) and
 
 - `stdlib/` -- stdlib `unittest` only: `layout/scripts/manifest.py`,
   `layout/scripts/floorplan.py` (the `geometry()` placement arithmetic on a
-  synthetic `build/dev` ports tree; issue #439) and
+  synthetic `build/dev` ports tree; issue #439),
+  `layout/scripts/klt_release_env.sh` (the layout records' pinned-klt wheel
+  helper: its version gates, against fake venvs) and
   `sim/bn-substrate-tank/{analyze,make_requests}.py`. The two sim scripts run
   at import time, so they are driven as `python3 -I` subprocesses on synthetic
   or temp-dir inputs and never write under `sim/`.

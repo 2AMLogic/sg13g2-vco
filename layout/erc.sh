@@ -62,8 +62,6 @@ REPO_ROOT="$(cd "${HERE}/.." && pwd)"
 OUT="${HERE}/erc"
 SCRATCH="${ERC_SCRATCH_DIR:-${HERE}/build/erc}"
 
-KLT_PIN="0.8.0"
-
 need() { command -v "$1" >/dev/null 2>&1 || { echo "error: $1 not on PATH" >&2; exit 1; }; }
 need python3
 need klayout
@@ -76,19 +74,14 @@ SPEC="layout/erc/vco-erc-spec.json"
 
 # ----------------------------------------------------------------- tools --
 # The tagged klayout-tools 0.8.0 wheel the committed records reproduce
-# under (see the TOOLS note above), in a
-# throwaway venv -- the same environment layout/lvs.sh provisions for its
-# klt leg.  A post-tag host build ships a different curated deck and would
-# silently rewrite the record with it (see layout/drc.sh's tool note).
-KLT_REL="${KLT_RELEASE_ENV:-${HERE}/build/klt-${KLT_PIN}}"
-if [[ ! -x "${KLT_REL}/bin/klt" ]]; then
-  need uv
-  uv venv -q "${KLT_REL}"
-  VIRTUAL_ENV="${KLT_REL}" uv pip install -q "klayout-tools==${KLT_PIN}"
-fi
-KLT="${KLT_REL}/bin/klt"
-[[ "$("${KLT}" --version 2>&1 | head -1)" == "klt ${KLT_PIN}" ]] || {
-  echo "error: ${KLT_REL} does not hold the tagged klayout-tools ${KLT_PIN}" >&2; exit 1; }
+# under (see the TOOLS note above), in a throwaway venv that
+# scripts/klt_release_env.sh provisions -- the same helper layout/drc.sh and
+# layout/lvs.sh use, so all three run one wheel.  A post-tag host build ships
+# a different curated deck and would silently rewrite the record with it (see
+# layout/drc.sh's tool note).
+# shellcheck source=layout/scripts/klt_release_env.sh
+source "${HERE}/scripts/klt_release_env.sh"
+klt_release KLT "${KLT_RECORD_PIN}"
 KLAYOUT_PATH="${SCRATCH}/klayout-scratch"
 mkdir -p "${KLAYOUT_PATH}"
 

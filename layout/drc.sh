@@ -54,14 +54,16 @@
 # DRM ran.  Chip-level density/fill, antenna and the `maximal` runset are
 # outside the deck that ran (section 13).
 #
-# TOOLS.  The curated deck, ring-check and Cnt.c control use `klt` on PATH
-# (tagged 0.8.0, the version the committed reports reproduce under; the
+# TOOLS.  The curated deck, ring-check and Cnt.c control use the tagged
+# klt 0.8.0 wheel, the version the committed reports reproduce under (the
 # claims pin, .github/klt-version, moved to 0.9.2 in #416, and these records
-# regenerate under it via #266) and `klayout` on PATH for the helper
-# scripts.  The IHP-native run needs klayout-tools at the PR #2803 merge
-# revision and KLayout 0.30.12; layout/scripts/native_drc_env.sh provisions
-# both, pinned, into the gitignored scratch area (NATIVE_DRC_ENV, default
-# layout/build/native-drc-env) -- see that script.
+# regenerate under it via #266), which layout/scripts/klt_release_env.sh
+# provisions into a throwaway venv (KLT_RELEASE_ENV, default
+# layout/build/klt-0.8.0) -- never the host's klt -- and `klayout` on PATH
+# for the helper scripts.  The IHP-native run needs klayout-tools at the PR
+# #2803 merge revision and KLayout 0.30.12; layout/scripts/native_drc_env.sh
+# provisions both, pinned, into the gitignored scratch area (NATIVE_DRC_ENV,
+# default layout/build/native-drc-env) -- see that script.
 
 set -euo pipefail
 
@@ -71,7 +73,6 @@ OUT="${HERE}/drc"
 SCRATCH="${DRC_SCRATCH_DIR:-${HERE}/build/drc}"
 
 need() { command -v "$1" >/dev/null 2>&1 || { echo "error: $1 not on PATH" >&2; exit 1; }; }
-need klt
 need klayout
 need python3
 
@@ -95,26 +96,24 @@ filt() { grep -v -e "^Warning: Python package 'psutil' not found!$" \
 KLSCRATCH="${SCRATCH}/klayout-scratch"
 mkdir -p "${KLSCRATCH}"
 
-echo "== tools: $(klt --version 2>&1 | head -1) / $(klayout -v 2>&1 | head -1)"
 # The curated deck's hash and `released: true` (section 12) are the TAGGED
-# 0.8.0 wheel's -- the one .github/workflows/signoff.yml pinned when these
-# reports were recorded (the claims pin moved to 0.9.2 in #416; see the TOOLS
-# note above).  A post-tag
-# git build reports "0.8.1.devN+g<sha>" but ships a different curated deck,
-# so it would silently rewrite the diagnostic reports with another deck.
-[[ "$(klt --version 2>&1 | head -1)" == "klt 0.8.0" ]] || {
-  echo "error: \`klt\` on PATH is '$(klt --version 2>&1 | head -1)', not the" \
-       "tagged release 'klt 0.8.0' the curated reports are recorded with." \
-       "Put a throwaway venv first on PATH, e.g." \
-       "uv venv layout/build/klt-0.8.0 && VIRTUAL_ENV=layout/build/klt-0.8.0" \
-       "uv pip install klayout-tools==0.8.0 (README, 'DRC')." >&2; exit 1; }
+# wheel's -- the one .github/workflows/signoff.yml pinned when these reports
+# were recorded (the claims pin moved to 0.9.2 in #416; see the TOOLS note
+# above).  A post-tag git build reports "0.8.1.devN+g<sha>" but ships a
+# different curated deck, so it would silently rewrite the diagnostic reports
+# with another deck: klt_release refuses every version but the record pin.
+# shellcheck source=layout/scripts/klt_release_env.sh
+source "${HERE}/scripts/klt_release_env.sh"
+klt_release KLT "${KLT_RECORD_PIN}"
+
+echo "== tools: $("${KLT}" --version 2>&1 | head -1) / $(klayout -v 2>&1 | head -1)"
 
 # ------------------------------------------------------------------- drc --
 # `klt drc` exits 3 on `status: violations`; that is a verdict, not a crash,
 # so the exit status is captured rather than allowed to kill the script.
 echo "== drc: klt drc --deck sg13g2 --top vco"
 rc=0
-klt drc "${GDS}" --deck sg13g2 --top vco --format json \
+"${KLT}" drc "${GDS}" --deck sg13g2 --top vco --format json \
   > "${OUT}/vco-drc.json" || rc=$?
 [[ "${rc}" -eq 0 || "${rc}" -eq 3 ]] || {
   echo "error: klt drc failed (exit ${rc}), not a violations verdict" >&2
@@ -137,7 +136,7 @@ for ld in ${RING_LAYERS}; do
   l="${ld%,*}"; d="${ld#*,}"
   for which in intact broken; do
     in="${GDS}"; [[ "${which}" == broken ]] && in="${BROKEN}"
-    klt ring-check "${in}" --layers "[[${l},${d}]]" --region "${RING_REGION}" \
+    "${KLT}" ring-check "${in}" --layers "[[${l},${d}]]" --region "${RING_REGION}" \
       --top vco --ignore-enclosed --format json \
       > "${SCRATCH}/ring-${l}-${d}-${which}.json" || true
   done
@@ -159,7 +158,7 @@ OVERLAY="${SCRATCH}/vco_activ_mask_overlay.gds"
 KLAYOUT_PATH="${KLSCRATCH}" klayout -zz -r "${HERE}/scripts/activ_mask_overlay.py" \
   -rd gds="${GDS}" -rd out="${OVERLAY}" 2>&1 | filt
 rc=0
-klt drc "${OVERLAY}" --deck sg13g2 --top vco --format json \
+"${KLT}" drc "${OVERLAY}" --deck sg13g2 --top vco --format json \
   > "${SCRATCH}/overlay-drc.json" || rc=$?
 [[ "${rc}" -eq 0 || "${rc}" -eq 3 ]] || {
   echo "error: klt drc on the control stream failed (exit ${rc})" >&2; exit 1; }
