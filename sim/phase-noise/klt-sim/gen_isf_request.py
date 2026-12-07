@@ -201,10 +201,11 @@ def grid(units_csv, out, nper):
     """One request per (process, temp) + grid-plan.csv (the cost the entry point prints)."""
     out.mkdir(parents=True, exist_ok=True)
     f0s = read_f0(units_csv)
-    # `nper` is last on purpose: estimate_cpu_h (run_pn_sweep.sh) sums column 8, and the
-    # reduction driver needs the spacing each corner was GENERATED at -- the impulse
+    # The reduction driver needs the spacing each corner was GENERATED at -- the impulse
     # instants are baked into that corner's PWL sources, so reducing it against any other
     # nper reads the steps at the wrong instants and reports nothing wrong (issue #329).
+    # Nothing depends on this column order: every consumer reads the table by header name
+    # (klt-sim/read_plan.py, issue #572).
     plan = [["process", "temp_c", "f0_hz", "f0_source", "tstop_s", "n_units", "n_plateau_expected",
              "cost_cpu_h", "nper"]]
     for proc, t in grid_corners():

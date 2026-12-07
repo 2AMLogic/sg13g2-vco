@@ -7,6 +7,7 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 G="${HERE}/../grade_pn_grid.py"
 SWEEP="${HERE}/../run_pn_sweep.sh"
 GEN="${HERE}/../klt-sim/gen_isf_request.py"
+READ_PLAN="${HERE}/../klt-sim/read_plan.py"
 PN_BENCH="${HERE}/../pn_bench.sh"
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
 fails=0
@@ -94,7 +95,7 @@ fi
 awk -F, 'BEGIN {print "process,temp_C,vct_V,status,f_osc_GHz_from_10_periods"}
          $2 == 27 {print $1 ",27,1.65,pass,4.2"}' "$T/ok.csv" > "$T/units.csv"
 if PN_SWEEP_F0_UNITS="$T/units.csv" "$SWEEP" --generate "$T/plan" > /dev/null &&
-   awk -F, 'NR > 1 {print $1, $2}' "$T/plan/grid-plan.csv" > "$T/planned" &&
+   python3 "$READ_PLAN" "$T/plan/grid-plan.csv" process temp_c > "$T/planned" &&
    cmp "$T/planned" "$T/preview"; then
   pass "preview matches the generated plan in order"
 else

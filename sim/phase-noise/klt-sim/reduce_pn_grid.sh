@@ -68,6 +68,7 @@ source "${EXPERIMENT_DIR}/pn_bench.sh"
 REDUCER="${HERE}/reduce_isf_fleet.sh"
 EXTRACT="${HERE}/extract_vdiff.py"
 REPORT="${HERE}/fleet_report.py"
+READ_PLAN="${HERE}/read_plan.py"
 
 [[ -n "${1:-}" ]] || { echo "usage: $0 OUTDIR  (an OUTDIR from run_pn_sweep.sh --generate)" >&2; exit 2; }
 OUTDIR="$(cd "$1" && pwd)" || exit 2
@@ -79,19 +80,17 @@ NOISE_TANK="${PN_REDUCE_NOISE_TANK:-${OUTDIR}/noise-tank}"
 NOISE_TAIL="${PN_REDUCE_NOISE_TAIL:-${OUTDIR}/noise-tail}"
 
 # ---- grid-plan.csv is read BY COLUMN NAME, never by position ------------------------
-col() { awk -F, -v n="$1" 'NR==1 { for (i=1;i<=NF;i++) if ($i==n) { print i; exit } }' "${PLAN}"; }
-C_PROC="$(col process)"; C_TEMP="$(col temp_c)"; C_F0="$(col f0_hz)"
-C_SRC="$(col f0_source)"; C_UNITS="$(col n_units)"; C_NPER="$(col nper)"
-for pair in "process:${C_PROC}" "temp_c:${C_TEMP}" "f0_hz:${C_F0}" "f0_source:${C_SRC}" "n_units:${C_UNITS}"; do
-  [[ -n "${pair#*:}" ]] || { echo "error: ${PLAN} has no '${pair%%:*}' column" >&2; exit 2; }
-done
-# Fail closed rather than guess the spacing: reducing a corner at the wrong nper reads the
-# excess-phase steps at instants the deck never injected at and reports nothing wrong.
-[[ -n "${C_NPER}" ]] || {
-  echo "error: ${PLAN} has no 'nper' column, so the impulse spacing each corner was" >&2
-  echo "       generated at is unknown. Re-run --generate with the current" >&2
-  echo "       gen_isf_request.py (which records it), or add the column by hand." >&2
-  exit 2; }
+# One reader, klt-sim/read_plan.py -- the same one --submit prices the batch with --
+# resolves every field this driver takes from the plan, so the plan's column order is the
+# generator's business alone (#572). Fail closed rather than guess any of them: reducing a
+# corner at the wrong nper or carrier reads the excess-phase steps at instants the deck
+# never injected at and reports nothing wrong (issue #329).
+if ! PLAN_ROWS="$(python3 "${READ_PLAN}" "${PLAN}" process temp_c f0_hz f0_source nper n_units)"; then
+  echo "       --reduce reads the plan by header and will not guess a column. Re-run --generate" >&2
+  echo "       with the current gen_isf_request.py (which records every column it needs), or" >&2
+  echo "       add the missing one by hand." >&2
+  exit 2
+fi
 
 # ---- helpers -------------------------------------------------------------------------
 # sanitise <text>: one line, no commas -- corners.csv's `cause` column is unquoted.
@@ -263,9 +262,7 @@ while IFS=' ' read -r proc temp f0 src nper nunits; do
     "${NPL}" "${RIP}" "${F0M}" "${JOB}" "reduce/${proc}_${temp}C.log" "${CAUSE}" "${src}" \
     >> "${CORNERS_CSV}"
   printf '%-14s %5sC  %-14s %s\n' "${proc}" "${temp}" "${STATUS}" "${CAUSE}"
-done < <(awk -F, -v p="${C_PROC}" -v t="${C_TEMP}" -v f="${C_F0}" -v s="${C_SRC}" \
-             -v n="${C_NPER}" -v u="${C_UNITS}" \
-             'NR > 1 && NF > 1 { print $p, $t, $f, $s, $n, $u }' "${PLAN}")
+done <<< "${PLAN_ROWS}"
 
 echo "wrote ${CORNERS_CSV}: ${NPASS} pass, ${NFAIL} non-pass of $((NPASS + NFAIL)) corner(s)"
 echo "grade it with: run_pn_sweep.sh --grade ${CORNERS_CSV}"
