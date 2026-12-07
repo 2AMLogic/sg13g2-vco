@@ -5,8 +5,8 @@
 
 Prints one line per plan row: the named columns, space-separated, in the order asked for,
 in plan order. Blank rows are skipped. `--number NAME` additionally requires every cell of
-column NAME to be a finite non-negative decimal number (so no blank, NaN, inf or negative
-cell).
+column NAME to be a finite non-negative ASCII decimal number (so no blank, NaN, inf, negative or
+non-ASCII-digit cell).
 
 run_pn_sweep.sh (the cost of --submit and the identity of each request) and
 reduce_pn_grid.sh (each corner's carrier, spacing and unit count) both go through this one
@@ -23,7 +23,9 @@ import math
 import re
 import sys
 
-NUMBER = re.compile(r"(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][-+]?\d+)?\Z")
+# re.ASCII: \d is otherwise any Unicode decimal digit (Arabic-Indic '١٢٣' passes float()), and
+# a downstream awk prices such a cell at 0.
+NUMBER = re.compile(r"(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][-+]?\d+)?\Z", re.ASCII)
 
 
 def die(msg):

@@ -239,6 +239,36 @@ for case in "blank:" "nan:nan" "negative:-1"; do
   has "  ...and that nothing was submitted" "$(out "badcost-${label}")" "nothing submitted"
   untouched "badcost-${label}" "  ...the stub was never entered"
 done
+# A cost the reader accepts but the shell would mis-price: a 20-digit cost wraps to 0 in
+# Bash's 64-bit comparison; an Arabic-Indic digit string passes Python's float() but prices at
+# 0 in awk. Both are refused before the stub is entered, with any acknowledgement.
+for case in "arabic-indic:١٢٣" "fullwidth:１２３"; do
+  label="${case%%:*}"; value="${case#*:}"
+  awk -F, -v OFS=, -v v="${value}" 'NR == 2 { $8 = v } { print }' "${T}/grid-plan.generated.csv" \
+    > "${PLAN}/grid-plan.csv"
+  submit "badcost-${label}" 999999; rc=$?
+  ne "plan with a ${label}-digit cost cell: non-zero exit" "${rc}" "0"
+  has "  ...naming the row and the cell" "$(out "badcost-${label}")" "row 2: 'cost_cpu_h' is '${value}', not a non-negative number"
+  untouched "badcost-${label}" "  ...the stub was never entered"
+done
+awk -F, -v OFS=, 'NR == 2 { $8 = "18446744073709551616" } { print }' "${T}/grid-plan.generated.csv" \
+  > "${PLAN}/grid-plan.csv"
+for ack in 999999 18446744073709551616 0; do
+  submit "wrapcost-${ack}" "${ack}"; rc=$?
+  ne "plan with a 2^64 cost, acknowledgement ${ack}: non-zero exit" "${rc}" "0"
+  has "  ...saying nothing was submitted" "$(out "wrapcost-${ack}")" "nothing submitted"
+  untouched "wrapcost-${ack}" "  ...the stub was never entered"
+done
+# An acknowledgement that is not a plain ASCII number is none at all, and an ordinary cost
+# still needs one: 2^64 would wrap to 0 and a leading-zero or Arabic-Indic value is no number.
+cp "${T}/grid-plan.generated.csv" "${PLAN}/grid-plan.csv"
+for ack in 18446744073709551616 ١٢٣٤٥٦٧٨٩ -5; do
+  submit "badack" "${ack}"; rc=$?
+  eq "ordinary cost, acknowledgement '${ack}': refused (exit 1)" "${rc}" "1"
+  untouched badack "  ...the stub was never entered"
+done
+submit zeropadded "0${REQ}"; rc=$?
+eq "ordinary cost, zero-padded acknowledgement 0${REQ}: submitted (exit 0)" "${rc}" "0"
 sed 's/^process,/corner,/' "${T}/grid-plan.generated.csv" > "${PLAN}/grid-plan.csv"
 submit noprocess 999999; rc=$?
 ne "plan without an identity header: non-zero exit" "${rc}" "0"

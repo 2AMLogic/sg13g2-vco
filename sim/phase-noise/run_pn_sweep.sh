@@ -63,7 +63,12 @@ plan_rows() { local dir="$1"; shift; python3 "${READ_PLAN}" "${dir%/}/grid-plan.
 estimate_cpu_h() {
   local rows
   rows="$(plan_rows "$1" cost_cpu_h --number cost_cpu_h)" || return 2
-  awk '{ s += $1 } END { printf "%.0f", s }' <<< "${rows}"
+  local est
+  est="$(awk '{ s += $1 } END { printf "%.0f", s }' <<< "${rows}")" || return 2
+  # Bash compares integers in 64 bits and wraps: a 20-digit estimate would read as 0 against
+  # the acknowledgement. No real plan costs 10^15 CPU-h, so more digits than that is refused.
+  [[ "${est}" =~ ^[0-9]{1,15}$ ]] || { echo "error: the plan's cost '${est}' CPU-h is not a plausible estimate" >&2; return 2; }
+  printf '%s' "${est}"
 }
 
 case "${1:-}" in
@@ -91,7 +96,10 @@ case "${1:-}" in
       while IFS= read -r r; do REQS+=("${OUTDIR}/$r"); done <<< "$REQUEST_PATHS"
     fi
     echo "about to submit ${#REQS[@]} requests, ~${EST} CPU-h on the shared Spot fleet"
-    [[ "${PN_SWEEP_ACK_CPU_H:-0}" -ge "${EST}" ]] || {
+    ACK="${PN_SWEEP_ACK_CPU_H:-0}"
+    [[ "${ACK}" =~ ^[0-9]{1,15}$ ]] || ACK=0   # non-ASCII, signed or oversized: no acknowledgement
+    ACK=$((10#${ACK}))                          # "08" is a number here, not a bad octal
+    [[ "${ACK}" -ge "${EST}" ]] || {
       echo "error: set PN_SWEEP_ACK_CPU_H=${EST} (or more) to acknowledge the cost; nothing submitted" >&2; exit 1; }
     MISSING=()
     for r in "${REQS[@]}"; do [[ -f "$r" ]] || MISSING+=("${r#"${OUTDIR}/"}"); done
