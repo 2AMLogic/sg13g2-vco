@@ -15,7 +15,8 @@
 # Covered, per the issue's AC 4 (a corner is never dropped and never given a number it did
 # not earn): one complete corner, one whose ensemble came back short, one with an invalid
 # (non-finite) trace, one whose port-noise value cannot be resolved, and one with no
-# returned evidence at all.
+# returned evidence at all. The plan is read by header (issue #572): a column-reordered
+# plan reduces to the identical table, and a plan without `nper` or `f0_hz` is refused.
 set -u
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PN="$(cd "${HERE}/.." && pwd)"
@@ -47,6 +48,8 @@ eq() { if [[ "$2" == "$3" ]]; then pass "$1"; else fail "$1: got '$2', want '$3'
 ne() { if [[ "$2" != "$3" ]]; then pass "$1"; else fail "$1: '$2' should differ from '$3'"; fi; }
 near() { if awk -v a="$2" -v b="$3" -v tol="$4" 'BEGIN { d = a - b; if (d < 0) d = -d; exit (d <= tol) ? 0 : 1 }'; then
            pass "$1"; else fail "$1: got '$2', want '$3' +-'$4'"; fi; }
+same() { if cmp -s "$2" "$3"; then pass "$1"; else
+           fail "$1: $(basename "$2") differs from $(basename "$3")"; fi; }
 
 # ---- the fixture's declared method constants (also used for the analytic answer) -------
 F0=4.2e9; NPER=9; G0_TANK=1.4e13; G0_TAIL=5e12; SI_TANK=5.6e-12; SI_TAIL=9.4e-12
@@ -249,12 +252,28 @@ has "grader still misses the 130 ungenerated corners" "${GR}" "MISSING"
 hasnt "the complete corner is not listed as invalid" "${GR}" "INVALID  tt_typ_typ 27C"
 
 # ---- re-running --reduce over the same OUTDIR is not an append-only abort ---------------
+# The re-run is over a plan whose COLUMNS ARE REORDERED (issue #572): the plan is read by
+# header, so each corner still gets its own carrier, spacing and unit count, and the table
+# comes out identical, row for row.
+cp "${CORNERS}" "${T}/corners-first.csv"
+python3 - "${OUT}/grid-plan.csv" <<'PY'
+import csv, sys
+rows = list(csv.reader(open(sys.argv[1], newline="")))
+order = [rows[0].index(c) for c in ("f0_hz", "f0_source", "cost_cpu_h", "tstop_s", "n_plateau_expected",
+                                     "n_units", "nper", "temp_c", "process")]
+with open(sys.argv[1], "w", newline="") as fh:
+    csv.writer(fh, lineterminator="\n").writerows([[r[i] for i in order] for r in rows])
+PY
+eq "plan reordered by header: identity last, nper no longer last" \
+   "$(head -n 1 "${OUT}/grid-plan.csv" | cut -d, -f1,7,8,9)" "f0_hz,nper,temp_c,process"
 L1_FIRST="$(cell tt_typ_typ 27 l_1mhz_dbc)"
 RE="$("${SWEEP}" --reduce "${OUT}" 2>&1)"; RE_RC=$?
-eq "re-reduce exits 0" "${RE_RC}" "0"
+eq "re-reduce over the reordered plan exits 0" "${RE_RC}" "0"
 hasnt "re-reduce does not hit the append-only guard" "${RE}" "append-only"
 eq "re-reduce yields the same row count" "$(tail -n +2 "${CORNERS}" | wc -l | tr -d ' ')" "5"
 eq "re-reduce reproduces the first run's L" "$(cell tt_typ_typ 27 l_1mhz_dbc)" "${L1_FIRST}"
+same "a column-reordered plan reduces to the identical corners.csv, row for row" \
+     "${T}/corners-first.csv" "${CORNERS}"
 
 # ---- the plan MUST carry nper: reducing at the wrong spacing is silently wrong ----------
 # Reducing nper=9 traces at nper=3 does NOT fail -- it publishes a different number. That
@@ -271,10 +290,27 @@ else
   fail "desynced nper gave L='${W_L1}' vs '$(cell tt_typ_typ 27 l_1mhz_dbc)'"
   echo "${WRONG}" | tail -5
 fi
-sed 's/,nper$//; s/,9$//' "${OUT}/grid-plan.csv" > "${T}/noplan.csv"
-mkdir -p "${T}/nonper" && cp "${T}/noplan.csv" "${T}/nonper/grid-plan.csv"
-NO="$("${SWEEP}" --reduce "${T}/nonper" 2>&1)"
-has "a plan without nper is refused, not guessed" "${NO}" "has no 'nper' column"
+# A plan that lacks a column the driver needs is refused by NAME, whichever position the
+# others are in, and nothing is reduced: no corners.csv at all.
+without_column() {  # <name> <src> <dest>: the plan without one column, found by its header
+  python3 - "$1" "$2" "$3" <<'PY'
+import csv, sys
+name, src, dest = sys.argv[1:4]
+rows = list(csv.reader(open(src, newline="")))
+k = rows[0].index(name)
+with open(dest, "w", newline="") as fh:
+    csv.writer(fh, lineterminator="\n").writerows([r[:k] + r[k + 1:] for r in rows])
+PY
+}
+for col in nper f0_hz; do
+  mkdir -p "${T}/no-${col}"
+  without_column "${col}" "${OUT}/grid-plan.csv" "${T}/no-${col}/grid-plan.csv"
+  NO="$("${SWEEP}" --reduce "${T}/no-${col}" 2>&1)"; NO_RC=$?
+  eq "a plan without ${col} is refused (exit 2), not guessed" "${NO_RC}" "2"
+  has "  ...naming the missing column" "${NO}" "has no '${col}' column"
+  if [[ ! -e "${T}/no-${col}/corners.csv" ]]; then pass "  ...and no corners.csv was written"
+  else fail "a corners.csv was written for a plan without ${col}"; fi
+done
 
 # ---- regression: the pre-#329 single-corner invocation still runs -----------------------
 PILOT_TR="${PN}/klt-sim/isf-post79/traces"

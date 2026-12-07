@@ -549,6 +549,16 @@ and unpriced. A planned request that is no longer there is named and the submiss
 before `klt` is invoked, so a copy stored elsewhere cannot stand in for the priced file
 (`tests/test_submit_pn_sweep.sh`).
 
+**The plan is read by header, not by position (issue #572).** `grid-plan.csv` has one
+reader, `klt-sim/read_plan.py`, and both `--submit` (the cost and each request's
+`(process, temp_c)`) and `--reduce` (each corner's carrier, spacing and unit count) go
+through it, so the plan's column order is the generator's business alone. A plan without a
+`cost_cpu_h` column, or with a cell in it that is blank, NaN or negative, is refused before
+`klt` is invoked: the old field-8 reader summed such a column to 0 CPU-h, an estimate the
+default acknowledgement satisfied. The generated layout is unchanged, and a column-reordered
+plan submits the identical argument list and reduces to the identical `corners.csv`
+(`tests/test_submit_pn_sweep.sh`, `tests/test_reduce_pn_grid.sh`).
+
 ---
 
 ## The non-PDK inductor model's error bars travel with every number here
@@ -595,6 +605,7 @@ phase-noise/
   grade_pn_grid.py         grades row 4 only on a complete, valid 135-corner table
   klt-sim/                 the batch-fleet route (no SPICE runs locally)
     gen_isf_request.py     the per-corner requests + grid-plan.csv
+    read_plan.py           grid-plan.csv BY HEADER: the one reader for --submit and --reduce
     extract_vdiff.py       returned waveforms -> the reducer's .dat traces
     fleet_report.py        per-corner unit status / port noise / job id from a report
     reduce_isf_fleet.sh    ONE corner, with the shared pn_* estimators
