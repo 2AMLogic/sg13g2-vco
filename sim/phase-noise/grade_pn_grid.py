@@ -18,12 +18,17 @@ read from pn_bench.sh's PN_ROW4_* literals -- the one copy
 .github/scripts/check-grader-spec-agreement.py checks against spec/target-spec.md row 4
 -- and never restated here (issue #577).
 
+The expected corners are the row-10/11 set as declared ONCE in grid-axes.json beside this
+file -- the same declaration klt-sim/gen_isf_request.py builds the grid from (issue #584) --
+read at start-up and never taken from the table, a plan or any run's output.
+
 When complete, the verdict is on the WORST corner's mean L(df); the non-PDK inductor
 model's bar (sim/README.md rule 6) is reported and flags a verdict `BAR-SENSITIVE` when
 the margin is smaller than the bar. The method statement and limits are the pilot's
 (sim/phase-noise/README.md) and are restated in the record, not here.
 """
-import csv, importlib.util, math, os, sys
+import csv, importlib.util, json, math, os, re, sys
+from pathlib import Path
 
 # Loaded by path: this grader runs under python3 -I (isolated mode).
 _spec = importlib.util.spec_from_file_location(
@@ -32,8 +37,50 @@ _spec = importlib.util.spec_from_file_location(
 bench_literal = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(bench_literal)
 
-MOS = ["tt", "ss", "ff", "sf", "fs"]; CAP = ["typ", "bcs", "wcs"]; HBT = ["typ", "bcs", "wcs"]
-TEMPS = [-40, 27, 125]
+AXES = Path(__file__).resolve().parent / "grid-axes.json"
+
+
+def grid_axes():
+    """The grid's four ordered axes -- (MOS, MIM, HBT, temperature in C) -- out of grid-axes.json,
+    the one declaration of the row-10/11 corner set, which the request generator
+    (klt-sim/gen_isf_request.py) reads as well; resolved from this file, so the cwd does not
+    matter. With a private copy of the literals in each script a revision of the grid moved one
+    and not the other: the generator alone at 124 C still planned 135 corners, and the fully
+    passing grid graded INCOMPLETE, 45 corners missing and 45 unexpected (issue #584). A file
+    that is missing, not JSON, or not four non-empty axes -- corner names free of '_', '/' and
+    whitespace, integer temperatures, no repeated value -- is a diagnostic naming the file or
+    the axis, raised before anything is graded."""
+    def refuse(why):
+        raise SystemExit(f"error: {AXES}: {why}; nothing graded")
+
+    def bare_name(x):
+        return isinstance(x, str) and x != "" and not re.search(r"[\s_/]", x)
+
+    try:
+        doc = json.loads(AXES.read_text())
+    except OSError as e:
+        raise SystemExit(f"error: cannot read {AXES}: {e.strerror}; nothing graded")
+    except ValueError as e:
+        refuse(f"is not JSON ({e})")
+    if not isinstance(doc, dict):
+        refuse("is not a JSON object of four axes")
+    axes = []
+    for name, ok, kind in (("mos", bare_name, "a bare corner name"),
+                           ("cap", bare_name, "a bare corner name"),
+                           ("hbt", bare_name, "a bare corner name"),
+                           ("temp_c", lambda x: type(x) is int, "an integer temperature")):
+        v = doc.get(name)
+        if not isinstance(v, list) or not v:
+            refuse(f"axis {name} is missing or empty")
+        if not all(map(ok, v)):
+            refuse(f"axis {name} holds a value that is not {kind}: {[x for x in v if not ok(x)][0]!r}")
+        if len(set(v)) != len(v):
+            refuse(f"axis {name} repeats a value")
+        axes.append(v)
+    return axes
+
+
+MOS, CAP, HBT, TEMPS = grid_axes()
 PN_BENCH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "pn_bench.sh")
 try:
     ROW4 = {"l_1mhz_dbc": (bench_literal.bench_float(PN_BENCH, "PN_ROW4_1M_TARGET"),
@@ -95,7 +142,7 @@ def grade(rows):
     if dup:
         rep.append(f"duplicate rows for {len(dup)} corner(s): {dup[:5]}")
     if extra:
-        rep.append(f"unexpected corners (not in the 135-point set): {extra[:5]}")
+        rep.append(f"unexpected corners (not in the {len(EXPECTED)}-point set): {extra[:5]}")
     for k in missing:
         rep.append(f"MISSING  {k[0]} {k[1]}C")
     for k, why in bad:

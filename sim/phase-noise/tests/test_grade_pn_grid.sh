@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Simulator-free known-answer fixture for grade_pn_grid.py (issue #53): grade-on-
 # completeness, a corner that fails to oscillate, n_plateau < 3, worst-corner pick,
-# and append-only --out. Synthetic CSVs only. Prints PASS/FAIL lines.
+# and append-only --out; the generator takes its impulse settings from the bench
+# (issue #581); and the grid's axes are ONE checked-in declaration that the generator
+# and the grader both read (issue #584). Synthetic CSVs only. Prints PASS/FAIL lines.
 set -u
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 G="${HERE}/../grade_pn_grid.py"
@@ -9,6 +11,7 @@ SWEEP="${HERE}/../run_pn_sweep.sh"
 GEN="${HERE}/../klt-sim/gen_isf_request.py"
 READ_PLAN="${HERE}/../klt-sim/read_plan.py"
 PN_BENCH="${HERE}/../pn_bench.sh"
+AXES="${HERE}/../grid-axes.json"
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
 fails=0
 pass() { echo "PASS $1"; }
@@ -106,25 +109,34 @@ fi
 # The pilot renders from pn_bench.sh and the fleet reducer reads every deck against
 # pn_init_schedule out of the same file, so the generator must read its schedule there too:
 # with private copies, a bench edit moved the reducer and left the deck behind, reading each
-# step at the wrong instant without reporting anything. Disposable copy of the tree; every
-# run below is from an unrelated cwd, which is also what proves the bench is resolved
-# relative to the generator rather than the working directory.
+# step at the wrong instant without reporting anything. Disposable copy of the tree, also
+# used by the grid's shared declaration below (issue #584); every run below is from an
+# unrelated cwd, which is also what proves each shared file is resolved relative to the
+# script rather than the working directory.
 TREE="${T}/tree"; SIM="$(cd "${HERE}/../.." && pwd)"
 mkdir -p "${TREE}/sim/phase-noise/klt-sim" "${TREE}/cwd"
-cp "${GEN}" "${TREE}/sim/phase-noise/klt-sim/"; cp "${PN_BENCH}" "${TREE}/sim/phase-noise/"
+cp "${GEN}" "${TREE}/sim/phase-noise/klt-sim/"; cp "${PN_BENCH}" "${AXES}" "${G}" "${TREE}/sim/phase-noise/"
+mkdir -p "${TREE}/sim/tools"; cp "${HERE}/../../tools/bench_literal.py" "${TREE}/sim/tools/"  # the grader loads it by path (issue #577)
 ln -s "${SIM}/lib.sh" "${TREE}/sim/lib.sh"; ln -s "${SIM}/oscillator-core" "${TREE}/sim/oscillator-core"
 GENT="${TREE}/sim/phase-noise/klt-sim/gen_isf_request.py"; BENCHT="${TREE}/sim/phase-noise/pn_bench.sh"
+AXEST="${TREE}/sim/phase-noise/grid-axes.json"; GRADERT="${TREE}/sim/phase-noise/grade_pn_grid.py"
 OUT="${TREE}/out"
-rungen() {  # rungen <bench edit> [generator args...]: restore the bench copy, apply
-            # the edit ("-" none, "rm" remove the file, else a sed -E script), run from ${TREE}/cwd
-  local edit="$1"; shift
-  cp "${PN_BENCH}" "${BENCHT}"; rm -rf "${OUT}"
-  case "${edit}" in
-    -) ;;
-    rm) rm -f "${BENCHT}" ;;
-    *) sed -i -E "${edit}" "${BENCHT}" ;;
-  esac
-  (cd "${TREE}/cwd" && python3 "${GENT}" "${OUT}" "$@") > "${T}/gen.txt" 2>&1
+edit_copy() {  # edit_copy <file> <edit>: "-" leaves it, "rm" removes it, else a sed -E script
+  case "$2" in -) ;; rm) rm -f "$1" ;; *) sed -i -E "$2" "$1" ;; esac
+}
+run_edited() {  # run_edited <file> <edit> [generator args...]: restore the bench and declaration copies,
+                # apply the edit to <file>, run the generator with those args from ${TREE}/cwd
+  local file="$1" edit="$2"; shift 2
+  cp "${PN_BENCH}" "${BENCHT}"; cp "${AXES}" "${AXEST}"; rm -rf "${OUT}"
+  edit_copy "${file}" "${edit}"
+  (cd "${TREE}/cwd" && python3 "${GENT}" "$@") > "${T}/gen.txt" 2>&1
+}
+rungen() { local edit="$1"; shift; run_edited "${BENCHT}" "${edit}" "${OUT}" "$@"; }  # <bench edit> [generator args...]
+rungen_axes() { run_edited "${AXEST}" "$@"; }                                      # <declaration edit> [generator args...]
+rungrade() {  # rungrade <declaration edit> <corners csv>: the tree's grader on that table from ${TREE}/cwd
+              # over the edited declaration copy; its report in ${T}/grade.txt, --out at ${T}/graded.csv
+  cp "${PN_BENCH}" "${BENCHT}"; cp "${AXES}" "${AXEST}"; edit_copy "${AXEST}" "$1"; rm -f "${T}/graded.csv"
+  (cd "${TREE}/cwd" && python3 "${GRADERT}" "$2" --out "${T}/graded.csv") > "${T}/grade.txt" 2>&1
 }
 reducer_times() {  # <f0> <nper>: pn_init_schedule's PN_IMP_TIMES, sourced as reduce_isf_fleet.sh does
   ( SIM_DIR="${TREE}/sim"; EXPERIMENT_DIR="${TREE}/sim/phase-noise"
@@ -187,17 +199,120 @@ diagnosed "non-integer impulse count" "PN_N_IMP" 's/^PN_N_IMP=.*/PN_N_IMP="ten"/
 diagnosed "malformed charge list" "PN_TANK_DQ_LIST" 's/^PN_TANK_DQ_LIST=.*/PN_TANK_DQ_LIST="4e-15 -4e-15 eight"/'
 diagnosed "non-positive half-width" "PN_IMP_HW" 's/^PN_IMP_HW=.*/PN_IMP_HW="0"/'
 
+# ---- the grid's axes are declared once, and the generator and the grader both read it (584) ----
+# grid-axes.json, beside the grader, holds the row-10/11 grid's four ordered axes. Each script
+# reads it relative to itself and carries no copy of the literals, so ONE edit moves the preview,
+# the transient grid, the all-corner noise requests and the grader's expected set together. With
+# a private copy per script, the generator alone could be moved to 124 C: it still planned 135
+# corners, and a passing measurement for every one of them graded INCOMPLETE, 45 corners missing
+# and 45 unexpected, because the grader still expected 125 C. This fixture's own enumeration of
+# the grid (full(), above) stays independent of the file and is what the edited preview is
+# compared against.
+if grep -nE '^ *(MOS|CAP|HBT|TEMPS) *= *[\[{]' "${GEN}" "${G}" >/dev/null; then
+  fail "the axis literals are declared in a script again, not only in grid-axes.json"
+else
+  pass "neither the generator nor the grader declares the axis literals"
+fi
+HOT='s/ 125\]/ 124]/'   # the declaration's hot endpoint, 125 -> 124 C: the reproduction above
+hot_expected() { sed 's/ 125$/ 124/' "$T/expected"; }
+
+# intact: the tree's grader, from the unrelated cwd, still grades only a complete table
+rungrade - "$T/ok.csv" &&
+  has "declaration intact: the grader grades the complete table" "$(cat "${T}/grade.txt")" "corners expected 135, present 135, valid 135"
+rungrade - "$T/partial.csv" &&
+  has "declaration intact: a partial table still grades nothing" "$(cat "${T}/grade.txt")" "row 4: INCOMPLETE"
+
+# ONE edit of the declaration moves the generator: the preview ...
+rungen_axes "${HOT}" --list
+if cmp -s <(hot_expected) "${T}/gen.txt"; then
+  pass "declaration edit reaches the preview: every corner, in order, at the new endpoint"
+else
+  fail "declaration edit did not move the preview: $(head -c 300 "${T}/gen.txt")"
+fi
+# ... the transient grid's plan ...
+rungen_axes "${HOT}" --grid "$T/units.csv" "${OUT}" --nper 9 &&
+  python3 "${READ_PLAN}" "${OUT}/grid-plan.csv" process temp_c > "${T}/planned-hot" &&
+  cmp -s <(hot_expected) "${T}/planned-hot" &&
+  pass "declaration edit reaches the transient grid's plan" ||
+  fail "declaration edit did not move the transient grid's plan: $(head -c 300 "${T}/gen.txt")"
+# ... and the all-corner noise request's axes.
+rungen_axes "${HOT}" "${OUT}" --noise tank --all-corners
+has "declaration edit reaches the all-corner noise request's temperatures" \
+  "$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["corners"]["temperature_c"])' \
+    "${OUT}/request-noise-tank-grid.json" 2>&1)" '\[-40, 27, 124\]'
+
+# ... and the grader with it: the grid the declaration now declares is complete and grades --
+# the reproduction, with every planned unit passing -- while the fixture's own 125 C table is
+# no longer what it expects. The expected set follows the declaration, never the table.
+{ head -n 1 "$T/ok.csv"
+  awk '{print $1 "," $2 ",pass,-120,-140,0.2,0.42,3,1e-13,4.2e9,job1,log"}' <(hot_expected); } > "${T}/hot.csv"
+rungrade "${HOT}" "$T/hot.csv" &&
+  hasnt "declaration edit: the grid it declares is not INCOMPLETE" "$(cat "${T}/grade.txt")" "INCOMPLETE" ||
+  fail "declaration edit: the grader did not grade the grid the declaration declares: $(head -c 300 "${T}/grade.txt")"
+has "declaration edit: the grader expects every declared corner" "$(cat "${T}/grade.txt")" "corners expected 135, present 135, valid 135"
+has "declaration edit: row 4 is graded on it" "$(cat "${T}/grade.txt")" "TARGET AND STRETCH BOTH MET"
+has "declaration edit: the verdict is written" "$(cat "${T}/graded.csv" 2>&1)" "True,1 MHz"
+rungrade "${HOT}" "$T/ok.csv"
+has "declaration edit: the table does not define the expected set" "$(cat "${T}/grade.txt")" "corners expected 135, present 90, valid 90"
+has "declaration edit: the old endpoint is unexpected" "$(cat "${T}/grade.txt")" "unexpected corners (not in the 135-point set)"
+has "declaration edit: the new one is missing from the old table" "$(cat "${T}/grade.txt")" "MISSING  tt_typ_typ 124C"
+has "declaration edit: nothing is graded from the old grid" "$(cat "${T}/grade.txt")" "row 4: INCOMPLETE"
+
+# A process axis is read the same way: with sf gone from MOS the declaration is a 108-corner grid.
+rungen_axes 's/"sf", //' --list
+if [[ "$(wc -l < "${T}/gen.txt")" -eq 108 ]] && cmp -s "${T}/gen.txt" <(grep -v '^sf_' "$T/expected"); then
+  pass "declaration edit on a process axis reaches the preview"
+else
+  fail "declaration edit on a process axis did not move the preview: $(head -c 300 "${T}/gen.txt")"
+fi
+rungen_axes 's/"sf", //' "${OUT}" --noise tail --all-corners
+python3 -c 'import json, sys; print("\n".join(p["name"] for p in json.load(open(sys.argv[1]))["corners"]["process"]))' \
+  "${OUT}/request-noise-tail-grid.json" > "${T}/noise-processes" 2>&1
+if cmp -s "${T}/noise-processes" <(grep -v '^sf_' "$T/expected" | awk '{print $1}' | uniq); then
+  pass "declaration edit on a process axis reaches the all-corner noise request's processes, in order"
+else
+  fail "declaration edit on a process axis did not move the noise request's processes: $(head -c 300 "${T}/noise-processes")"
+fi
+rungrade 's/"sf", //' "$T/ok.csv"
+has "declaration edit on a process axis reaches the grader" "$(cat "${T}/grade.txt")" "corners expected 108, present 108, valid 108"
+has "declaration edit on a process axis: the sf rows are unexpected" "$(cat "${T}/grade.txt")" "unexpected corners (not in the 108-point set)"
+
+# A missing or malformed declaration stops both scripts: non-zero, a diagnostic naming it, no
+# traceback, and no deck or verdict written.
+axes_refused() {  # axes_refused <label> <token the diagnostic must name> <declaration edit>
+  local label="$1" log rc
+  rungen_axes "$3" --probe; rc=$?; log="$(cat "${T}/gen.txt")"
+  if [[ ${rc} -ne 0 && ! -e "${OUT}/vco_isf_body.spice" && ! -e "${OUT}/request-isf-post79.json" ]] &&
+     ! grep -q "Traceback" <<<"${log}"; then
+    pass "${label}: generator refuses, writes no deck, no traceback"
+  else
+    fail "${label}: generator rc=${rc}, log: $(head -c 300 "${log}")"
+  fi
+  has "${label}: generator names it" "${log}" "$2"
+  rungrade "$3" "$T/ok.csv"; rc=$?; log="$(cat "${T}/grade.txt")"
+  if [[ ${rc} -ne 0 && ! -e "${T}/graded.csv" ]] && ! grep -q "Traceback" <<<"${log}"; then
+    pass "${label}: grader refuses, writes no verdict, no traceback"
+  else
+    fail "${label}: grader rc=${rc}, log: $(head -c 300 "${log}")"
+  fi
+  has "${label}: grader names it" "${log}" "$2"
+}
+axes_refused "declaration missing" "grid-axes.json" rm
+axes_refused "declaration not JSON" "grid-axes.json" 's/.*/{/'
+axes_refused "axis missing" "axis hbt" '/"hbt":/d'
+axes_refused "axis empty" "axis temp_c" 's/"temp_c": \[[^]]*\]/"temp_c": []/'
+axes_refused "axis repeats a value" "axis mos" 's/"ss"/"tt"/'
+axes_refused "process value is not a bare name" "axis mos" 's/"tt"/"tt_typ"/'
+axes_refused "temperature is not an integer" "axis temp_c" 's/ 125\]/ "125"]/'
 # ---- row 4's bounds are read from pn_bench.sh, never restated (issue #577) --------------------
 # A bound moved in the bench reaches the verdict; a bound the bench no longer states as one
 # plain literal stops the grader before it writes anything. The grader joins the tree above
-# with the helper it loads; every run is from the unrelated cwd.
-mkdir -p "${TREE}/sim/tools"
-cp "${G}" "${TREE}/sim/phase-noise/"; cp "${HERE}/../../tools/bench_literal.py" "${TREE}/sim/tools/"
-GT="${TREE}/sim/phase-noise/grade_pn_grid.py"
+# with the helper it loads (copied in with the tree above); every run is from the unrelated cwd.
+GT="${GRADERT}"
 full -104.5 > "$T/low.csv"
 rung() {  # rung <bench edit ("-" none)>: restore the bench copy, apply the edit, grade low.csv
   local edit="$1"
-  cp "${PN_BENCH}" "${BENCHT}"; rm -f "${T}/tg.csv"
+  cp "${PN_BENCH}" "${BENCHT}"; cp "${AXES}" "${AXEST}"; rm -f "${T}/tg.csv"
   [[ "${edit}" == "-" ]] || sed -i -E "${edit}" "${BENCHT}"
   (cd "${TREE}/cwd" && python3 "${GT}" "${T}/low.csv" --out "${T}/tg.csv") > "${T}/tree.txt" 2>&1
 }
