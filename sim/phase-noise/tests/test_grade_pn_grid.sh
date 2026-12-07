@@ -186,6 +186,44 @@ diagnosed "non-numeric literal" "PN_IMP_T1" 's/^PN_IMP_T1=.*/PN_IMP_T1="not-a-ti
 diagnosed "non-integer impulse count" "PN_N_IMP" 's/^PN_N_IMP=.*/PN_N_IMP="ten"/'
 diagnosed "malformed charge list" "PN_TANK_DQ_LIST" 's/^PN_TANK_DQ_LIST=.*/PN_TANK_DQ_LIST="4e-15 -4e-15 eight"/'
 diagnosed "non-positive half-width" "PN_IMP_HW" 's/^PN_IMP_HW=.*/PN_IMP_HW="0"/'
+
+# ---- row 4's bounds are read from pn_bench.sh, never restated (issue #577) --------------------
+# A bound moved in the bench reaches the verdict; a bound the bench no longer states as one
+# plain literal stops the grader before it writes anything. The grader joins the tree above
+# with the helper it loads; every run is from the unrelated cwd.
+mkdir -p "${TREE}/sim/tools"
+cp "${G}" "${TREE}/sim/phase-noise/"; cp "${HERE}/../../tools/bench_literal.py" "${TREE}/sim/tools/"
+GT="${TREE}/sim/phase-noise/grade_pn_grid.py"
+full -104.5 > "$T/low.csv"
+rung() {  # rung <bench edit ("-" none)>: restore the bench copy, apply the edit, grade low.csv
+  local edit="$1"
+  cp "${PN_BENCH}" "${BENCHT}"; rm -f "${T}/tg.csv"
+  [[ "${edit}" == "-" ]] || sed -i -E "${edit}" "${BENCHT}"
+  (cd "${TREE}/cwd" && python3 "${GT}" "${T}/low.csv" --out "${T}/tg.csv") > "${T}/tree.txt" 2>&1
+}
+at1m() { grep '^row 4 @ 1 MHz' "${T}/tree.txt"; }
+rung -
+has "unedited bench copy: the target is read"  "$(at1m)" "target -105 / stretch -115; "
+has "unedited bench copy: -104.5 misses"       "$(at1m)" "TARGET NOT MET"
+# The 1 MHz target alone moved to -104 in the bench: -104.5 dBc/Hz now meets the target, not
+# the stretch, and the 10 MHz bounds did not move.
+rung 's/^PN_ROW4_1M_TARGET="[^"]*"/PN_ROW4_1M_TARGET="-104"/'
+has "bench edit reaches the verdict"            "$(at1m)" "target -104 / stretch -115; "
+has "bench edit: target met, stretch not"       "$(at1m)" "TARGET MET / STRETCH NOT MET"
+has "bench edit leaves the 10 MHz bounds"       "$(cat "${T}/tree.txt")" "target -125 / stretch -135"
+refused() {  # refused <label> <constant> <bench edit>
+  local label="$1" var="$2" rc
+  rung "$3"; rc=$?
+  if [[ ${rc} -ne 0 ]]; then pass "${label}: nonzero exit"; else fail "${label}: grader exited 0"; fi
+  has "${label}: diagnostic names the constant" "$(cat "${T}/tree.txt")" "${var}"
+  has "${label}: diagnostic names the bench"    "$(cat "${T}/tree.txt")" "pn_bench.sh"
+  hasnt "${label}: no traceback"                "$(cat "${T}/tree.txt")" "Traceback"
+  if [[ ! -e "${T}/tg.csv" ]]; then pass "${label}: no verdict file written"; else fail "${label}: wrote ${T}/tg.csv"; fi
+}
+refused "missing constant"       PN_ROW4_1M_TARGET   '/^PN_ROW4_1M_TARGET=/d'
+# shellcheck disable=SC2016  # the ${S} must reach the bench copy unexpanded
+refused "expansion, not literal" PN_ROW4_10M_STRETCH 's/^PN_ROW4_10M_STRETCH=.*/PN_ROW4_10M_STRETCH="${S}"/'
+refused "not a number"           PN_ROW4_1M_STRETCH 's/^PN_ROW4_1M_STRETCH=.*/PN_ROW4_1M_STRETCH="quiet"/'
 [[ "$("$SWEEP" --submit 2>&1 | head -n1)" == usage* ]] && pass "submit needs a dir" || fail "submit needs a dir"
 
 echo "${fails} failure(s)"
