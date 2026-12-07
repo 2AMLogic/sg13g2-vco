@@ -1,0 +1,2860 @@
+
+Note: No compatibility mode selected!
+
+
+Circuit: * tb_vco_core_margin -- row-6 startup-margin bench (tail-current-scaling proxy)
+
+Doing analysis at TEMP = 125.000000 and TNOM = 27.000000
+
+Using SPARSE 1.3 as Direct Linear Solver
+ Reference value :  0.00000e+00
+No. of Data Rows : 1
+margin_rung 20500
+v(nbias) = 1.105789e+00
+v(te) = 4.246978e-01
+v(tail) = 2.620925e+00
+i(vsup) = -3.19119e-04
+Doing analysis at TEMP = 125.000000 and TNOM = 27.000000
+
+Using SPARSE 1.3 as Direct Linear Solver
+
+Initial Transient Solution
+--------------------------
+
+Node                                   Voltage
+----                                   -------
+vdd                                        3.3
+xl1.n02                                  3.305
+xl1.n03                                  3.305
+xl1.n04                                  3.305
+xl1.n05                                  3.305
+xl1.n06                                  3.305
+xl1.n07                                  3.305
+xl1.n08                                  3.305
+xl1.n09                                  3.305
+xl1.n10                                  3.305
+xl1.n11                                  3.305
+xl1.n12                                  3.305
+outp                                     3.305
+xl1.n20                                      0
+xl1.n21                                      0
+xl2.n02                                  3.295
+xl2.n03                                  3.295
+xl2.n04                                  3.295
+xl2.n05                                  3.295
+xl2.n06                                  3.295
+xl2.n07                                  3.295
+xl2.n08                                  3.295
+xl2.n09                                  3.295
+xl2.n10                                  3.295
+xl2.n11                                  3.295
+xl2.n12                                  3.295
+outn                                     3.295
+xl2.n20                                      0
+xl2.n21                                      0
+xc1.1                                    3.305
+vctrl                                     1.65
+xcvp1.w0                                 3.305
+xcvp1.2                                  3.305
+xcvp1.4                                      0
+xcvp1.bi1                                3.305
+xcvp1.bi2                                3.305
+xcvp1.w1                           9.29778e-10
+xcvp1.g2a                                 1.65
+xcvp2.w0                                 3.305
+xcvp2.2                                  3.305
+xcvp2.4                                      0
+xcvp2.bi1                                3.305
+xcvp2.bi2                                3.305
+xcvp2.w1                           9.29778e-10
+xcvp2.g2a                                 1.65
+xcvp3.w0                                 3.305
+xcvp3.2                                  3.305
+xcvp3.4                                      0
+xcvp3.bi1                                3.305
+xcvp3.bi2                                3.305
+xcvp3.w1                           9.29778e-10
+xcvp3.g2a                                 1.65
+xcvp4.w0                                 3.305
+xcvp4.2                                  3.305
+xcvp4.4                                      0
+xcvp4.bi1                                3.305
+xcvp4.bi2                                3.305
+xcvp4.w1                           9.29778e-10
+xcvp4.g2a                                 1.65
+xcvp5.w0                                 3.305
+xcvp5.2                                  3.305
+xcvp5.4                                      0
+xcvp5.bi1                                3.305
+xcvp5.bi2                                3.305
+xcvp5.w1                           9.29778e-10
+xcvp5.g2a                                 1.65
+xcvp6.w0                                 3.305
+xcvp6.2                                  3.305
+xcvp6.4                                      0
+xcvp6.bi1                                3.305
+xcvp6.bi2                                3.305
+xcvp6.w1                           9.29778e-10
+xcvp6.g2a                                 1.65
+xcvp7.w0                                 3.305
+xcvp7.2                                  3.305
+xcvp7.4                                      0
+xcvp7.bi1                                3.305
+xcvp7.bi2                                3.305
+xcvp7.w1                           9.29778e-10
+xcvp7.g2a                                 1.65
+xcvp8.w0                                 3.305
+xcvp8.2                                  3.305
+xcvp8.4                                      0
+xcvp8.bi1                                3.305
+xcvp8.bi2                                3.305
+xcvp8.w1                           9.29778e-10
+xcvp8.g2a                                 1.65
+xcvp9.w0                                 3.305
+xcvp9.2                                  3.305
+xcvp9.4                                      0
+xcvp9.bi1                                3.305
+xcvp9.bi2                                3.305
+xcvp9.w1                           9.29778e-10
+xcvp9.g2a                                 1.65
+xcvp10.w0                                3.305
+xcvp10.2                                 3.305
+xcvp10.4                                     0
+xcvp10.bi1                               3.305
+xcvp10.bi2                               3.305
+xcvp10.w1                          9.29778e-10
+xcvp10.g2a                                1.65
+xcvp11.w0                                3.305
+xcvp11.2                                 3.305
+xcvp11.4                                     0
+xcvp11.bi1                               3.305
+xcvp11.bi2                               3.305
+xcvp11.w1                          9.29778e-10
+xcvp11.g2a                                1.65
+xcvp12.w0                                3.305
+xcvp12.2                                 3.305
+xcvp12.4                                     0
+xcvp12.bi1                               3.305
+xcvp12.bi2                               3.305
+xcvp12.w1                          9.29778e-10
+xcvp12.g2a                                1.65
+xcvp13.w0                                3.305
+xcvp13.2                                 3.305
+xcvp13.4                                     0
+xcvp13.bi1                               3.305
+xcvp13.bi2                               3.305
+xcvp13.w1                          9.29778e-10
+xcvp13.g2a                                1.65
+xcvp14.w0                                3.305
+xcvp14.2                                 3.305
+xcvp14.4                                     0
+xcvp14.bi1                               3.305
+xcvp14.bi2                               3.305
+xcvp14.w1                          9.29778e-10
+xcvp14.g2a                                1.65
+xcvp15.w0                                3.305
+xcvp15.2                                 3.305
+xcvp15.4                                     0
+xcvp15.bi1                               3.305
+xcvp15.bi2                               3.305
+xcvp15.w1                          9.29778e-10
+xcvp15.g2a                                1.65
+xcvp16.w0                                3.305
+xcvp16.2                                 3.305
+xcvp16.4                                     0
+xcvp16.bi1                               3.305
+xcvp16.bi2                               3.305
+xcvp16.w1                          9.29778e-10
+xcvp16.g2a                                1.65
+xcvn1.w0                                 3.295
+xcvn1.2                                  3.295
+xcvn1.4                                      0
+xcvn1.bi1                                3.295
+xcvn1.bi2                                3.295
+xcvn1.w1                           9.26972e-10
+xcvn1.g2a                                 1.65
+xcvn2.w0                                 3.295
+xcvn2.2                                  3.295
+xcvn2.4                                      0
+xcvn2.bi1                                3.295
+xcvn2.bi2                                3.295
+xcvn2.w1                           9.26972e-10
+xcvn2.g2a                                 1.65
+xcvn3.w0                                 3.295
+xcvn3.2                                  3.295
+xcvn3.4                                      0
+xcvn3.bi1                                3.295
+xcvn3.bi2                                3.295
+xcvn3.w1                           9.26972e-10
+xcvn3.g2a                                 1.65
+xcvn4.w0                                 3.295
+xcvn4.2                                  3.295
+xcvn4.4                                      0
+xcvn4.bi1                                3.295
+xcvn4.bi2                                3.295
+xcvn4.w1                           9.26972e-10
+xcvn4.g2a                                 1.65
+xcvn5.w0                                 3.295
+xcvn5.2                                  3.295
+xcvn5.4                                      0
+xcvn5.bi1                                3.295
+xcvn5.bi2                                3.295
+xcvn5.w1                           9.26972e-10
+xcvn5.g2a                                 1.65
+xcvn6.w0                                 3.295
+xcvn6.2                                  3.295
+xcvn6.4                                      0
+xcvn6.bi1                                3.295
+xcvn6.bi2                                3.295
+xcvn6.w1                           9.26972e-10
+xcvn6.g2a                                 1.65
+xcvn7.w0                                 3.295
+xcvn7.2                                  3.295
+xcvn7.4                                      0
+xcvn7.bi1                                3.295
+xcvn7.bi2                                3.295
+xcvn7.w1                           9.26972e-10
+xcvn7.g2a                                 1.65
+xcvn8.w0                                 3.295
+xcvn8.2                                  3.295
+xcvn8.4                                      0
+xcvn8.bi1                                3.295
+xcvn8.bi2                                3.295
+xcvn8.w1                           9.26972e-10
+xcvn8.g2a                                 1.65
+xcvn9.w0                                 3.295
+xcvn9.2                                  3.295
+xcvn9.4                                      0
+xcvn9.bi1                                3.295
+xcvn9.bi2                                3.295
+xcvn9.w1                           9.26972e-10
+xcvn9.g2a                                 1.65
+xcvn10.w0                                3.295
+xcvn10.2                                 3.295
+xcvn10.4                                     0
+xcvn10.bi1                               3.295
+xcvn10.bi2                               3.295
+xcvn10.w1                          9.26972e-10
+xcvn10.g2a                                1.65
+xcvn11.w0                                3.295
+xcvn11.2                                 3.295
+xcvn11.4                                     0
+xcvn11.bi1                               3.295
+xcvn11.bi2                               3.295
+xcvn11.w1                          9.26972e-10
+xcvn11.g2a                                1.65
+xcvn12.w0                                3.295
+xcvn12.2                                 3.295
+xcvn12.4                                     0
+xcvn12.bi1                               3.295
+xcvn12.bi2                               3.295
+xcvn12.w1                          9.26972e-10
+xcvn12.g2a                                1.65
+xcvn13.w0                                3.295
+xcvn13.2                                 3.295
+xcvn13.4                                     0
+xcvn13.bi1                               3.295
+xcvn13.bi2                               3.295
+xcvn13.w1                          9.26972e-10
+xcvn13.g2a                                1.65
+xcvn14.w0                                3.295
+xcvn14.2                                 3.295
+xcvn14.4                                     0
+xcvn14.bi1                               3.295
+xcvn14.bi2                               3.295
+xcvn14.w1                          9.26972e-10
+xcvn14.g2a                                1.65
+xcvn15.w0                                3.295
+xcvn15.2                                 3.295
+xcvn15.4                                     0
+xcvn15.bi1                               3.295
+xcvn15.bi2                               3.295
+xcvn15.w1                          9.26972e-10
+xcvn15.g2a                                1.65
+xcvn16.w0                                3.295
+xcvn16.2                                 3.295
+xcvn16.4                                     0
+xcvn16.bi1                               3.295
+xcvn16.bi2                               3.295
+xcvn16.w1                          9.26972e-10
+xcvn16.g2a                                1.65
+tail                                   2.62185
+xq1.s1                             1.18331e-08
+xq1.t                                 0.827497
+xq2.s1                              1.2051e-08
+xq2.t                                   1.0588
+nbias                                  1.10579
+te                                    0.424699
+xq3.s1                             4.87574e-08
+xq3.t                                   3.0604
+re                                    0.427078
+xq4.s1                             1.12443e-08
+xq4.t                                 0.951184
+vdiff                                     0.01
+vtl                                    2.62185
+bvtail#branch                     -2.62185e-09
+bvdiff#branch                           -1e-11
+l.xl2.lmain#branch                 0.000848826
+l.xl2.lk10#branch                  0.000848826
+l.xl2.lk9#branch                   0.000848826
+l.xl2.lk8#branch                   0.000848826
+l.xl2.lk7#branch                   0.000848826
+l.xl2.lk6#branch                   0.000848826
+l.xl2.lk5#branch                   0.000848826
+l.xl2.lk4#branch                   0.000848826
+l.xl2.lk3#branch                   0.000848826
+l.xl2.lk2#branch                   0.000848826
+l.xl2.lk1#branch                   0.000848826
+l.xl1.lmain#branch                -0.000848826
+l.xl1.lk10#branch                 -0.000848826
+l.xl1.lk9#branch                  -0.000848826
+l.xl1.lk8#branch                  -0.000848826
+l.xl1.lk7#branch                  -0.000848826
+l.xl1.lk6#branch                  -0.000848826
+l.xl1.lk5#branch                  -0.000848826
+l.xl1.lk4#branch                  -0.000848826
+l.xl1.lk3#branch                  -0.000848826
+l.xl1.lk2#branch                  -0.000848826
+l.xl1.lk1#branch                  -0.000848826
+vct#branch                         1.45519e-11
+vsup#branch                       -0.000107035
+
+ Reference value :  0.00000e+00 Reference value :  9.65600e-11 Reference value :  2.06560e-10 Reference value :  3.12560e-10 Reference value :  4.18560e-10 Reference value :  5.22560e-10 Reference value :  6.30560e-10 Reference value :  7.38560e-10 Reference value :  8.44560e-10 Reference value :  9.52560e-10 Reference value :  1.05656e-09 Reference value :  1.16056e-09 Reference value :  1.26056e-09 Reference value :  1.36056e-09 Reference value :  1.46456e-09 Reference value :  1.56456e-09 Reference value :  1.66656e-09 Reference value :  1.77056e-09 Reference value :  1.87256e-09 Reference value :  1.97456e-09 Reference value :  2.07656e-09 Reference value :  2.17856e-09 Reference value :  2.28056e-09 Reference value :  2.38256e-09 Reference value :  2.48656e-09 Reference value :  2.58656e-09 Reference value :  2.68856e-09 Reference value :  2.79056e-09 Reference value :  2.89056e-09 Reference value :  2.99456e-09 Reference value :  3.09656e-09 Reference value :  3.19656e-09 Reference value :  3.29856e-09 Reference value :  3.40056e-09 Reference value :  3.50256e-09 Reference value :  3.60456e-09 Reference value :  3.70656e-09 Reference value :  3.80856e-09 Reference value :  3.91056e-09 Reference value :  4.00456e-09 Reference value :  4.06481e-09 Reference value :  4.16431e-09 Reference value :  4.26631e-09 Reference value :  4.37031e-09 Reference value :  4.47031e-09 Reference value :  4.57031e-09 Reference value :  4.67231e-09 Reference value :  4.77431e-09 Reference value :  4.87631e-09 Reference value :  4.98031e-09 Reference value :  5.08431e-09 Reference value :  5.18431e-09 Reference value :  5.28831e-09 Reference value :  5.39231e-09 Reference value :  5.49631e-09 Reference value :  5.59831e-09 Reference value :  5.70231e-09 Reference value :  5.80431e-09 Reference value :  5.90631e-09
+No. of Data Rows : 3011
+Doing analysis at TEMP = 125.000000 and TNOM = 27.000000
+
+Using SPARSE 1.3 as Direct Linear Solver
+ Reference value :  0.00000e+00
+No. of Data Rows : 1
+margin_rung 41000
+v(nbias) = 8.908551e-01
+v(te) = 2.318061e-01
+v(tail) = 2.643909e+00
+i(vsup) = -1.74560e-04
+Doing analysis at TEMP = 125.000000 and TNOM = 27.000000
+
+Using SPARSE 1.3 as Direct Linear Solver
+
+Initial Transient Solution
+--------------------------
+
+Node                                   Voltage
+----                                   -------
+vdd                                        3.3
+xl1.n02                                  3.305
+xl1.n03                                  3.305
+xl1.n04                                  3.305
+xl1.n05                                  3.305
+xl1.n06                                  3.305
+xl1.n07                                  3.305
+xl1.n08                                  3.305
+xl1.n09                                  3.305
+xl1.n10                                  3.305
+xl1.n11                                  3.305
+xl1.n12                                  3.305
+outp                                     3.305
+xl1.n20                                      0
+xl1.n21                                      0
+xl2.n02                                  3.295
+xl2.n03                                  3.295
+xl2.n04                                  3.295
+xl2.n05                                  3.295
+xl2.n06                                  3.295
+xl2.n07                                  3.295
+xl2.n08                                  3.295
+xl2.n09                                  3.295
+xl2.n10                                  3.295
+xl2.n11                                  3.295
+xl2.n12                                  3.295
+outn                                     3.295
+xl2.n20                                      0
+xl2.n21                                      0
+xc1.1                                    3.305
+vctrl                                     1.65
+xcvp1.w0                                 3.305
+xcvp1.2                                  3.305
+xcvp1.4                                      0
+xcvp1.bi1                                3.305
+xcvp1.bi2                                3.305
+xcvp1.w1                           9.29778e-10
+xcvp1.g2a                                 1.65
+xcvp2.w0                                 3.305
+xcvp2.2                                  3.305
+xcvp2.4                                      0
+xcvp2.bi1                                3.305
+xcvp2.bi2                                3.305
+xcvp2.w1                           9.29778e-10
+xcvp2.g2a                                 1.65
+xcvp3.w0                                 3.305
+xcvp3.2                                  3.305
+xcvp3.4                                      0
+xcvp3.bi1                                3.305
+xcvp3.bi2                                3.305
+xcvp3.w1                           9.29778e-10
+xcvp3.g2a                                 1.65
+xcvp4.w0                                 3.305
+xcvp4.2                                  3.305
+xcvp4.4                                      0
+xcvp4.bi1                                3.305
+xcvp4.bi2                                3.305
+xcvp4.w1                           9.29778e-10
+xcvp4.g2a                                 1.65
+xcvp5.w0                                 3.305
+xcvp5.2                                  3.305
+xcvp5.4                                      0
+xcvp5.bi1                                3.305
+xcvp5.bi2                                3.305
+xcvp5.w1                           9.29778e-10
+xcvp5.g2a                                 1.65
+xcvp6.w0                                 3.305
+xcvp6.2                                  3.305
+xcvp6.4                                      0
+xcvp6.bi1                                3.305
+xcvp6.bi2                                3.305
+xcvp6.w1                           9.29778e-10
+xcvp6.g2a                                 1.65
+xcvp7.w0                                 3.305
+xcvp7.2                                  3.305
+xcvp7.4                                      0
+xcvp7.bi1                                3.305
+xcvp7.bi2                                3.305
+xcvp7.w1                           9.29778e-10
+xcvp7.g2a                                 1.65
+xcvp8.w0                                 3.305
+xcvp8.2                                  3.305
+xcvp8.4                                      0
+xcvp8.bi1                                3.305
+xcvp8.bi2                                3.305
+xcvp8.w1                           9.29778e-10
+xcvp8.g2a                                 1.65
+xcvp9.w0                                 3.305
+xcvp9.2                                  3.305
+xcvp9.4                                      0
+xcvp9.bi1                                3.305
+xcvp9.bi2                                3.305
+xcvp9.w1                           9.29778e-10
+xcvp9.g2a                                 1.65
+xcvp10.w0                                3.305
+xcvp10.2                                 3.305
+xcvp10.4                                     0
+xcvp10.bi1                               3.305
+xcvp10.bi2                               3.305
+xcvp10.w1                          9.29778e-10
+xcvp10.g2a                                1.65
+xcvp11.w0                                3.305
+xcvp11.2                                 3.305
+xcvp11.4                                     0
+xcvp11.bi1                               3.305
+xcvp11.bi2                               3.305
+xcvp11.w1                          9.29778e-10
+xcvp11.g2a                                1.65
+xcvp12.w0                                3.305
+xcvp12.2                                 3.305
+xcvp12.4                                     0
+xcvp12.bi1                               3.305
+xcvp12.bi2                               3.305
+xcvp12.w1                          9.29778e-10
+xcvp12.g2a                                1.65
+xcvp13.w0                                3.305
+xcvp13.2                                 3.305
+xcvp13.4                                     0
+xcvp13.bi1                               3.305
+xcvp13.bi2                               3.305
+xcvp13.w1                          9.29778e-10
+xcvp13.g2a                                1.65
+xcvp14.w0                                3.305
+xcvp14.2                                 3.305
+xcvp14.4                                     0
+xcvp14.bi1                               3.305
+xcvp14.bi2                               3.305
+xcvp14.w1                          9.29778e-10
+xcvp14.g2a                                1.65
+xcvp15.w0                                3.305
+xcvp15.2                                 3.305
+xcvp15.4                                     0
+xcvp15.bi1                               3.305
+xcvp15.bi2                               3.305
+xcvp15.w1                          9.29778e-10
+xcvp15.g2a                                1.65
+xcvp16.w0                                3.305
+xcvp16.2                                 3.305
+xcvp16.4                                     0
+xcvp16.bi1                               3.305
+xcvp16.bi2                               3.305
+xcvp16.w1                          9.29778e-10
+xcvp16.g2a                                1.65
+xcvn1.w0                                 3.295
+xcvn1.2                                  3.295
+xcvn1.4                                      0
+xcvn1.bi1                                3.295
+xcvn1.bi2                                3.295
+xcvn1.w1                           9.26972e-10
+xcvn1.g2a                                 1.65
+xcvn2.w0                                 3.295
+xcvn2.2                                  3.295
+xcvn2.4                                      0
+xcvn2.bi1                                3.295
+xcvn2.bi2                                3.295
+xcvn2.w1                           9.26972e-10
+xcvn2.g2a                                 1.65
+xcvn3.w0                                 3.295
+xcvn3.2                                  3.295
+xcvn3.4                                      0
+xcvn3.bi1                                3.295
+xcvn3.bi2                                3.295
+xcvn3.w1                           9.26972e-10
+xcvn3.g2a                                 1.65
+xcvn4.w0                                 3.295
+xcvn4.2                                  3.295
+xcvn4.4                                      0
+xcvn4.bi1                                3.295
+xcvn4.bi2                                3.295
+xcvn4.w1                           9.26972e-10
+xcvn4.g2a                                 1.65
+xcvn5.w0                                 3.295
+xcvn5.2                                  3.295
+xcvn5.4                                      0
+xcvn5.bi1                                3.295
+xcvn5.bi2                                3.295
+xcvn5.w1                           9.26972e-10
+xcvn5.g2a                                 1.65
+xcvn6.w0                                 3.295
+xcvn6.2                                  3.295
+xcvn6.4                                      0
+xcvn6.bi1                                3.295
+xcvn6.bi2                                3.295
+xcvn6.w1                           9.26972e-10
+xcvn6.g2a                                 1.65
+xcvn7.w0                                 3.295
+xcvn7.2                                  3.295
+xcvn7.4                                      0
+xcvn7.bi1                                3.295
+xcvn7.bi2                                3.295
+xcvn7.w1                           9.26972e-10
+xcvn7.g2a                                 1.65
+xcvn8.w0                                 3.295
+xcvn8.2                                  3.295
+xcvn8.4                                      0
+xcvn8.bi1                                3.295
+xcvn8.bi2                                3.295
+xcvn8.w1                           9.26972e-10
+xcvn8.g2a                                 1.65
+xcvn9.w0                                 3.295
+xcvn9.2                                  3.295
+xcvn9.4                                      0
+xcvn9.bi1                                3.295
+xcvn9.bi2                                3.295
+xcvn9.w1                           9.26972e-10
+xcvn9.g2a                                 1.65
+xcvn10.w0                                3.295
+xcvn10.2                                 3.295
+xcvn10.4                                     0
+xcvn10.bi1                               3.295
+xcvn10.bi2                               3.295
+xcvn10.w1                          9.26972e-10
+xcvn10.g2a                                1.65
+xcvn11.w0                                3.295
+xcvn11.2                                 3.295
+xcvn11.4                                     0
+xcvn11.bi1                               3.295
+xcvn11.bi2                               3.295
+xcvn11.w1                          9.26972e-10
+xcvn11.g2a                                1.65
+xcvn12.w0                                3.295
+xcvn12.2                                 3.295
+xcvn12.4                                     0
+xcvn12.bi1                               3.295
+xcvn12.bi2                               3.295
+xcvn12.w1                          9.26972e-10
+xcvn12.g2a                                1.65
+xcvn13.w0                                3.295
+xcvn13.2                                 3.295
+xcvn13.4                                     0
+xcvn13.bi1                               3.295
+xcvn13.bi2                               3.295
+xcvn13.w1                          9.26972e-10
+xcvn13.g2a                                1.65
+xcvn14.w0                                3.295
+xcvn14.2                                 3.295
+xcvn14.4                                     0
+xcvn14.bi1                               3.295
+xcvn14.bi2                               3.295
+xcvn14.w1                          9.26972e-10
+xcvn14.g2a                                1.65
+xcvn15.w0                                3.295
+xcvn15.2                                 3.295
+xcvn15.4                                     0
+xcvn15.bi1                               3.295
+xcvn15.bi2                               3.295
+xcvn15.w1                          9.26972e-10
+xcvn15.g2a                                1.65
+xcvn16.w0                                3.295
+xcvn16.2                                 3.295
+xcvn16.4                                     0
+xcvn16.bi1                               3.295
+xcvn16.bi2                               3.295
+xcvn16.w1                          9.26972e-10
+xcvn16.g2a                                1.65
+tail                                   2.64457
+xq1.s1                             1.14673e-08
+xq1.t                                 0.434698
+xq2.s1                             1.15801e-08
+xq2.t                                 0.560695
+nbias                                 0.890856
+te                                    0.231807
+xq3.s1                             4.39668e-08
+xq3.t                                  1.83461
+re                                    0.234625
+xq4.s1                             1.07566e-08
+xq4.t                                 0.505258
+vdiff                                     0.01
+vtl                                    2.64457
+bvtail#branch                     -2.64457e-09
+bvdiff#branch                           -1e-11
+l.xl2.lmain#branch                 0.000848826
+l.xl2.lk10#branch                  0.000848826
+l.xl2.lk9#branch                   0.000848826
+l.xl2.lk8#branch                   0.000848826
+l.xl2.lk7#branch                   0.000848826
+l.xl2.lk6#branch                   0.000848826
+l.xl2.lk5#branch                   0.000848826
+l.xl2.lk4#branch                   0.000848826
+l.xl2.lk3#branch                   0.000848826
+l.xl2.lk2#branch                   0.000848826
+l.xl2.lk1#branch                   0.000848826
+l.xl1.lmain#branch                -0.000848826
+l.xl1.lk10#branch                 -0.000848826
+l.xl1.lk9#branch                  -0.000848826
+l.xl1.lk8#branch                  -0.000848826
+l.xl1.lk7#branch                  -0.000848826
+l.xl1.lk6#branch                  -0.000848826
+l.xl1.lk5#branch                  -0.000848826
+l.xl1.lk4#branch                  -0.000848826
+l.xl1.lk3#branch                  -0.000848826
+l.xl1.lk2#branch                  -0.000848826
+l.xl1.lk1#branch                  -0.000848826
+vct#branch                         1.45519e-11
+vsup#branch                       -5.87596e-05
+
+ Reference value :  0.00000e+00 Reference value :  8.85600e-11 Reference value :  1.92560e-10 Reference value :  2.90560e-10 Reference value :  3.60560e-10 Reference value :  4.64560e-10 Reference value :  5.68560e-10 Reference value :  6.72560e-10 Reference value :  7.66560e-10 Reference value :  8.70560e-10 Reference value :  9.72560e-10 Reference value :  1.07256e-09 Reference value :  1.17256e-09 Reference value :  1.27256e-09 Reference value :  1.37256e-09 Reference value :  1.47056e-09 Reference value :  1.56656e-09 Reference value :  1.66656e-09 Reference value :  1.69431e-09 Reference value :  1.79231e-09 Reference value :  1.88831e-09 Reference value :  1.98631e-09 Reference value :  2.03256e-09 Reference value :  2.12606e-09 Reference value :  2.22406e-09 Reference value :  2.32006e-09 Reference value :  2.41806e-09 Reference value :  2.51806e-09 Reference value :  2.57431e-09 Reference value :  2.66781e-09 Reference value :  2.76981e-09 Reference value :  2.81206e-09 Reference value :  2.86981e-09 Reference value :  2.89575e-09 Reference value :  2.99375e-09 Reference value :  3.08975e-09 Reference value :  3.17000e-09 Reference value :  3.23375e-09 Reference value :  3.29350e-09 Reference value :  3.38700e-09 Reference value :  3.48900e-09 Reference value :  3.52925e-09 Reference value :  3.62475e-09 Reference value :  3.72475e-09 Reference value :  3.82675e-09 Reference value :  3.92675e-09 Reference value :  4.00900e-09 Reference value :  4.10450e-09 Reference value :  4.20450e-09 Reference value :  4.24675e-09 Reference value :  4.33825e-09 Reference value :  4.43825e-09 Reference value :  4.54025e-09 Reference value :  4.63825e-09 Reference value :  4.74025e-09 Reference value :  4.81825e-09 Reference value :  4.90250e-09 Reference value :  5.00000e-09 Reference value :  5.03175e-09 Reference value :  5.08200e-09 Reference value :  5.17550e-09 Reference value :  5.27550e-09 Reference value :  5.37750e-09 Reference value :  5.47550e-09 Reference value :  5.50725e-09 Reference value :  5.59925e-09 Reference value :  5.69925e-09 Reference value :  5.80125e-09 Reference value :  5.89725e-09 Reference value :  5.99525e-09
+No. of Data Rows : 3044
+Doing analysis at TEMP = 125.000000 and TNOM = 27.000000
+
+Using SPARSE 1.3 as Direct Linear Solver
+ Reference value :  0.00000e+00
+No. of Data Rows : 1
+margin_rung 61500
+v(nbias) = 8.047516e-01
+v(te) = 1.591837e-01
+v(tail) = 2.657823e+00
+i(vsup) = -1.20122e-04
+Doing analysis at TEMP = 125.000000 and TNOM = 27.000000
+
+Using SPARSE 1.3 as Direct Linear Solver
+
+Initial Transient Solution
+--------------------------
+
+Node                                   Voltage
+----                                   -------
+vdd                                        3.3
+xl1.n02                                  3.305
+xl1.n03                                  3.305
+xl1.n04                                  3.305
+xl1.n05                                  3.305
+xl1.n06                                  3.305
+xl1.n07                                  3.305
+xl1.n08                                  3.305
+xl1.n09                                  3.305
+xl1.n10                                  3.305
+xl1.n11                                  3.305
+xl1.n12                                  3.305
+outp                                     3.305
+xl1.n20                                      0
+xl1.n21                                      0
+xl2.n02                                  3.295
+xl2.n03                                  3.295
+xl2.n04                                  3.295
+xl2.n05                                  3.295
+xl2.n06                                  3.295
+xl2.n07                                  3.295
+xl2.n08                                  3.295
+xl2.n09                                  3.295
+xl2.n10                                  3.295
+xl2.n11                                  3.295
+xl2.n12                                  3.295
+outn                                     3.295
+xl2.n20                                      0
+xl2.n21                                      0
+xc1.1                                    3.305
+vctrl                                     1.65
+xcvp1.w0                                 3.305
+xcvp1.2                                  3.305
+xcvp1.4                                      0
+xcvp1.bi1                                3.305
+xcvp1.bi2                                3.305
+xcvp1.w1                           9.29778e-10
+xcvp1.g2a                                 1.65
+xcvp2.w0                                 3.305
+xcvp2.2                                  3.305
+xcvp2.4                                      0
+xcvp2.bi1                                3.305
+xcvp2.bi2                                3.305
+xcvp2.w1                           9.29778e-10
+xcvp2.g2a                                 1.65
+xcvp3.w0                                 3.305
+xcvp3.2                                  3.305
+xcvp3.4                                      0
+xcvp3.bi1                                3.305
+xcvp3.bi2                                3.305
+xcvp3.w1                           9.29778e-10
+xcvp3.g2a                                 1.65
+xcvp4.w0                                 3.305
+xcvp4.2                                  3.305
+xcvp4.4                                      0
+xcvp4.bi1                                3.305
+xcvp4.bi2                                3.305
+xcvp4.w1                           9.29778e-10
+xcvp4.g2a                                 1.65
+xcvp5.w0                                 3.305
+xcvp5.2                                  3.305
+xcvp5.4                                      0
+xcvp5.bi1                                3.305
+xcvp5.bi2                                3.305
+xcvp5.w1                           9.29778e-10
+xcvp5.g2a                                 1.65
+xcvp6.w0                                 3.305
+xcvp6.2                                  3.305
+xcvp6.4                                      0
+xcvp6.bi1                                3.305
+xcvp6.bi2                                3.305
+xcvp6.w1                           9.29778e-10
+xcvp6.g2a                                 1.65
+xcvp7.w0                                 3.305
+xcvp7.2                                  3.305
+xcvp7.4                                      0
+xcvp7.bi1                                3.305
+xcvp7.bi2                                3.305
+xcvp7.w1                           9.29778e-10
+xcvp7.g2a                                 1.65
+xcvp8.w0                                 3.305
+xcvp8.2                                  3.305
+xcvp8.4                                      0
+xcvp8.bi1                                3.305
+xcvp8.bi2                                3.305
+xcvp8.w1                           9.29778e-10
+xcvp8.g2a                                 1.65
+xcvp9.w0                                 3.305
+xcvp9.2                                  3.305
+xcvp9.4                                      0
+xcvp9.bi1                                3.305
+xcvp9.bi2                                3.305
+xcvp9.w1                           9.29778e-10
+xcvp9.g2a                                 1.65
+xcvp10.w0                                3.305
+xcvp10.2                                 3.305
+xcvp10.4                                     0
+xcvp10.bi1                               3.305
+xcvp10.bi2                               3.305
+xcvp10.w1                          9.29778e-10
+xcvp10.g2a                                1.65
+xcvp11.w0                                3.305
+xcvp11.2                                 3.305
+xcvp11.4                                     0
+xcvp11.bi1                               3.305
+xcvp11.bi2                               3.305
+xcvp11.w1                          9.29778e-10
+xcvp11.g2a                                1.65
+xcvp12.w0                                3.305
+xcvp12.2                                 3.305
+xcvp12.4                                     0
+xcvp12.bi1                               3.305
+xcvp12.bi2                               3.305
+xcvp12.w1                          9.29778e-10
+xcvp12.g2a                                1.65
+xcvp13.w0                                3.305
+xcvp13.2                                 3.305
+xcvp13.4                                     0
+xcvp13.bi1                               3.305
+xcvp13.bi2                               3.305
+xcvp13.w1                          9.29778e-10
+xcvp13.g2a                                1.65
+xcvp14.w0                                3.305
+xcvp14.2                                 3.305
+xcvp14.4                                     0
+xcvp14.bi1                               3.305
+xcvp14.bi2                               3.305
+xcvp14.w1                          9.29778e-10
+xcvp14.g2a                                1.65
+xcvp15.w0                                3.305
+xcvp15.2                                 3.305
+xcvp15.4                                     0
+xcvp15.bi1                               3.305
+xcvp15.bi2                               3.305
+xcvp15.w1                          9.29778e-10
+xcvp15.g2a                                1.65
+xcvp16.w0                                3.305
+xcvp16.2                                 3.305
+xcvp16.4                                     0
+xcvp16.bi1                               3.305
+xcvp16.bi2                               3.305
+xcvp16.w1                          9.29778e-10
+xcvp16.g2a                                1.65
+xcvn1.w0                                 3.295
+xcvn1.2                                  3.295
+xcvn1.4                                      0
+xcvn1.bi1                                3.295
+xcvn1.bi2                                3.295
+xcvn1.w1                           9.26972e-10
+xcvn1.g2a                                 1.65
+xcvn2.w0                                 3.295
+xcvn2.2                                  3.295
+xcvn2.4                                      0
+xcvn2.bi1                                3.295
+xcvn2.bi2                                3.295
+xcvn2.w1                           9.26972e-10
+xcvn2.g2a                                 1.65
+xcvn3.w0                                 3.295
+xcvn3.2                                  3.295
+xcvn3.4                                      0
+xcvn3.bi1                                3.295
+xcvn3.bi2                                3.295
+xcvn3.w1                           9.26972e-10
+xcvn3.g2a                                 1.65
+xcvn4.w0                                 3.295
+xcvn4.2                                  3.295
+xcvn4.4                                      0
+xcvn4.bi1                                3.295
+xcvn4.bi2                                3.295
+xcvn4.w1                           9.26972e-10
+xcvn4.g2a                                 1.65
+xcvn5.w0                                 3.295
+xcvn5.2                                  3.295
+xcvn5.4                                      0
+xcvn5.bi1                                3.295
+xcvn5.bi2                                3.295
+xcvn5.w1                           9.26972e-10
+xcvn5.g2a                                 1.65
+xcvn6.w0                                 3.295
+xcvn6.2                                  3.295
+xcvn6.4                                      0
+xcvn6.bi1                                3.295
+xcvn6.bi2                                3.295
+xcvn6.w1                           9.26972e-10
+xcvn6.g2a                                 1.65
+xcvn7.w0                                 3.295
+xcvn7.2                                  3.295
+xcvn7.4                                      0
+xcvn7.bi1                                3.295
+xcvn7.bi2                                3.295
+xcvn7.w1                           9.26972e-10
+xcvn7.g2a                                 1.65
+xcvn8.w0                                 3.295
+xcvn8.2                                  3.295
+xcvn8.4                                      0
+xcvn8.bi1                                3.295
+xcvn8.bi2                                3.295
+xcvn8.w1                           9.26972e-10
+xcvn8.g2a                                 1.65
+xcvn9.w0                                 3.295
+xcvn9.2                                  3.295
+xcvn9.4                                      0
+xcvn9.bi1                                3.295
+xcvn9.bi2                                3.295
+xcvn9.w1                           9.26972e-10
+xcvn9.g2a                                 1.65
+xcvn10.w0                                3.295
+xcvn10.2                                 3.295
+xcvn10.4                                     0
+xcvn10.bi1                               3.295
+xcvn10.bi2                               3.295
+xcvn10.w1                          9.26972e-10
+xcvn10.g2a                                1.65
+xcvn11.w0                                3.295
+xcvn11.2                                 3.295
+xcvn11.4                                     0
+xcvn11.bi1                               3.295
+xcvn11.bi2                               3.295
+xcvn11.w1                          9.26972e-10
+xcvn11.g2a                                1.65
+xcvn12.w0                                3.295
+xcvn12.2                                 3.295
+xcvn12.4                                     0
+xcvn12.bi1                               3.295
+xcvn12.bi2                               3.295
+xcvn12.w1                          9.26972e-10
+xcvn12.g2a                                1.65
+xcvn13.w0                                3.295
+xcvn13.2                                 3.295
+xcvn13.4                                     0
+xcvn13.bi1                               3.295
+xcvn13.bi2                               3.295
+xcvn13.w1                          9.26972e-10
+xcvn13.g2a                                1.65
+xcvn14.w0                                3.295
+xcvn14.2                                 3.295
+xcvn14.4                                     0
+xcvn14.bi1                               3.295
+xcvn14.bi2                               3.295
+xcvn14.w1                          9.26972e-10
+xcvn14.g2a                                1.65
+xcvn15.w0                                3.295
+xcvn15.2                                 3.295
+xcvn15.4                                     0
+xcvn15.bi1                               3.295
+xcvn15.bi2                               3.295
+xcvn15.w1                          9.26972e-10
+xcvn15.g2a                                1.65
+xcvn16.w0                                3.295
+xcvn16.2                                 3.295
+xcvn16.4                                     0
+xcvn16.bi1                               3.295
+xcvn16.bi2                               3.295
+xcvn16.w1                          9.26972e-10
+xcvn16.g2a                                1.65
+tail                                   2.65839
+xq1.s1                             1.13372e-08
+xq1.t                                 0.291819
+xq2.s1                             1.14119e-08
+xq2.t                                 0.377535
+nbias                                 0.804752
+te                                    0.159185
+xq3.s1                              4.2047e-08
+xq3.t                                  1.30526
+re                                    0.162121
+xq4.s1                             1.05794e-08
+xq4.t                                 0.341889
+vdiff                                     0.01
+vtl                                    2.65839
+bvtail#branch                     -2.65839e-09
+bvdiff#branch                           -1e-11
+l.xl2.lmain#branch                 0.000848826
+l.xl2.lk10#branch                  0.000848826
+l.xl2.lk9#branch                   0.000848826
+l.xl2.lk8#branch                   0.000848826
+l.xl2.lk7#branch                   0.000848826
+l.xl2.lk6#branch                   0.000848826
+l.xl2.lk5#branch                   0.000848826
+l.xl2.lk4#branch                   0.000848826
+l.xl2.lk3#branch                   0.000848826
+l.xl2.lk2#branch                   0.000848826
+l.xl2.lk1#branch                   0.000848826
+l.xl1.lmain#branch                -0.000848826
+l.xl1.lk10#branch                 -0.000848826
+l.xl1.lk9#branch                  -0.000848826
+l.xl1.lk8#branch                  -0.000848826
+l.xl1.lk7#branch                  -0.000848826
+l.xl1.lk6#branch                  -0.000848826
+l.xl1.lk5#branch                  -0.000848826
+l.xl1.lk4#branch                  -0.000848826
+l.xl1.lk3#branch                  -0.000848826
+l.xl1.lk2#branch                  -0.000848826
+l.xl1.lk1#branch                  -0.000848826
+vct#branch                         1.45519e-11
+vsup#branch                       -4.05731e-05
+
+ Reference value :  0.00000e+00 Reference value :  9.05600e-11 Reference value :  1.92560e-10 Reference value :  2.88560e-10 Reference value :  3.90560e-10 Reference value :  4.94560e-10 Reference value :  5.22310e-10 Reference value :  6.26310e-10 Reference value :  7.10560e-10 Reference value :  8.10060e-10 Reference value :  9.12060e-10 Reference value :  1.01006e-09 Reference value :  1.11006e-09 Reference value :  1.21406e-09 Reference value :  1.31206e-09 Reference value :  1.41206e-09 Reference value :  1.50606e-09 Reference value :  1.52981e-09 Reference value :  1.55956e-09 Reference value :  1.65756e-09 Reference value :  1.68981e-09 Reference value :  1.77356e-09 Reference value :  1.78575e-09 Reference value :  1.88125e-09 Reference value :  1.98125e-09 Reference value :  2.07325e-09 Reference value :  2.17125e-09 Reference value :  2.22550e-09 Reference value :  2.28325e-09 Reference value :  2.30850e-09 Reference value :  2.39275e-09 Reference value :  2.45850e-09 Reference value :  2.55000e-09 Reference value :  2.58375e-09 Reference value :  2.63600e-09 Reference value :  2.73550e-09 Reference value :  2.81775e-09 Reference value :  2.90925e-09 Reference value :  2.94300e-09 Reference value :  3.03100e-09 Reference value :  3.05731e-09 Reference value :  3.08340e-09 Reference value :  3.18140e-09 Reference value :  3.27340e-09 Reference value :  3.30340e-09 Reference value :  3.39490e-09 Reference value :  3.47315e-09 Reference value :  3.56665e-09 Reference value :  3.66265e-09 Reference value :  3.71490e-09 Reference value :  3.79265e-09 Reference value :  3.82840e-09 Reference value :  3.85365e-09 Reference value :  3.89190e-09 Reference value :  3.97940e-09 Reference value :  4.07365e-09 Reference value :  4.17315e-09 Reference value :  4.20090e-09 Reference value :  4.29315e-09 Reference value :  4.38865e-09 Reference value :  4.42290e-09 Reference value :  4.44640e-09 Reference value :  4.47365e-09 Reference value :  4.50165e-09 Reference value :  4.59515e-09 Reference value :  4.62890e-09 Reference value :  4.66915e-09 Reference value :  4.71090e-09 Reference value :  4.80040e-09 Reference value :  4.85465e-09 Reference value :  4.92440e-09 Reference value :  4.95165e-09 Reference value :  5.04365e-09 Reference value :  5.08390e-09 Reference value :  5.17140e-09 Reference value :  5.19740e-09 Reference value :  5.28290e-09 Reference value :  5.38090e-09 Reference value :  5.40865e-09 Reference value :  5.44440e-09 Reference value :  5.47415e-09 Reference value :  5.55240e-09 Reference value :  5.58365e-09 Reference value :  5.62590e-09 Reference value :  5.71940e-09 Reference value :  5.81340e-09 Reference value :  5.86965e-09 Reference value :  5.89490e-09 Reference value :  5.93065e-09 Reference value :  5.98290e-09
+No. of Data Rows : 3130
+Doing analysis at TEMP = 125.000000 and TNOM = 27.000000
+
+Using SPARSE 1.3 as Direct Linear Solver
+ Reference value :  0.00000e+00
+No. of Data Rows : 1
+margin_rung 82000
+v(nbias) = 7.568486e-01
+v(te) = 1.210589e-01
+v(tail) = 2.667848e+00
+i(vsup) = -9.15285e-05
+Doing analysis at TEMP = 125.000000 and TNOM = 27.000000
+
+Using SPARSE 1.3 as Direct Linear Solver
+
+Initial Transient Solution
+--------------------------
+
+Node                                   Voltage
+----                                   -------
+vdd                                        3.3
+xl1.n02                                  3.305
+xl1.n03                                  3.305
+xl1.n04                                  3.305
+xl1.n05                                  3.305
+xl1.n06                                  3.305
+xl1.n07                                  3.305
+xl1.n08                                  3.305
+xl1.n09                                  3.305
+xl1.n10                                  3.305
+xl1.n11                                  3.305
+xl1.n12                                  3.305
+outp                                     3.305
+xl1.n20                                      0
+xl1.n21                                      0
+xl2.n02                                  3.295
+xl2.n03                                  3.295
+xl2.n04                                  3.295
+xl2.n05                                  3.295
+xl2.n06                                  3.295
+xl2.n07                                  3.295
+xl2.n08                                  3.295
+xl2.n09                                  3.295
+xl2.n10                                  3.295
+xl2.n11                                  3.295
+xl2.n12                                  3.295
+outn                                     3.295
+xl2.n20                                      0
+xl2.n21                                      0
+xc1.1                                    3.305
+vctrl                                     1.65
+xcvp1.w0                                 3.305
+xcvp1.2                                  3.305
+xcvp1.4                                      0
+xcvp1.bi1                                3.305
+xcvp1.bi2                                3.305
+xcvp1.w1                           9.29778e-10
+xcvp1.g2a                                 1.65
+xcvp2.w0                                 3.305
+xcvp2.2                                  3.305
+xcvp2.4                                      0
+xcvp2.bi1                                3.305
+xcvp2.bi2                                3.305
+xcvp2.w1                           9.29778e-10
+xcvp2.g2a                                 1.65
+xcvp3.w0                                 3.305
+xcvp3.2                                  3.305
+xcvp3.4                                      0
+xcvp3.bi1                                3.305
+xcvp3.bi2                                3.305
+xcvp3.w1                           9.29778e-10
+xcvp3.g2a                                 1.65
+xcvp4.w0                                 3.305
+xcvp4.2                                  3.305
+xcvp4.4                                      0
+xcvp4.bi1                                3.305
+xcvp4.bi2                                3.305
+xcvp4.w1                           9.29778e-10
+xcvp4.g2a                                 1.65
+xcvp5.w0                                 3.305
+xcvp5.2                                  3.305
+xcvp5.4                                      0
+xcvp5.bi1                                3.305
+xcvp5.bi2                                3.305
+xcvp5.w1                           9.29778e-10
+xcvp5.g2a                                 1.65
+xcvp6.w0                                 3.305
+xcvp6.2                                  3.305
+xcvp6.4                                      0
+xcvp6.bi1                                3.305
+xcvp6.bi2                                3.305
+xcvp6.w1                           9.29778e-10
+xcvp6.g2a                                 1.65
+xcvp7.w0                                 3.305
+xcvp7.2                                  3.305
+xcvp7.4                                      0
+xcvp7.bi1                                3.305
+xcvp7.bi2                                3.305
+xcvp7.w1                           9.29778e-10
+xcvp7.g2a                                 1.65
+xcvp8.w0                                 3.305
+xcvp8.2                                  3.305
+xcvp8.4                                      0
+xcvp8.bi1                                3.305
+xcvp8.bi2                                3.305
+xcvp8.w1                           9.29778e-10
+xcvp8.g2a                                 1.65
+xcvp9.w0                                 3.305
+xcvp9.2                                  3.305
+xcvp9.4                                      0
+xcvp9.bi1                                3.305
+xcvp9.bi2                                3.305
+xcvp9.w1                           9.29778e-10
+xcvp9.g2a                                 1.65
+xcvp10.w0                                3.305
+xcvp10.2                                 3.305
+xcvp10.4                                     0
+xcvp10.bi1                               3.305
+xcvp10.bi2                               3.305
+xcvp10.w1                          9.29778e-10
+xcvp10.g2a                                1.65
+xcvp11.w0                                3.305
+xcvp11.2                                 3.305
+xcvp11.4                                     0
+xcvp11.bi1                               3.305
+xcvp11.bi2                               3.305
+xcvp11.w1                          9.29778e-10
+xcvp11.g2a                                1.65
+xcvp12.w0                                3.305
+xcvp12.2                                 3.305
+xcvp12.4                                     0
+xcvp12.bi1                               3.305
+xcvp12.bi2                               3.305
+xcvp12.w1                          9.29778e-10
+xcvp12.g2a                                1.65
+xcvp13.w0                                3.305
+xcvp13.2                                 3.305
+xcvp13.4                                     0
+xcvp13.bi1                               3.305
+xcvp13.bi2                               3.305
+xcvp13.w1                          9.29778e-10
+xcvp13.g2a                                1.65
+xcvp14.w0                                3.305
+xcvp14.2                                 3.305
+xcvp14.4                                     0
+xcvp14.bi1                               3.305
+xcvp14.bi2                               3.305
+xcvp14.w1                          9.29778e-10
+xcvp14.g2a                                1.65
+xcvp15.w0                                3.305
+xcvp15.2                                 3.305
+xcvp15.4                                     0
+xcvp15.bi1                               3.305
+xcvp15.bi2                               3.305
+xcvp15.w1                          9.29778e-10
+xcvp15.g2a                                1.65
+xcvp16.w0                                3.305
+xcvp16.2                                 3.305
+xcvp16.4                                     0
+xcvp16.bi1                               3.305
+xcvp16.bi2                               3.305
+xcvp16.w1                          9.29778e-10
+xcvp16.g2a                                1.65
+xcvn1.w0                                 3.295
+xcvn1.2                                  3.295
+xcvn1.4                                      0
+xcvn1.bi1                                3.295
+xcvn1.bi2                                3.295
+xcvn1.w1                           9.26972e-10
+xcvn1.g2a                                 1.65
+xcvn2.w0                                 3.295
+xcvn2.2                                  3.295
+xcvn2.4                                      0
+xcvn2.bi1                                3.295
+xcvn2.bi2                                3.295
+xcvn2.w1                           9.26972e-10
+xcvn2.g2a                                 1.65
+xcvn3.w0                                 3.295
+xcvn3.2                                  3.295
+xcvn3.4                                      0
+xcvn3.bi1                                3.295
+xcvn3.bi2                                3.295
+xcvn3.w1                           9.26972e-10
+xcvn3.g2a                                 1.65
+xcvn4.w0                                 3.295
+xcvn4.2                                  3.295
+xcvn4.4                                      0
+xcvn4.bi1                                3.295
+xcvn4.bi2                                3.295
+xcvn4.w1                           9.26972e-10
+xcvn4.g2a                                 1.65
+xcvn5.w0                                 3.295
+xcvn5.2                                  3.295
+xcvn5.4                                      0
+xcvn5.bi1                                3.295
+xcvn5.bi2                                3.295
+xcvn5.w1                           9.26972e-10
+xcvn5.g2a                                 1.65
+xcvn6.w0                                 3.295
+xcvn6.2                                  3.295
+xcvn6.4                                      0
+xcvn6.bi1                                3.295
+xcvn6.bi2                                3.295
+xcvn6.w1                           9.26972e-10
+xcvn6.g2a                                 1.65
+xcvn7.w0                                 3.295
+xcvn7.2                                  3.295
+xcvn7.4                                      0
+xcvn7.bi1                                3.295
+xcvn7.bi2                                3.295
+xcvn7.w1                           9.26972e-10
+xcvn7.g2a                                 1.65
+xcvn8.w0                                 3.295
+xcvn8.2                                  3.295
+xcvn8.4                                      0
+xcvn8.bi1                                3.295
+xcvn8.bi2                                3.295
+xcvn8.w1                           9.26972e-10
+xcvn8.g2a                                 1.65
+xcvn9.w0                                 3.295
+xcvn9.2                                  3.295
+xcvn9.4                                      0
+xcvn9.bi1                                3.295
+xcvn9.bi2                                3.295
+xcvn9.w1                           9.26972e-10
+xcvn9.g2a                                 1.65
+xcvn10.w0                                3.295
+xcvn10.2                                 3.295
+xcvn10.4                                     0
+xcvn10.bi1                               3.295
+xcvn10.bi2                               3.295
+xcvn10.w1                          9.26972e-10
+xcvn10.g2a                                1.65
+xcvn11.w0                                3.295
+xcvn11.2                                 3.295
+xcvn11.4                                     0
+xcvn11.bi1                               3.295
+xcvn11.bi2                               3.295
+xcvn11.w1                          9.26972e-10
+xcvn11.g2a                                1.65
+xcvn12.w0                                3.295
+xcvn12.2                                 3.295
+xcvn12.4                                     0
+xcvn12.bi1                               3.295
+xcvn12.bi2                               3.295
+xcvn12.w1                          9.26972e-10
+xcvn12.g2a                                1.65
+xcvn13.w0                                3.295
+xcvn13.2                                 3.295
+xcvn13.4                                     0
+xcvn13.bi1                               3.295
+xcvn13.bi2                               3.295
+xcvn13.w1                          9.26972e-10
+xcvn13.g2a                                1.65
+xcvn14.w0                                3.295
+xcvn14.2                                 3.295
+xcvn14.4                                     0
+xcvn14.bi1                               3.295
+xcvn14.bi2                               3.295
+xcvn14.w1                          9.26972e-10
+xcvn14.g2a                                1.65
+xcvn15.w0                                3.295
+xcvn15.2                                 3.295
+xcvn15.4                                     0
+xcvn15.bi1                               3.295
+xcvn15.bi2                               3.295
+xcvn15.w1                          9.26972e-10
+xcvn15.g2a                                1.65
+xcvn16.w0                                3.295
+xcvn16.2                                 3.295
+xcvn16.4                                     0
+xcvn16.bi1                               3.295
+xcvn16.bi2                               3.295
+xcvn16.w1                          9.26972e-10
+xcvn16.g2a                                1.65
+tail                                   2.66836
+xq1.s1                              1.1271e-08
+xq1.t                                 0.218347
+xq2.s1                              1.1326e-08
+xq2.t                                 0.282915
+nbias                                 0.756849
+te                                     0.12106
+xq3.s1                             4.10206e-08
+xq3.t                                  1.01195
+re                                    0.123995
+xq4.s1                             1.04876e-08
+xq4.t                                  0.25751
+vdiff                                     0.01
+vtl                                    2.66836
+bvtail#branch                     -2.66836e-09
+bvdiff#branch                           -1e-11
+l.xl2.lmain#branch                 0.000848826
+l.xl2.lk10#branch                  0.000848826
+l.xl2.lk9#branch                   0.000848826
+l.xl2.lk8#branch                   0.000848826
+l.xl2.lk7#branch                   0.000848826
+l.xl2.lk6#branch                   0.000848826
+l.xl2.lk5#branch                   0.000848826
+l.xl2.lk4#branch                   0.000848826
+l.xl2.lk3#branch                   0.000848826
+l.xl2.lk2#branch                   0.000848826
+l.xl2.lk1#branch                   0.000848826
+l.xl1.lmain#branch                -0.000848826
+l.xl1.lk10#branch                 -0.000848826
+l.xl1.lk9#branch                  -0.000848826
+l.xl1.lk8#branch                  -0.000848826
+l.xl1.lk7#branch                  -0.000848826
+l.xl1.lk6#branch                  -0.000848826
+l.xl1.lk5#branch                  -0.000848826
+l.xl1.lk4#branch                  -0.000848826
+l.xl1.lk3#branch                  -0.000848826
+l.xl1.lk2#branch                  -0.000848826
+l.xl1.lk1#branch                  -0.000848826
+vct#branch                         1.45519e-11
+vsup#branch                        -3.1014e-05
+
+ Reference value :  0.00000e+00 Reference value :  9.05600e-11 Reference value :  1.96560e-10 Reference value :  2.96560e-10 Reference value :  3.98560e-10 Reference value :  5.06560e-10 Reference value :  6.12560e-10 Reference value :  7.16560e-10 Reference value :  8.22560e-10 Reference value :  9.28560e-10 Reference value :  1.03256e-09 Reference value :  1.13656e-09 Reference value :  1.23656e-09 Reference value :  1.29281e-09 Reference value :  1.39031e-09 Reference value :  1.48831e-09 Reference value :  1.52006e-09 Reference value :  1.61606e-09 Reference value :  1.71406e-09 Reference value :  1.75431e-09 Reference value :  1.84181e-09 Reference value :  1.87356e-09 Reference value :  1.92581e-09 Reference value :  1.92731e-09 Reference value :  2.00131e-09 Reference value :  2.08281e-09 Reference value :  2.14906e-09 Reference value :  2.23481e-09 Reference value :  2.28056e-09 Reference value :  2.30206e-09 Reference value :  2.30756e-09 Reference value :  2.40106e-09 Reference value :  2.46731e-09 Reference value :  2.50906e-09 Reference value :  2.53431e-09 Reference value :  2.53831e-09 Reference value :  2.56556e-09 Reference value :  2.60131e-09 Reference value :  2.62906e-09 Reference value :  2.71131e-09 Reference value :  2.77506e-09 Reference value :  2.81481e-09 Reference value :  2.86056e-09 Reference value :  2.88581e-09 Reference value :  2.91556e-09 Reference value :  2.99981e-09 Reference value :  3.08731e-09 Reference value :  3.09931e-09 Reference value :  3.19281e-09 Reference value :  3.22256e-09 Reference value :  3.25031e-09 Reference value :  3.25431e-09 Reference value :  3.32206e-09 Reference value :  3.34531e-09 Reference value :  3.38156e-09 Reference value :  3.46731e-09 Reference value :  3.48856e-09 Reference value :  3.55881e-09 Reference value :  3.58231e-09 Reference value :  3.60556e-09 Reference value :  3.63556e-09 Reference value :  3.70731e-09 Reference value :  3.73256e-09 Reference value :  3.76231e-09 Reference value :  3.84031e-09 Reference value :  3.88056e-09 Reference value :  3.95831e-09 Reference value :  3.98556e-09 Reference value :  4.03181e-09 Reference value :  4.05706e-09 Reference value :  4.13131e-09 Reference value :  4.16906e-09 Reference value :  4.17487e-09 Reference value :  4.25100e-09 Reference value :  4.27825e-09 Reference value :  4.30600e-09 Reference value :  4.40200e-09 Reference value :  4.45425e-09 Reference value :  4.53600e-09 Reference value :  4.62950e-09 Reference value :  4.71950e-09 Reference value :  4.74925e-09 Reference value :  4.77125e-09 Reference value :  4.82500e-09 Reference value :  4.87875e-09 Reference value :  4.89025e-09 Reference value :  4.91550e-09 Reference value :  4.95775e-09 Reference value :  4.95869e-09 Reference value :  4.97856e-09 Reference value :  5.00581e-09 Reference value :  5.01612e-09 Reference value :  5.03875e-09 Reference value :  5.06950e-09 Reference value :  5.10125e-09 Reference value :  5.13750e-09 Reference value :  5.16725e-09 Reference value :  5.17675e-09 Reference value :  5.18337e-09 Reference value :  5.22290e-09 Reference value :  5.24659e-09 Reference value :  5.34059e-09 Reference value :  5.39684e-09 Reference value :  5.42459e-09 Reference value :  5.45209e-09 Reference value :  5.54159e-09 Reference value :  5.54959e-09 Reference value :  5.58084e-09 Reference value :  5.59884e-09 Reference value :  5.62609e-09 Reference value :  5.64240e-09 Reference value :  5.67053e-09 Reference value :  5.68203e-09 Reference value :  5.69531e-09 Reference value :  5.71500e-09 Reference value :  5.73500e-09 Reference value :  5.76025e-09 Reference value :  5.79650e-09 Reference value :  5.80600e-09 Reference value :  5.83437e-09 Reference value :  5.86212e-09 Reference value :  5.87412e-09 Reference value :  5.90587e-09 Reference value :  5.93112e-09
+No. of Data Rows : 3277
+Doing analysis at TEMP = 125.000000 and TNOM = 27.000000
+
+Using SPARSE 1.3 as Direct Linear Solver
+ Reference value :  0.00000e+00
+No. of Data Rows : 1
+margin_rung 123000
+v(nbias) = 7.034148e-01
+v(te) = 8.165771e-02
+v(tail) = 2.682152e+00
+i(vsup) = -6.19466e-05
+Doing analysis at TEMP = 125.000000 and TNOM = 27.000000
+
+Using SPARSE 1.3 as Direct Linear Solver
+
+Initial Transient Solution
+--------------------------
+
+Node                                   Voltage
+----                                   -------
+vdd                                        3.3
+xl1.n02                                  3.305
+xl1.n03                                  3.305
+xl1.n04                                  3.305
+xl1.n05                                  3.305
+xl1.n06                                  3.305
+xl1.n07                                  3.305
+xl1.n08                                  3.305
+xl1.n09                                  3.305
+xl1.n10                                  3.305
+xl1.n11                                  3.305
+xl1.n12                                  3.305
+outp                                     3.305
+xl1.n20                                      0
+xl1.n21                                      0
+xl2.n02                                  3.295
+xl2.n03                                  3.295
+xl2.n04                                  3.295
+xl2.n05                                  3.295
+xl2.n06                                  3.295
+xl2.n07                                  3.295
+xl2.n08                                  3.295
+xl2.n09                                  3.295
+xl2.n10                                  3.295
+xl2.n11                                  3.295
+xl2.n12                                  3.295
+outn                                     3.295
+xl2.n20                                      0
+xl2.n21                                      0
+xc1.1                                    3.305
+vctrl                                     1.65
+xcvp1.w0                                 3.305
+xcvp1.2                                  3.305
+xcvp1.4                                      0
+xcvp1.bi1                                3.305
+xcvp1.bi2                                3.305
+xcvp1.w1                           9.29778e-10
+xcvp1.g2a                                 1.65
+xcvp2.w0                                 3.305
+xcvp2.2                                  3.305
+xcvp2.4                                      0
+xcvp2.bi1                                3.305
+xcvp2.bi2                                3.305
+xcvp2.w1                           9.29778e-10
+xcvp2.g2a                                 1.65
+xcvp3.w0                                 3.305
+xcvp3.2                                  3.305
+xcvp3.4                                      0
+xcvp3.bi1                                3.305
+xcvp3.bi2                                3.305
+xcvp3.w1                           9.29778e-10
+xcvp3.g2a                                 1.65
+xcvp4.w0                                 3.305
+xcvp4.2                                  3.305
+xcvp4.4                                      0
+xcvp4.bi1                                3.305
+xcvp4.bi2                                3.305
+xcvp4.w1                           9.29778e-10
+xcvp4.g2a                                 1.65
+xcvp5.w0                                 3.305
+xcvp5.2                                  3.305
+xcvp5.4                                      0
+xcvp5.bi1                                3.305
+xcvp5.bi2                                3.305
+xcvp5.w1                           9.29778e-10
+xcvp5.g2a                                 1.65
+xcvp6.w0                                 3.305
+xcvp6.2                                  3.305
+xcvp6.4                                      0
+xcvp6.bi1                                3.305
+xcvp6.bi2                                3.305
+xcvp6.w1                           9.29778e-10
+xcvp6.g2a                                 1.65
+xcvp7.w0                                 3.305
+xcvp7.2                                  3.305
+xcvp7.4                                      0
+xcvp7.bi1                                3.305
+xcvp7.bi2                                3.305
+xcvp7.w1                           9.29778e-10
+xcvp7.g2a                                 1.65
+xcvp8.w0                                 3.305
+xcvp8.2                                  3.305
+xcvp8.4                                      0
+xcvp8.bi1                                3.305
+xcvp8.bi2                                3.305
+xcvp8.w1                           9.29778e-10
+xcvp8.g2a                                 1.65
+xcvp9.w0                                 3.305
+xcvp9.2                                  3.305
+xcvp9.4                                      0
+xcvp9.bi1                                3.305
+xcvp9.bi2                                3.305
+xcvp9.w1                           9.29778e-10
+xcvp9.g2a                                 1.65
+xcvp10.w0                                3.305
+xcvp10.2                                 3.305
+xcvp10.4                                     0
+xcvp10.bi1                               3.305
+xcvp10.bi2                               3.305
+xcvp10.w1                          9.29778e-10
+xcvp10.g2a                                1.65
+xcvp11.w0                                3.305
+xcvp11.2                                 3.305
+xcvp11.4                                     0
+xcvp11.bi1                               3.305
+xcvp11.bi2                               3.305
+xcvp11.w1                          9.29778e-10
+xcvp11.g2a                                1.65
+xcvp12.w0                                3.305
+xcvp12.2                                 3.305
+xcvp12.4                                     0
+xcvp12.bi1                               3.305
+xcvp12.bi2                               3.305
+xcvp12.w1                          9.29778e-10
+xcvp12.g2a                                1.65
+xcvp13.w0                                3.305
+xcvp13.2                                 3.305
+xcvp13.4                                     0
+xcvp13.bi1                               3.305
+xcvp13.bi2                               3.305
+xcvp13.w1                          9.29778e-10
+xcvp13.g2a                                1.65
+xcvp14.w0                                3.305
+xcvp14.2                                 3.305
+xcvp14.4                                     0
+xcvp14.bi1                               3.305
+xcvp14.bi2                               3.305
+xcvp14.w1                          9.29778e-10
+xcvp14.g2a                                1.65
+xcvp15.w0                                3.305
+xcvp15.2                                 3.305
+xcvp15.4                                     0
+xcvp15.bi1                               3.305
+xcvp15.bi2                               3.305
+xcvp15.w1                          9.29778e-10
+xcvp15.g2a                                1.65
+xcvp16.w0                                3.305
+xcvp16.2                                 3.305
+xcvp16.4                                     0
+xcvp16.bi1                               3.305
+xcvp16.bi2                               3.305
+xcvp16.w1                          9.29778e-10
+xcvp16.g2a                                1.65
+xcvn1.w0                                 3.295
+xcvn1.2                                  3.295
+xcvn1.4                                      0
+xcvn1.bi1                                3.295
+xcvn1.bi2                                3.295
+xcvn1.w1                           9.26972e-10
+xcvn1.g2a                                 1.65
+xcvn2.w0                                 3.295
+xcvn2.2                                  3.295
+xcvn2.4                                      0
+xcvn2.bi1                                3.295
+xcvn2.bi2                                3.295
+xcvn2.w1                           9.26972e-10
+xcvn2.g2a                                 1.65
+xcvn3.w0                                 3.295
+xcvn3.2                                  3.295
+xcvn3.4                                      0
+xcvn3.bi1                                3.295
+xcvn3.bi2                                3.295
+xcvn3.w1                           9.26972e-10
+xcvn3.g2a                                 1.65
+xcvn4.w0                                 3.295
+xcvn4.2                                  3.295
+xcvn4.4                                      0
+xcvn4.bi1                                3.295
+xcvn4.bi2                                3.295
+xcvn4.w1                           9.26972e-10
+xcvn4.g2a                                 1.65
+xcvn5.w0                                 3.295
+xcvn5.2                                  3.295
+xcvn5.4                                      0
+xcvn5.bi1                                3.295
+xcvn5.bi2                                3.295
+xcvn5.w1                           9.26972e-10
+xcvn5.g2a                                 1.65
+xcvn6.w0                                 3.295
+xcvn6.2                                  3.295
+xcvn6.4                                      0
+xcvn6.bi1                                3.295
+xcvn6.bi2                                3.295
+xcvn6.w1                           9.26972e-10
+xcvn6.g2a                                 1.65
+xcvn7.w0                                 3.295
+xcvn7.2                                  3.295
+xcvn7.4                                      0
+xcvn7.bi1                                3.295
+xcvn7.bi2                                3.295
+xcvn7.w1                           9.26972e-10
+xcvn7.g2a                                 1.65
+xcvn8.w0                                 3.295
+xcvn8.2                                  3.295
+xcvn8.4                                      0
+xcvn8.bi1                                3.295
+xcvn8.bi2                                3.295
+xcvn8.w1                           9.26972e-10
+xcvn8.g2a                                 1.65
+xcvn9.w0                                 3.295
+xcvn9.2                                  3.295
+xcvn9.4                                      0
+xcvn9.bi1                                3.295
+xcvn9.bi2                                3.295
+xcvn9.w1                           9.26972e-10
+xcvn9.g2a                                 1.65
+xcvn10.w0                                3.295
+xcvn10.2                                 3.295
+xcvn10.4                                     0
+xcvn10.bi1                               3.295
+xcvn10.bi2                               3.295
+xcvn10.w1                          9.26972e-10
+xcvn10.g2a                                1.65
+xcvn11.w0                                3.295
+xcvn11.2                                 3.295
+xcvn11.4                                     0
+xcvn11.bi1                               3.295
+xcvn11.bi2                               3.295
+xcvn11.w1                          9.26972e-10
+xcvn11.g2a                                1.65
+xcvn12.w0                                3.295
+xcvn12.2                                 3.295
+xcvn12.4                                     0
+xcvn12.bi1                               3.295
+xcvn12.bi2                               3.295
+xcvn12.w1                          9.26972e-10
+xcvn12.g2a                                1.65
+xcvn13.w0                                3.295
+xcvn13.2                                 3.295
+xcvn13.4                                     0
+xcvn13.bi1                               3.295
+xcvn13.bi2                               3.295
+xcvn13.w1                          9.26972e-10
+xcvn13.g2a                                1.65
+xcvn14.w0                                3.295
+xcvn14.2                                 3.295
+xcvn14.4                                     0
+xcvn14.bi1                               3.295
+xcvn14.bi2                               3.295
+xcvn14.w1                          9.26972e-10
+xcvn14.g2a                                1.65
+xcvn15.w0                                3.295
+xcvn15.2                                 3.295
+xcvn15.4                                     0
+xcvn15.bi1                               3.295
+xcvn15.bi2                               3.295
+xcvn15.w1                          9.26972e-10
+xcvn15.g2a                                1.65
+xcvn16.w0                                3.295
+xcvn16.2                                 3.295
+xcvn16.4                                     0
+xcvn16.bi1                               3.295
+xcvn16.bi2                               3.295
+xcvn16.w1                          9.26972e-10
+xcvn16.g2a                                1.65
+tail                                   2.68261
+xq1.s1                             1.12042e-08
+xq1.t                                 0.143894
+xq2.s1                             1.12394e-08
+xq2.t                                 0.186723
+nbias                                 0.703415
+te                                   0.0816583
+xq3.s1                              3.9949e-08
+xq3.t                                 0.697177
+re                                   0.0844704
+xq4.s1                             1.03932e-08
+xq4.t                                  0.17157
+vdiff                                     0.01
+vtl                                    2.68261
+bvtail#branch                     -2.68261e-09
+bvdiff#branch                           -1e-11
+l.xl2.lmain#branch                 0.000848826
+l.xl2.lk10#branch                  0.000848826
+l.xl2.lk9#branch                   0.000848826
+l.xl2.lk8#branch                   0.000848826
+l.xl2.lk7#branch                   0.000848826
+l.xl2.lk6#branch                   0.000848826
+l.xl2.lk5#branch                   0.000848826
+l.xl2.lk4#branch                   0.000848826
+l.xl2.lk3#branch                   0.000848826
+l.xl2.lk2#branch                   0.000848826
+l.xl2.lk1#branch                   0.000848826
+l.xl1.lmain#branch                -0.000848826
+l.xl1.lk10#branch                 -0.000848826
+l.xl1.lk9#branch                  -0.000848826
+l.xl1.lk8#branch                  -0.000848826
+l.xl1.lk7#branch                  -0.000848826
+l.xl1.lk6#branch                  -0.000848826
+l.xl1.lk5#branch                  -0.000848826
+l.xl1.lk4#branch                  -0.000848826
+l.xl1.lk3#branch                  -0.000848826
+l.xl1.lk2#branch                  -0.000848826
+l.xl1.lk1#branch                  -0.000848826
+vct#branch                         1.45519e-11
+vsup#branch                       -2.11104e-05
+
+ Reference value :  0.00000e+00 Reference value :  8.85600e-11 Reference value :  1.92560e-10 Reference value :  2.90560e-10 Reference value :  3.94560e-10 Reference value :  4.98560e-10 Reference value :  5.30310e-10 Reference value :  6.34310e-10 Reference value :  7.14560e-10 Reference value :  8.16060e-10 Reference value :  9.20060e-10 Reference value :  9.49810e-10 Reference value :  1.05581e-09 Reference value :  1.15206e-09 Reference value :  1.24756e-09 Reference value :  1.34356e-09 Reference value :  1.44756e-09 Reference value :  1.47931e-09 Reference value :  1.57131e-09 Reference value :  1.61956e-09 Reference value :  1.69731e-09 Reference value :  1.72856e-09 Reference value :  1.82456e-09 Reference value :  1.86031e-09 Reference value :  1.95431e-09 Reference value :  1.99406e-09 Reference value :  2.02581e-09 Reference value :  2.02812e-09 Reference value :  2.08825e-09 Reference value :  2.12150e-09 Reference value :  2.14750e-09 Reference value :  2.15703e-09 Reference value :  2.17872e-09 Reference value :  2.22697e-09 Reference value :  2.25322e-09 Reference value :  2.27997e-09 Reference value :  2.30972e-09 Reference value :  2.35597e-09 Reference value :  2.38772e-09 Reference value :  2.41097e-09 Reference value :  2.50697e-09 Reference value :  2.60322e-09 Reference value :  2.62647e-09 Reference value :  2.64447e-09 Reference value :  2.67372e-09 Reference value :  2.70372e-09 Reference value :  2.79922e-09 Reference value :  2.82897e-09 Reference value :  2.85472e-09 Reference value :  2.88072e-09 Reference value :  2.92447e-09 Reference value :  2.96622e-09 Reference value :  3.01997e-09 Reference value :  3.04722e-09 Reference value :  3.07497e-09 Reference value :  3.13322e-09 Reference value :  3.15272e-09 Reference value :  3.17053e-09 Reference value :  3.19615e-09 Reference value :  3.21015e-09 Reference value :  3.23940e-09 Reference value :  3.26815e-09 Reference value :  3.30540e-09 Reference value :  3.32203e-09 Reference value :  3.34528e-09 Reference value :  3.40353e-09 Reference value :  3.43278e-09 Reference value :  3.48103e-09 Reference value :  3.50540e-09 Reference value :  3.51940e-09 Reference value :  3.57515e-09 Reference value :  3.63090e-09 Reference value :  3.65040e-09 Reference value :  3.67634e-09 Reference value :  3.68122e-09 Reference value :  3.72722e-09 Reference value :  3.74359e-09 Reference value :  3.77109e-09 Reference value :  3.80934e-09 Reference value :  3.83572e-09 Reference value :  3.91597e-09 Reference value :  3.94322e-09 Reference value :  3.96897e-09 Reference value :  3.99872e-09 Reference value :  4.08872e-09 Reference value :  4.09872e-09 Reference value :  4.11422e-09 Reference value :  4.14397e-09 Reference value :  4.17322e-09 Reference value :  4.21347e-09 Reference value :  4.23784e-09 Reference value :  4.26359e-09 Reference value :  4.31584e-09 Reference value :  4.34709e-09 Reference value :  4.42112e-09 Reference value :  4.43506e-09 Reference value :  4.44856e-09 Reference value :  4.47006e-09 Reference value :  4.49731e-09 Reference value :  4.58356e-09 Reference value :  4.59506e-09 Reference value :  4.61056e-09 Reference value :  4.63581e-09 Reference value :  4.67406e-09 Reference value :  4.70381e-09 Reference value :  4.70619e-09 Reference value :  4.76019e-09 Reference value :  4.78544e-09 Reference value :  4.81319e-09 Reference value :  4.84544e-09 Reference value :  4.86869e-09 Reference value :  4.89644e-09 Reference value :  4.92219e-09 Reference value :  4.94019e-09 Reference value :  4.95056e-09 Reference value :  4.97119e-09 Reference value :  4.97806e-09 Reference value :  4.99625e-09 Reference value :  5.00712e-09 Reference value :  5.02662e-09 Reference value :  5.03150e-09 Reference value :  5.05500e-09 Reference value :  5.07500e-09 Reference value :  5.13075e-09 Reference value :  5.13076e-09 Reference value :  5.15077e-09 Reference value :  5.16140e-09 Reference value :  5.18290e-09 Reference value :  5.20415e-09 Reference value :  5.24440e-09 Reference value :  5.27215e-09 Reference value :  5.29540e-09 Reference value :  5.30940e-09 Reference value :  5.31121e-09 Reference value :  5.33483e-09 Reference value :  5.38108e-09 Reference value :  5.40346e-09 Reference value :  5.44771e-09 Reference value :  5.46996e-09 Reference value :  5.49921e-09 Reference value :  5.52496e-09 Reference value :  5.53646e-09 Reference value :  5.54683e-09 Reference value :  5.54730e-09 Reference value :  5.56949e-09 Reference value :  5.59574e-09 Reference value :  5.67099e-09 Reference value :  5.68849e-09 Reference value :  5.72624e-09 Reference value :  5.74949e-09 Reference value :  5.77524e-09 Reference value :  5.79527e-09 Reference value :  5.80721e-09 Reference value :  5.81583e-09 Reference value :  5.81802e-09 Reference value :  5.84327e-09 Reference value :  5.87102e-09 Reference value :  5.90727e-09 Reference value :  5.92146e-09 Reference value :  5.94271e-09 Reference value :  5.96846e-09 Reference value :  5.99421e-09
+No. of Data Rows : 3424
+Doing analysis at TEMP = 125.000000 and TNOM = 27.000000
+
+Using SPARSE 1.3 as Direct Linear Solver
+ Reference value :  0.00000e+00
+No. of Data Rows : 1
+margin_rung 164000
+v(nbias) = 6.731378e-01
+v(te) = 6.148327e-02
+v(tail) = 2.692399e+00
+i(vsup) = -4.67741e-05
+Doing analysis at TEMP = 125.000000 and TNOM = 27.000000
+
+Using SPARSE 1.3 as Direct Linear Solver
+
+Initial Transient Solution
+--------------------------
+
+Node                                   Voltage
+----                                   -------
+vdd                                        3.3
+xl1.n02                                  3.305
+xl1.n03                                  3.305
+xl1.n04                                  3.305
+xl1.n05                                  3.305
+xl1.n06                                  3.305
+xl1.n07                                  3.305
+xl1.n08                                  3.305
+xl1.n09                                  3.305
+xl1.n10                                  3.305
+xl1.n11                                  3.305
+xl1.n12                                  3.305
+outp                                     3.305
+xl1.n20                                      0
+xl1.n21                                      0
+xl2.n02                                  3.295
+xl2.n03                                  3.295
+xl2.n04                                  3.295
+xl2.n05                                  3.295
+xl2.n06                                  3.295
+xl2.n07                                  3.295
+xl2.n08                                  3.295
+xl2.n09                                  3.295
+xl2.n10                                  3.295
+xl2.n11                                  3.295
+xl2.n12                                  3.295
+outn                                     3.295
+xl2.n20                                      0
+xl2.n21                                      0
+xc1.1                                    3.305
+vctrl                                     1.65
+xcvp1.w0                                 3.305
+xcvp1.2                                  3.305
+xcvp1.4                                      0
+xcvp1.bi1                                3.305
+xcvp1.bi2                                3.305
+xcvp1.w1                           9.29778e-10
+xcvp1.g2a                                 1.65
+xcvp2.w0                                 3.305
+xcvp2.2                                  3.305
+xcvp2.4                                      0
+xcvp2.bi1                                3.305
+xcvp2.bi2                                3.305
+xcvp2.w1                           9.29778e-10
+xcvp2.g2a                                 1.65
+xcvp3.w0                                 3.305
+xcvp3.2                                  3.305
+xcvp3.4                                      0
+xcvp3.bi1                                3.305
+xcvp3.bi2                                3.305
+xcvp3.w1                           9.29778e-10
+xcvp3.g2a                                 1.65
+xcvp4.w0                                 3.305
+xcvp4.2                                  3.305
+xcvp4.4                                      0
+xcvp4.bi1                                3.305
+xcvp4.bi2                                3.305
+xcvp4.w1                           9.29778e-10
+xcvp4.g2a                                 1.65
+xcvp5.w0                                 3.305
+xcvp5.2                                  3.305
+xcvp5.4                                      0
+xcvp5.bi1                                3.305
+xcvp5.bi2                                3.305
+xcvp5.w1                           9.29778e-10
+xcvp5.g2a                                 1.65
+xcvp6.w0                                 3.305
+xcvp6.2                                  3.305
+xcvp6.4                                      0
+xcvp6.bi1                                3.305
+xcvp6.bi2                                3.305
+xcvp6.w1                           9.29778e-10
+xcvp6.g2a                                 1.65
+xcvp7.w0                                 3.305
+xcvp7.2                                  3.305
+xcvp7.4                                      0
+xcvp7.bi1                                3.305
+xcvp7.bi2                                3.305
+xcvp7.w1                           9.29778e-10
+xcvp7.g2a                                 1.65
+xcvp8.w0                                 3.305
+xcvp8.2                                  3.305
+xcvp8.4                                      0
+xcvp8.bi1                                3.305
+xcvp8.bi2                                3.305
+xcvp8.w1                           9.29778e-10
+xcvp8.g2a                                 1.65
+xcvp9.w0                                 3.305
+xcvp9.2                                  3.305
+xcvp9.4                                      0
+xcvp9.bi1                                3.305
+xcvp9.bi2                                3.305
+xcvp9.w1                           9.29778e-10
+xcvp9.g2a                                 1.65
+xcvp10.w0                                3.305
+xcvp10.2                                 3.305
+xcvp10.4                                     0
+xcvp10.bi1                               3.305
+xcvp10.bi2                               3.305
+xcvp10.w1                          9.29778e-10
+xcvp10.g2a                                1.65
+xcvp11.w0                                3.305
+xcvp11.2                                 3.305
+xcvp11.4                                     0
+xcvp11.bi1                               3.305
+xcvp11.bi2                               3.305
+xcvp11.w1                          9.29778e-10
+xcvp11.g2a                                1.65
+xcvp12.w0                                3.305
+xcvp12.2                                 3.305
+xcvp12.4                                     0
+xcvp12.bi1                               3.305
+xcvp12.bi2                               3.305
+xcvp12.w1                          9.29778e-10
+xcvp12.g2a                                1.65
+xcvp13.w0                                3.305
+xcvp13.2                                 3.305
+xcvp13.4                                     0
+xcvp13.bi1                               3.305
+xcvp13.bi2                               3.305
+xcvp13.w1                          9.29778e-10
+xcvp13.g2a                                1.65
+xcvp14.w0                                3.305
+xcvp14.2                                 3.305
+xcvp14.4                                     0
+xcvp14.bi1                               3.305
+xcvp14.bi2                               3.305
+xcvp14.w1                          9.29778e-10
+xcvp14.g2a                                1.65
+xcvp15.w0                                3.305
+xcvp15.2                                 3.305
+xcvp15.4                                     0
+xcvp15.bi1                               3.305
+xcvp15.bi2                               3.305
+xcvp15.w1                          9.29778e-10
+xcvp15.g2a                                1.65
+xcvp16.w0                                3.305
+xcvp16.2                                 3.305
+xcvp16.4                                     0
+xcvp16.bi1                               3.305
+xcvp16.bi2                               3.305
+xcvp16.w1                          9.29778e-10
+xcvp16.g2a                                1.65
+xcvn1.w0                                 3.295
+xcvn1.2                                  3.295
+xcvn1.4                                      0
+xcvn1.bi1                                3.295
+xcvn1.bi2                                3.295
+xcvn1.w1                           9.26972e-10
+xcvn1.g2a                                 1.65
+xcvn2.w0                                 3.295
+xcvn2.2                                  3.295
+xcvn2.4                                      0
+xcvn2.bi1                                3.295
+xcvn2.bi2                                3.295
+xcvn2.w1                           9.26972e-10
+xcvn2.g2a                                 1.65
+xcvn3.w0                                 3.295
+xcvn3.2                                  3.295
+xcvn3.4                                      0
+xcvn3.bi1                                3.295
+xcvn3.bi2                                3.295
+xcvn3.w1                           9.26972e-10
+xcvn3.g2a                                 1.65
+xcvn4.w0                                 3.295
+xcvn4.2                                  3.295
+xcvn4.4                                      0
+xcvn4.bi1                                3.295
+xcvn4.bi2                                3.295
+xcvn4.w1                           9.26972e-10
+xcvn4.g2a                                 1.65
+xcvn5.w0                                 3.295
+xcvn5.2                                  3.295
+xcvn5.4                                      0
+xcvn5.bi1                                3.295
+xcvn5.bi2                                3.295
+xcvn5.w1                           9.26972e-10
+xcvn5.g2a                                 1.65
+xcvn6.w0                                 3.295
+xcvn6.2                                  3.295
+xcvn6.4                                      0
+xcvn6.bi1                                3.295
+xcvn6.bi2                                3.295
+xcvn6.w1                           9.26972e-10
+xcvn6.g2a                                 1.65
+xcvn7.w0                                 3.295
+xcvn7.2                                  3.295
+xcvn7.4                                      0
+xcvn7.bi1                                3.295
+xcvn7.bi2                                3.295
+xcvn7.w1                           9.26972e-10
+xcvn7.g2a                                 1.65
+xcvn8.w0                                 3.295
+xcvn8.2                                  3.295
+xcvn8.4                                      0
+xcvn8.bi1                                3.295
+xcvn8.bi2                                3.295
+xcvn8.w1                           9.26972e-10
+xcvn8.g2a                                 1.65
+xcvn9.w0                                 3.295
+xcvn9.2                                  3.295
+xcvn9.4                                      0
+xcvn9.bi1                                3.295
+xcvn9.bi2                                3.295
+xcvn9.w1                           9.26972e-10
+xcvn9.g2a                                 1.65
+xcvn10.w0                                3.295
+xcvn10.2                                 3.295
+xcvn10.4                                     0
+xcvn10.bi1                               3.295
+xcvn10.bi2                               3.295
+xcvn10.w1                          9.26972e-10
+xcvn10.g2a                                1.65
+xcvn11.w0                                3.295
+xcvn11.2                                 3.295
+xcvn11.4                                     0
+xcvn11.bi1                               3.295
+xcvn11.bi2                               3.295
+xcvn11.w1                          9.26972e-10
+xcvn11.g2a                                1.65
+xcvn12.w0                                3.295
+xcvn12.2                                 3.295
+xcvn12.4                                     0
+xcvn12.bi1                               3.295
+xcvn12.bi2                               3.295
+xcvn12.w1                          9.26972e-10
+xcvn12.g2a                                1.65
+xcvn13.w0                                3.295
+xcvn13.2                                 3.295
+xcvn13.4                                     0
+xcvn13.bi1                               3.295
+xcvn13.bi2                               3.295
+xcvn13.w1                          9.26972e-10
+xcvn13.g2a                                1.65
+xcvn14.w0                                3.295
+xcvn14.2                                 3.295
+xcvn14.4                                     0
+xcvn14.bi1                               3.295
+xcvn14.bi2                               3.295
+xcvn14.w1                          9.26972e-10
+xcvn14.g2a                                1.65
+xcvn15.w0                                3.295
+xcvn15.2                                 3.295
+xcvn15.4                                     0
+xcvn15.bi1                               3.295
+xcvn15.bi2                               3.295
+xcvn15.w1                          9.26972e-10
+xcvn15.g2a                                1.65
+xcvn16.w0                                3.295
+xcvn16.2                                 3.295
+xcvn16.4                                     0
+xcvn16.bi1                               3.295
+xcvn16.bi2                               3.295
+xcvn16.w1                          9.26972e-10
+xcvn16.g2a                                1.65
+tail                                   2.69283
+xq1.s1                             1.11709e-08
+xq1.t                                 0.106538
+xq2.s1                             1.11961e-08
+xq2.t                                 0.138343
+nbias                                 0.673138
+te                                   0.0614837
+xq3.s1                             3.93968e-08
+xq3.t                                 0.531183
+re                                   0.0641288
+xq4.s1                             1.03447e-08
+xq4.t                                 0.128162
+vdiff                                     0.01
+vtl                                    2.69283
+bvtail#branch                     -2.69283e-09
+bvdiff#branch                           -1e-11
+l.xl2.lmain#branch                 0.000848826
+l.xl2.lk10#branch                  0.000848826
+l.xl2.lk9#branch                   0.000848826
+l.xl2.lk8#branch                   0.000848826
+l.xl2.lk7#branch                   0.000848826
+l.xl2.lk6#branch                   0.000848826
+l.xl2.lk5#branch                   0.000848826
+l.xl2.lk4#branch                   0.000848826
+l.xl2.lk3#branch                   0.000848826
+l.xl2.lk2#branch                   0.000848826
+l.xl2.lk1#branch                   0.000848826
+l.xl1.lmain#branch                -0.000848826
+l.xl1.lk10#branch                 -0.000848826
+l.xl1.lk9#branch                  -0.000848826
+l.xl1.lk8#branch                  -0.000848826
+l.xl1.lk7#branch                  -0.000848826
+l.xl1.lk6#branch                  -0.000848826
+l.xl1.lk5#branch                  -0.000848826
+l.xl1.lk4#branch                  -0.000848826
+l.xl1.lk3#branch                  -0.000848826
+l.xl1.lk2#branch                  -0.000848826
+l.xl1.lk1#branch                  -0.000848826
+vct#branch                         1.45519e-11
+vsup#branch                       -1.60174e-05
+
+ Reference value :  0.00000e+00 Reference value :  9.05600e-11 Reference value :  1.92560e-10 Reference value :  2.90560e-10 Reference value :  3.92560e-10 Reference value :  4.98560e-10 Reference value :  6.02560e-10 Reference value :  7.06560e-10 Reference value :  8.08560e-10 Reference value :  9.12560e-10 Reference value :  1.01056e-09 Reference value :  1.10856e-09 Reference value :  1.21256e-09 Reference value :  1.28081e-09 Reference value :  1.30206e-09 Reference value :  1.33381e-09 Reference value :  1.43581e-09 Reference value :  1.50006e-09 Reference value :  1.51468e-09 Reference value :  1.60818e-09 Reference value :  1.64193e-09 Reference value :  1.68418e-09 Reference value :  1.70843e-09 Reference value :  1.80543e-09 Reference value :  1.87568e-09 Reference value :  1.93944e-09 Reference value :  1.97094e-09 Reference value :  2.03069e-09 Reference value :  2.08044e-09 Reference value :  2.13219e-09 Reference value :  2.15744e-09 Reference value :  2.15947e-09 Reference value :  2.24365e-09 Reference value :  2.25540e-09 Reference value :  2.26578e-09 Reference value :  2.31578e-09 Reference value :  2.35103e-09 Reference value :  2.39128e-09 Reference value :  2.43503e-09 Reference value :  2.49278e-09 Reference value :  2.59028e-09 Reference value :  2.61228e-09 Reference value :  2.62778e-09 Reference value :  2.64128e-09 Reference value :  2.66653e-09 Reference value :  2.70678e-09 Reference value :  2.73253e-09 Reference value :  2.74803e-09 Reference value :  2.76622e-09 Reference value :  2.79647e-09 Reference value :  2.82622e-09 Reference value :  2.85297e-09 Reference value :  2.93922e-09 Reference value :  2.96247e-09 Reference value :  2.99222e-09 Reference value :  3.08022e-09 Reference value :  3.08509e-09 Reference value :  3.10859e-09 Reference value :  3.14284e-09 Reference value :  3.17009e-09 Reference value :  3.27009e-09 Reference value :  3.30434e-09 Reference value :  3.37009e-09 Reference value :  3.38959e-09 Reference value :  3.41684e-09 Reference value :  3.49709e-09 Reference value :  3.51834e-09 Reference value :  3.55009e-09 Reference value :  3.56609e-09 Reference value :  3.62184e-09 Reference value :  3.62737e-09 Reference value :  3.69556e-09 Reference value :  3.74731e-09 Reference value :  3.77056e-09 Reference value :  3.83481e-09 Reference value :  3.84862e-09 Reference value :  3.87225e-09 Reference value :  3.87512e-09 Reference value :  3.89287e-09 Reference value :  3.92012e-09 Reference value :  3.94787e-09 Reference value :  4.03412e-09 Reference value :  4.03565e-09 Reference value :  4.03762e-09 Reference value :  4.05731e-09 Reference value :  4.08106e-09 Reference value :  4.10481e-09 Reference value :  4.12059e-09 Reference value :  4.12740e-09 Reference value :  4.14737e-09 Reference value :  4.17362e-09 Reference value :  4.19400e-09 Reference value :  4.21262e-09 Reference value :  4.24087e-09 Reference value :  4.26662e-09 Reference value :  4.27212e-09 Reference value :  4.28162e-09 Reference value :  4.31537e-09 Reference value :  4.34112e-09 Reference value :  4.34865e-09 Reference value :  4.36503e-09 Reference value :  4.39078e-09 Reference value :  4.41453e-09 Reference value :  4.42884e-09 Reference value :  4.43140e-09 Reference value :  4.45465e-09 Reference value :  4.47265e-09 Reference value :  4.49440e-09 Reference value :  4.53015e-09 Reference value :  4.53678e-09 Reference value :  4.53729e-09 Reference value :  4.54614e-09 Reference value :  4.58014e-09 Reference value :  4.62389e-09 Reference value :  4.64914e-09 Reference value :  4.69939e-09 Reference value :  4.72064e-09 Reference value :  4.74064e-09 Reference value :  4.76014e-09 Reference value :  4.80589e-09 Reference value :  4.81251e-09 Reference value :  4.82889e-09 Reference value :  4.84551e-09 Reference value :  4.86701e-09 Reference value :  4.89276e-09 Reference value :  4.91676e-09 Reference value :  4.96051e-09 Reference value :  5.00226e-09 Reference value :  5.02376e-09 Reference value :  5.04501e-09 Reference value :  5.07276e-09 Reference value :  5.09851e-09 Reference value :  5.12426e-09 Reference value :  5.16451e-09 Reference value :  5.18776e-09 Reference value :  5.23001e-09 Reference value :  5.25264e-09 Reference value :  5.32439e-09 Reference value :  5.34864e-09 Reference value :  5.36164e-09 Reference value :  5.37114e-09 Reference value :  5.39439e-09 Reference value :  5.44464e-09 Reference value :  5.50239e-09 Reference value :  5.52564e-09 Reference value :  5.57989e-09 Reference value :  5.60114e-09 Reference value :  5.62489e-09 Reference value :  5.64492e-09 Reference value :  5.64773e-09 Reference value :  5.66148e-09 Reference value :  5.68673e-09 Reference value :  5.73698e-09 Reference value :  5.76273e-09 Reference value :  5.76823e-09 Reference value :  5.78773e-09 Reference value :  5.80723e-09 Reference value :  5.81473e-09 Reference value :  5.82798e-09 Reference value :  5.87823e-09 Reference value :  5.90348e-09 Reference value :  5.90623e-09 Reference value :  5.93448e-09 Reference value :  5.95773e-09 Reference value :  5.96373e-09
+No. of Data Rows : 3449
+Doing analysis at TEMP = 125.000000 and TNOM = 27.000000
+
+Using SPARSE 1.3 as Direct Linear Solver
+ Reference value :  0.00000e+00
+No. of Data Rows : 1
+margin_rung 246000
+v(nbias) = 6.382929e-01
+v(te) = 4.103119e-02
+v(tail) = 2.706943e+00
+i(vsup) = -3.13543e-05
+Doing analysis at TEMP = 125.000000 and TNOM = 27.000000
+
+Using SPARSE 1.3 as Direct Linear Solver
+
+Initial Transient Solution
+--------------------------
+
+Node                                   Voltage
+----                                   -------
+vdd                                        3.3
+xl1.n02                                  3.305
+xl1.n03                                  3.305
+xl1.n04                                  3.305
+xl1.n05                                  3.305
+xl1.n06                                  3.305
+xl1.n07                                  3.305
+xl1.n08                                  3.305
+xl1.n09                                  3.305
+xl1.n10                                  3.305
+xl1.n11                                  3.305
+xl1.n12                                  3.305
+outp                                     3.305
+xl1.n20                                      0
+xl1.n21                                      0
+xl2.n02                                  3.295
+xl2.n03                                  3.295
+xl2.n04                                  3.295
+xl2.n05                                  3.295
+xl2.n06                                  3.295
+xl2.n07                                  3.295
+xl2.n08                                  3.295
+xl2.n09                                  3.295
+xl2.n10                                  3.295
+xl2.n11                                  3.295
+xl2.n12                                  3.295
+outn                                     3.295
+xl2.n20                                      0
+xl2.n21                                      0
+xc1.1                                    3.305
+vctrl                                     1.65
+xcvp1.w0                                 3.305
+xcvp1.2                                  3.305
+xcvp1.4                                      0
+xcvp1.bi1                                3.305
+xcvp1.bi2                                3.305
+xcvp1.w1                           9.29778e-10
+xcvp1.g2a                                 1.65
+xcvp2.w0                                 3.305
+xcvp2.2                                  3.305
+xcvp2.4                                      0
+xcvp2.bi1                                3.305
+xcvp2.bi2                                3.305
+xcvp2.w1                           9.29778e-10
+xcvp2.g2a                                 1.65
+xcvp3.w0                                 3.305
+xcvp3.2                                  3.305
+xcvp3.4                                      0
+xcvp3.bi1                                3.305
+xcvp3.bi2                                3.305
+xcvp3.w1                           9.29778e-10
+xcvp3.g2a                                 1.65
+xcvp4.w0                                 3.305
+xcvp4.2                                  3.305
+xcvp4.4                                      0
+xcvp4.bi1                                3.305
+xcvp4.bi2                                3.305
+xcvp4.w1                           9.29778e-10
+xcvp4.g2a                                 1.65
+xcvp5.w0                                 3.305
+xcvp5.2                                  3.305
+xcvp5.4                                      0
+xcvp5.bi1                                3.305
+xcvp5.bi2                                3.305
+xcvp5.w1                           9.29778e-10
+xcvp5.g2a                                 1.65
+xcvp6.w0                                 3.305
+xcvp6.2                                  3.305
+xcvp6.4                                      0
+xcvp6.bi1                                3.305
+xcvp6.bi2                                3.305
+xcvp6.w1                           9.29778e-10
+xcvp6.g2a                                 1.65
+xcvp7.w0                                 3.305
+xcvp7.2                                  3.305
+xcvp7.4                                      0
+xcvp7.bi1                                3.305
+xcvp7.bi2                                3.305
+xcvp7.w1                           9.29778e-10
+xcvp7.g2a                                 1.65
+xcvp8.w0                                 3.305
+xcvp8.2                                  3.305
+xcvp8.4                                      0
+xcvp8.bi1                                3.305
+xcvp8.bi2                                3.305
+xcvp8.w1                           9.29778e-10
+xcvp8.g2a                                 1.65
+xcvp9.w0                                 3.305
+xcvp9.2                                  3.305
+xcvp9.4                                      0
+xcvp9.bi1                                3.305
+xcvp9.bi2                                3.305
+xcvp9.w1                           9.29778e-10
+xcvp9.g2a                                 1.65
+xcvp10.w0                                3.305
+xcvp10.2                                 3.305
+xcvp10.4                                     0
+xcvp10.bi1                               3.305
+xcvp10.bi2                               3.305
+xcvp10.w1                          9.29778e-10
+xcvp10.g2a                                1.65
+xcvp11.w0                                3.305
+xcvp11.2                                 3.305
+xcvp11.4                                     0
+xcvp11.bi1                               3.305
+xcvp11.bi2                               3.305
+xcvp11.w1                          9.29778e-10
+xcvp11.g2a                                1.65
+xcvp12.w0                                3.305
+xcvp12.2                                 3.305
+xcvp12.4                                     0
+xcvp12.bi1                               3.305
+xcvp12.bi2                               3.305
+xcvp12.w1                          9.29778e-10
+xcvp12.g2a                                1.65
+xcvp13.w0                                3.305
+xcvp13.2                                 3.305
+xcvp13.4                                     0
+xcvp13.bi1                               3.305
+xcvp13.bi2                               3.305
+xcvp13.w1                          9.29778e-10
+xcvp13.g2a                                1.65
+xcvp14.w0                                3.305
+xcvp14.2                                 3.305
+xcvp14.4                                     0
+xcvp14.bi1                               3.305
+xcvp14.bi2                               3.305
+xcvp14.w1                          9.29778e-10
+xcvp14.g2a                                1.65
+xcvp15.w0                                3.305
+xcvp15.2                                 3.305
+xcvp15.4                                     0
+xcvp15.bi1                               3.305
+xcvp15.bi2                               3.305
+xcvp15.w1                          9.29778e-10
+xcvp15.g2a                                1.65
+xcvp16.w0                                3.305
+xcvp16.2                                 3.305
+xcvp16.4                                     0
+xcvp16.bi1                               3.305
+xcvp16.bi2                               3.305
+xcvp16.w1                          9.29778e-10
+xcvp16.g2a                                1.65
+xcvn1.w0                                 3.295
+xcvn1.2                                  3.295
+xcvn1.4                                      0
+xcvn1.bi1                                3.295
+xcvn1.bi2                                3.295
+xcvn1.w1                           9.26972e-10
+xcvn1.g2a                                 1.65
+xcvn2.w0                                 3.295
+xcvn2.2                                  3.295
+xcvn2.4                                      0
+xcvn2.bi1                                3.295
+xcvn2.bi2                                3.295
+xcvn2.w1                           9.26972e-10
+xcvn2.g2a                                 1.65
+xcvn3.w0                                 3.295
+xcvn3.2                                  3.295
+xcvn3.4                                      0
+xcvn3.bi1                                3.295
+xcvn3.bi2                                3.295
+xcvn3.w1                           9.26972e-10
+xcvn3.g2a                                 1.65
+xcvn4.w0                                 3.295
+xcvn4.2                                  3.295
+xcvn4.4                                      0
+xcvn4.bi1                                3.295
+xcvn4.bi2                                3.295
+xcvn4.w1                           9.26972e-10
+xcvn4.g2a                                 1.65
+xcvn5.w0                                 3.295
+xcvn5.2                                  3.295
+xcvn5.4                                      0
+xcvn5.bi1                                3.295
+xcvn5.bi2                                3.295
+xcvn5.w1                           9.26972e-10
+xcvn5.g2a                                 1.65
+xcvn6.w0                                 3.295
+xcvn6.2                                  3.295
+xcvn6.4                                      0
+xcvn6.bi1                                3.295
+xcvn6.bi2                                3.295
+xcvn6.w1                           9.26972e-10
+xcvn6.g2a                                 1.65
+xcvn7.w0                                 3.295
+xcvn7.2                                  3.295
+xcvn7.4                                      0
+xcvn7.bi1                                3.295
+xcvn7.bi2                                3.295
+xcvn7.w1                           9.26972e-10
+xcvn7.g2a                                 1.65
+xcvn8.w0                                 3.295
+xcvn8.2                                  3.295
+xcvn8.4                                      0
+xcvn8.bi1                                3.295
+xcvn8.bi2                                3.295
+xcvn8.w1                           9.26972e-10
+xcvn8.g2a                                 1.65
+xcvn9.w0                                 3.295
+xcvn9.2                                  3.295
+xcvn9.4                                      0
+xcvn9.bi1                                3.295
+xcvn9.bi2                                3.295
+xcvn9.w1                           9.26972e-10
+xcvn9.g2a                                 1.65
+xcvn10.w0                                3.295
+xcvn10.2                                 3.295
+xcvn10.4                                     0
+xcvn10.bi1                               3.295
+xcvn10.bi2                               3.295
+xcvn10.w1                          9.26972e-10
+xcvn10.g2a                                1.65
+xcvn11.w0                                3.295
+xcvn11.2                                 3.295
+xcvn11.4                                     0
+xcvn11.bi1                               3.295
+xcvn11.bi2                               3.295
+xcvn11.w1                          9.26972e-10
+xcvn11.g2a                                1.65
+xcvn12.w0                                3.295
+xcvn12.2                                 3.295
+xcvn12.4                                     0
+xcvn12.bi1                               3.295
+xcvn12.bi2                               3.295
+xcvn12.w1                          9.26972e-10
+xcvn12.g2a                                1.65
+xcvn13.w0                                3.295
+xcvn13.2                                 3.295
+xcvn13.4                                     0
+xcvn13.bi1                               3.295
+xcvn13.bi2                               3.295
+xcvn13.w1                          9.26972e-10
+xcvn13.g2a                                1.65
+xcvn14.w0                                3.295
+xcvn14.2                                 3.295
+xcvn14.4                                     0
+xcvn14.bi1                               3.295
+xcvn14.bi2                               3.295
+xcvn14.w1                          9.26972e-10
+xcvn14.g2a                                1.65
+xcvn15.w0                                3.295
+xcvn15.2                                 3.295
+xcvn15.4                                     0
+xcvn15.bi1                               3.295
+xcvn15.bi2                               3.295
+xcvn15.w1                          9.26972e-10
+xcvn15.g2a                                1.65
+xcvn16.w0                                3.295
+xcvn16.2                                 3.295
+xcvn16.4                                     0
+xcvn16.bi1                               3.295
+xcvn16.bi2                               3.295
+xcvn16.w1                          9.26972e-10
+xcvn16.g2a                                1.65
+tail                                   2.70735
+xq1.s1                             1.11379e-08
+xq1.t                                0.0694028
+xq2.s1                             1.11532e-08
+xq2.t                                0.0901738
+nbias                                 0.638293
+te                                   0.0410315
+xq3.s1                             3.88355e-08
+xq3.t                                 0.359311
+re                                   0.0433537
+xq4.s1                             1.02947e-08
+xq4.t                                0.0846409
+vdiff                                     0.01
+vtl                                    2.70735
+bvtail#branch                     -2.70735e-09
+bvdiff#branch                           -1e-11
+l.xl2.lmain#branch                 0.000848826
+l.xl2.lk10#branch                  0.000848826
+l.xl2.lk9#branch                   0.000848826
+l.xl2.lk8#branch                   0.000848826
+l.xl2.lk7#branch                   0.000848826
+l.xl2.lk6#branch                   0.000848826
+l.xl2.lk5#branch                   0.000848826
+l.xl2.lk4#branch                   0.000848826
+l.xl2.lk3#branch                   0.000848826
+l.xl2.lk2#branch                   0.000848826
+l.xl2.lk1#branch                   0.000848826
+l.xl1.lmain#branch                -0.000848826
+l.xl1.lk10#branch                 -0.000848826
+l.xl1.lk9#branch                  -0.000848826
+l.xl1.lk8#branch                  -0.000848826
+l.xl1.lk7#branch                  -0.000848826
+l.xl1.lk6#branch                  -0.000848826
+l.xl1.lk5#branch                  -0.000848826
+l.xl1.lk4#branch                  -0.000848826
+l.xl1.lk3#branch                  -0.000848826
+l.xl1.lk2#branch                  -0.000848826
+l.xl1.lk1#branch                  -0.000848826
+vct#branch                         1.45519e-11
+vsup#branch                       -1.08199e-05
+
+ Reference value :  0.00000e+00 Reference value :  8.45600e-11 Reference value :  1.82560e-10 Reference value :  2.80560e-10 Reference value :  3.80560e-10 Reference value :  4.82560e-10 Reference value :  5.80560e-10 Reference value :  6.82560e-10 Reference value :  7.16810e-10 Reference value :  8.14310e-10 Reference value :  9.16310e-10 Reference value :  1.01231e-09 Reference value :  1.06456e-09 Reference value :  1.08781e-09 Reference value :  1.16606e-09 Reference value :  1.25956e-09 Reference value :  1.29981e-09 Reference value :  1.38356e-09 Reference value :  1.47706e-09 Reference value :  1.50681e-09 Reference value :  1.53456e-09 Reference value :  1.63256e-09 Reference value :  1.72856e-09 Reference value :  1.76031e-09 Reference value :  1.84056e-09 Reference value :  1.87181e-09 Reference value :  1.96781e-09 Reference value :  1.97581e-09 Reference value :  2.00906e-09 Reference value :  2.03481e-09 Reference value :  2.08706e-09 Reference value :  2.12881e-09 Reference value :  2.14031e-09 Reference value :  2.16356e-09 Reference value :  2.25381e-09 Reference value :  2.27706e-09 Reference value :  2.31531e-09 Reference value :  2.34856e-09 Reference value :  2.37431e-09 Reference value :  2.40206e-09 Reference value :  2.48231e-09 Reference value :  2.50556e-09 Reference value :  2.53781e-09 Reference value :  2.59956e-09 Reference value :  2.60194e-09 Reference value :  2.61369e-09 Reference value :  2.64544e-09 Reference value :  2.67669e-09 Reference value :  2.70844e-09 Reference value :  2.75869e-09 Reference value :  2.79244e-09 Reference value :  2.88594e-09 Reference value :  2.91569e-09 Reference value :  2.97172e-09 Reference value :  3.05965e-09 Reference value :  3.08740e-09 Reference value :  3.09940e-09 Reference value :  3.11890e-09 Reference value :  3.14415e-09 Reference value :  3.16015e-09 Reference value :  3.17565e-09 Reference value :  3.18803e-09 Reference value :  3.21553e-09 Reference value :  3.24728e-09 Reference value :  3.26528e-09 Reference value :  3.28078e-09 Reference value :  3.37628e-09 Reference value :  3.44431e-09 Reference value :  3.44825e-09 Reference value :  3.47550e-09 Reference value :  3.50125e-09 Reference value :  3.53328e-09 Reference value :  3.55297e-09 Reference value :  3.59922e-09 Reference value :  3.61272e-09 Reference value :  3.62309e-09 Reference value :  3.64909e-09 Reference value :  3.66859e-09 Reference value :  3.72634e-09 Reference value :  3.74659e-09 Reference value :  3.74962e-09 Reference value :  3.75444e-09 Reference value :  3.77019e-09 Reference value :  3.81594e-09 Reference value :  3.83344e-09 Reference value :  3.89519e-09 Reference value :  3.92044e-09 Reference value :  3.94419e-09 Reference value :  4.00244e-09 Reference value :  4.01194e-09 Reference value :  4.01612e-09 Reference value :  4.09387e-09 Reference value :  4.12562e-09 Reference value :  4.14687e-09 Reference value :  4.14975e-09 Reference value :  4.15950e-09 Reference value :  4.17300e-09 Reference value :  4.17962e-09 Reference value :  4.20112e-09 Reference value :  4.22437e-09 Reference value :  4.24837e-09 Reference value :  4.33187e-09 Reference value :  4.35862e-09 Reference value :  4.36562e-09 Reference value :  4.38800e-09 Reference value :  4.41175e-09 Reference value :  4.43550e-09 Reference value :  4.43950e-09 Reference value :  4.47925e-09 Reference value :  4.49278e-09 Reference value :  4.51097e-09 Reference value :  4.51559e-09 Reference value :  4.53309e-09 Reference value :  4.55259e-09 Reference value :  4.55497e-09 Reference value :  4.57272e-09 Reference value :  4.61047e-09 Reference value :  4.64222e-09 Reference value :  4.64659e-09 Reference value :  4.65881e-09 Reference value :  4.68206e-09 Reference value :  4.68806e-09 Reference value :  4.71131e-09 Reference value :  4.73306e-09 Reference value :  4.79531e-09 Reference value :  4.81081e-09 Reference value :  4.82031e-09 Reference value :  4.83981e-09 Reference value :  4.86219e-09 Reference value :  4.88369e-09 Reference value :  4.95194e-09 Reference value :  4.97719e-09 Reference value :  5.00294e-09 Reference value :  5.02869e-09 Reference value :  5.05894e-09 Reference value :  5.08044e-09 Reference value :  5.08862e-09 Reference value :  5.08956e-09 Reference value :  5.16769e-09 Reference value :  5.19744e-09 Reference value :  5.24719e-09 Reference value :  5.26844e-09 Reference value :  5.29244e-09 Reference value :  5.37794e-09 Reference value :  5.39994e-09 Reference value :  5.41744e-09 Reference value :  5.42581e-09 Reference value :  5.47781e-09 Reference value :  5.50019e-09 Reference value :  5.51219e-09 Reference value :  5.51969e-09 Reference value :  5.53119e-09 Reference value :  5.56294e-09 Reference value :  5.56912e-09 Reference value :  5.57662e-09 Reference value :  5.60300e-09 Reference value :  5.62700e-09 Reference value :  5.65137e-09 Reference value :  5.72362e-09 Reference value :  5.74581e-09 Reference value :  5.75531e-09 Reference value :  5.76284e-09 Reference value :  5.76656e-09 Reference value :  5.78050e-09 Reference value :  5.80575e-09 Reference value :  5.81175e-09 Reference value :  5.81794e-09 Reference value :  5.82122e-09 Reference value :  5.85540e-09 Reference value :  5.92515e-09 Reference value :  5.97290e-09 Reference value :  6.00000e-09
+No. of Data Rows : 3492
+Doing analysis at TEMP = 125.000000 and TNOM = 27.000000
+
+Using SPARSE 1.3 as Direct Linear Solver
+ Reference value :  0.00000e+00
+No. of Data Rows : 1
+margin_rung 328000
+v(nbias) = 6.177060e-01
+v(te) = 3.073085e-02
+v(tail) = 2.717306e+00
+i(vsup) = -2.35618e-05
+Doing analysis at TEMP = 125.000000 and TNOM = 27.000000
+
+Using SPARSE 1.3 as Direct Linear Solver
+
+Initial Transient Solution
+--------------------------
+
+Node                                   Voltage
+----                                   -------
+vdd                                        3.3
+xl1.n02                                  3.305
+xl1.n03                                  3.305
+xl1.n04                                  3.305
+xl1.n05                                  3.305
+xl1.n06                                  3.305
+xl1.n07                                  3.305
+xl1.n08                                  3.305
+xl1.n09                                  3.305
+xl1.n10                                  3.305
+xl1.n11                                  3.305
+xl1.n12                                  3.305
+outp                                     3.305
+xl1.n20                                      0
+xl1.n21                                      0
+xl2.n02                                  3.295
+xl2.n03                                  3.295
+xl2.n04                                  3.295
+xl2.n05                                  3.295
+xl2.n06                                  3.295
+xl2.n07                                  3.295
+xl2.n08                                  3.295
+xl2.n09                                  3.295
+xl2.n10                                  3.295
+xl2.n11                                  3.295
+xl2.n12                                  3.295
+outn                                     3.295
+xl2.n20                                      0
+xl2.n21                                      0
+xc1.1                                    3.305
+vctrl                                     1.65
+xcvp1.w0                                 3.305
+xcvp1.2                                  3.305
+xcvp1.4                                      0
+xcvp1.bi1                                3.305
+xcvp1.bi2                                3.305
+xcvp1.w1                           9.29778e-10
+xcvp1.g2a                                 1.65
+xcvp2.w0                                 3.305
+xcvp2.2                                  3.305
+xcvp2.4                                      0
+xcvp2.bi1                                3.305
+xcvp2.bi2                                3.305
+xcvp2.w1                           9.29778e-10
+xcvp2.g2a                                 1.65
+xcvp3.w0                                 3.305
+xcvp3.2                                  3.305
+xcvp3.4                                      0
+xcvp3.bi1                                3.305
+xcvp3.bi2                                3.305
+xcvp3.w1                           9.29778e-10
+xcvp3.g2a                                 1.65
+xcvp4.w0                                 3.305
+xcvp4.2                                  3.305
+xcvp4.4                                      0
+xcvp4.bi1                                3.305
+xcvp4.bi2                                3.305
+xcvp4.w1                           9.29778e-10
+xcvp4.g2a                                 1.65
+xcvp5.w0                                 3.305
+xcvp5.2                                  3.305
+xcvp5.4                                      0
+xcvp5.bi1                                3.305
+xcvp5.bi2                                3.305
+xcvp5.w1                           9.29778e-10
+xcvp5.g2a                                 1.65
+xcvp6.w0                                 3.305
+xcvp6.2                                  3.305
+xcvp6.4                                      0
+xcvp6.bi1                                3.305
+xcvp6.bi2                                3.305
+xcvp6.w1                           9.29778e-10
+xcvp6.g2a                                 1.65
+xcvp7.w0                                 3.305
+xcvp7.2                                  3.305
+xcvp7.4                                      0
+xcvp7.bi1                                3.305
+xcvp7.bi2                                3.305
+xcvp7.w1                           9.29778e-10
+xcvp7.g2a                                 1.65
+xcvp8.w0                                 3.305
+xcvp8.2                                  3.305
+xcvp8.4                                      0
+xcvp8.bi1                                3.305
+xcvp8.bi2                                3.305
+xcvp8.w1                           9.29778e-10
+xcvp8.g2a                                 1.65
+xcvp9.w0                                 3.305
+xcvp9.2                                  3.305
+xcvp9.4                                      0
+xcvp9.bi1                                3.305
+xcvp9.bi2                                3.305
+xcvp9.w1                           9.29778e-10
+xcvp9.g2a                                 1.65
+xcvp10.w0                                3.305
+xcvp10.2                                 3.305
+xcvp10.4                                     0
+xcvp10.bi1                               3.305
+xcvp10.bi2                               3.305
+xcvp10.w1                          9.29778e-10
+xcvp10.g2a                                1.65
+xcvp11.w0                                3.305
+xcvp11.2                                 3.305
+xcvp11.4                                     0
+xcvp11.bi1                               3.305
+xcvp11.bi2                               3.305
+xcvp11.w1                          9.29778e-10
+xcvp11.g2a                                1.65
+xcvp12.w0                                3.305
+xcvp12.2                                 3.305
+xcvp12.4                                     0
+xcvp12.bi1                               3.305
+xcvp12.bi2                               3.305
+xcvp12.w1                          9.29778e-10
+xcvp12.g2a                                1.65
+xcvp13.w0                                3.305
+xcvp13.2                                 3.305
+xcvp13.4                                     0
+xcvp13.bi1                               3.305
+xcvp13.bi2                               3.305
+xcvp13.w1                          9.29778e-10
+xcvp13.g2a                                1.65
+xcvp14.w0                                3.305
+xcvp14.2                                 3.305
+xcvp14.4                                     0
+xcvp14.bi1                               3.305
+xcvp14.bi2                               3.305
+xcvp14.w1                          9.29778e-10
+xcvp14.g2a                                1.65
+xcvp15.w0                                3.305
+xcvp15.2                                 3.305
+xcvp15.4                                     0
+xcvp15.bi1                               3.305
+xcvp15.bi2                               3.305
+xcvp15.w1                          9.29778e-10
+xcvp15.g2a                                1.65
+xcvp16.w0                                3.305
+xcvp16.2                                 3.305
+xcvp16.4                                     0
+xcvp16.bi1                               3.305
+xcvp16.bi2                               3.305
+xcvp16.w1                          9.29778e-10
+xcvp16.g2a                                1.65
+xcvn1.w0                                 3.295
+xcvn1.2                                  3.295
+xcvn1.4                                      0
+xcvn1.bi1                                3.295
+xcvn1.bi2                                3.295
+xcvn1.w1                           9.26972e-10
+xcvn1.g2a                                 1.65
+xcvn2.w0                                 3.295
+xcvn2.2                                  3.295
+xcvn2.4                                      0
+xcvn2.bi1                                3.295
+xcvn2.bi2                                3.295
+xcvn2.w1                           9.26972e-10
+xcvn2.g2a                                 1.65
+xcvn3.w0                                 3.295
+xcvn3.2                                  3.295
+xcvn3.4                                      0
+xcvn3.bi1                                3.295
+xcvn3.bi2                                3.295
+xcvn3.w1                           9.26972e-10
+xcvn3.g2a                                 1.65
+xcvn4.w0                                 3.295
+xcvn4.2                                  3.295
+xcvn4.4                                      0
+xcvn4.bi1                                3.295
+xcvn4.bi2                                3.295
+xcvn4.w1                           9.26972e-10
+xcvn4.g2a                                 1.65
+xcvn5.w0                                 3.295
+xcvn5.2                                  3.295
+xcvn5.4                                      0
+xcvn5.bi1                                3.295
+xcvn5.bi2                                3.295
+xcvn5.w1                           9.26972e-10
+xcvn5.g2a                                 1.65
+xcvn6.w0                                 3.295
+xcvn6.2                                  3.295
+xcvn6.4                                      0
+xcvn6.bi1                                3.295
+xcvn6.bi2                                3.295
+xcvn6.w1                           9.26972e-10
+xcvn6.g2a                                 1.65
+xcvn7.w0                                 3.295
+xcvn7.2                                  3.295
+xcvn7.4                                      0
+xcvn7.bi1                                3.295
+xcvn7.bi2                                3.295
+xcvn7.w1                           9.26972e-10
+xcvn7.g2a                                 1.65
+xcvn8.w0                                 3.295
+xcvn8.2                                  3.295
+xcvn8.4                                      0
+xcvn8.bi1                                3.295
+xcvn8.bi2                                3.295
+xcvn8.w1                           9.26972e-10
+xcvn8.g2a                                 1.65
+xcvn9.w0                                 3.295
+xcvn9.2                                  3.295
+xcvn9.4                                      0
+xcvn9.bi1                                3.295
+xcvn9.bi2                                3.295
+xcvn9.w1                           9.26972e-10
+xcvn9.g2a                                 1.65
+xcvn10.w0                                3.295
+xcvn10.2                                 3.295
+xcvn10.4                                     0
+xcvn10.bi1                               3.295
+xcvn10.bi2                               3.295
+xcvn10.w1                          9.26972e-10
+xcvn10.g2a                                1.65
+xcvn11.w0                                3.295
+xcvn11.2                                 3.295
+xcvn11.4                                     0
+xcvn11.bi1                               3.295
+xcvn11.bi2                               3.295
+xcvn11.w1                          9.26972e-10
+xcvn11.g2a                                1.65
+xcvn12.w0                                3.295
+xcvn12.2                                 3.295
+xcvn12.4                                     0
+xcvn12.bi1                               3.295
+xcvn12.bi2                               3.295
+xcvn12.w1                          9.26972e-10
+xcvn12.g2a                                1.65
+xcvn13.w0                                3.295
+xcvn13.2                                 3.295
+xcvn13.4                                     0
+xcvn13.bi1                               3.295
+xcvn13.bi2                               3.295
+xcvn13.w1                          9.26972e-10
+xcvn13.g2a                                1.65
+xcvn14.w0                                3.295
+xcvn14.2                                 3.295
+xcvn14.4                                     0
+xcvn14.bi1                               3.295
+xcvn14.bi2                               3.295
+xcvn14.w1                          9.26972e-10
+xcvn14.g2a                                1.65
+xcvn15.w0                                3.295
+xcvn15.2                                 3.295
+xcvn15.4                                     0
+xcvn15.bi1                               3.295
+xcvn15.bi2                               3.295
+xcvn15.w1                          9.26972e-10
+xcvn15.g2a                                1.65
+xcvn16.w0                                3.295
+xcvn16.2                                 3.295
+xcvn16.4                                     0
+xcvn16.bi1                               3.295
+xcvn16.bi2                               3.295
+xcvn16.w1                          9.26972e-10
+xcvn16.g2a                                1.65
+tail                                    2.7177
+xq1.s1                             1.11216e-08
+xq1.t                                0.0510802
+xq2.s1                              1.1132e-08
+xq2.t                                0.0663805
+nbias                                 0.617706
+te                                   0.0307311
+xq3.s1                             3.85527e-08
+xq3.t                                 0.271254
+re                                   0.0327842
+xq4.s1                             1.02688e-08
+xq4.t                                0.0629278
+vdiff                                     0.01
+vtl                                     2.7177
+bvtail#branch                      -2.7177e-09
+bvdiff#branch                           -1e-11
+l.xl2.lmain#branch                 0.000848826
+l.xl2.lk10#branch                  0.000848826
+l.xl2.lk9#branch                   0.000848826
+l.xl2.lk8#branch                   0.000848826
+l.xl2.lk7#branch                   0.000848826
+l.xl2.lk6#branch                   0.000848826
+l.xl2.lk5#branch                   0.000848826
+l.xl2.lk4#branch                   0.000848826
+l.xl2.lk3#branch                   0.000848826
+l.xl2.lk2#branch                   0.000848826
+l.xl2.lk1#branch                   0.000848826
+l.xl1.lmain#branch                -0.000848826
+l.xl1.lk10#branch                 -0.000848826
+l.xl1.lk9#branch                  -0.000848826
+l.xl1.lk8#branch                  -0.000848826
+l.xl1.lk7#branch                  -0.000848826
+l.xl1.lk6#branch                  -0.000848826
+l.xl1.lk5#branch                  -0.000848826
+l.xl1.lk4#branch                  -0.000848826
+l.xl1.lk3#branch                  -0.000848826
+l.xl1.lk2#branch                  -0.000848826
+l.xl1.lk1#branch                  -0.000848826
+vct#branch                         1.45519e-11
+vsup#branch                       -8.17772e-06
+
+ Reference value :  0.00000e+00 Reference value :  8.45600e-11 Reference value :  1.82560e-10 Reference value :  2.80560e-10 Reference value :  3.78560e-10 Reference value :  4.06310e-10 Reference value :  5.06310e-10 Reference value :  6.04310e-10 Reference value :  7.04310e-10 Reference value :  7.28060e-10 Reference value :  8.30060e-10 Reference value :  9.24310e-10 Reference value :  1.01581e-09 Reference value :  1.06406e-09 Reference value :  1.08731e-09 Reference value :  1.18531e-09 Reference value :  1.28531e-09 Reference value :  1.37931e-09 Reference value :  1.46356e-09 Reference value :  1.48906e-09 Reference value :  1.49768e-09 Reference value :  1.54343e-09 Reference value :  1.56868e-09 Reference value :  1.66068e-09 Reference value :  1.68843e-09 Reference value :  1.71618e-09 Reference value :  1.75193e-09 Reference value :  1.83018e-09 Reference value :  1.85743e-09 Reference value :  1.90368e-09 Reference value :  1.96944e-09 Reference value :  2.00269e-09 Reference value :  2.03044e-09 Reference value :  2.05519e-09 Reference value :  2.09644e-09 Reference value :  2.12369e-09 Reference value :  2.16194e-09 Reference value :  2.17544e-09 Reference value :  2.20094e-09 Reference value :  2.24869e-09 Reference value :  2.26994e-09 Reference value :  2.29394e-09 Reference value :  2.31031e-09 Reference value :  2.37431e-09 Reference value :  2.38250e-09 Reference value :  2.39669e-09 Reference value :  2.46444e-09 Reference value :  2.48681e-09 Reference value :  2.50831e-09 Reference value :  2.53031e-09 Reference value :  2.55381e-09 Reference value :  2.59556e-09 Reference value :  2.61881e-09 Reference value :  2.63881e-09 Reference value :  2.67006e-09 Reference value :  2.77006e-09 Reference value :  2.80006e-09 Reference value :  2.82444e-09 Reference value :  2.84844e-09 Reference value :  2.93219e-09 Reference value :  2.93569e-09 Reference value :  2.95119e-09 Reference value :  2.97644e-09 Reference value :  3.02469e-09 Reference value :  3.05444e-09 Reference value :  3.05997e-09 Reference value :  3.09415e-09 Reference value :  3.14390e-09 Reference value :  3.17115e-09 Reference value :  3.24940e-09 Reference value :  3.28515e-09 Reference value :  3.29753e-09 Reference value :  3.31040e-09 Reference value :  3.35615e-09 Reference value :  3.38990e-09 Reference value :  3.41565e-09 Reference value :  3.44290e-09 Reference value :  3.46090e-09 Reference value :  3.48615e-09 Reference value :  3.49615e-09 Reference value :  3.50278e-09 Reference value :  3.55653e-09 Reference value :  3.56290e-09 Reference value :  3.58840e-09 Reference value :  3.61415e-09 Reference value :  3.62415e-09 Reference value :  3.62797e-09 Reference value :  3.64815e-09 Reference value :  3.70028e-09 Reference value :  3.72353e-09 Reference value :  3.74928e-09 Reference value :  3.77953e-09 Reference value :  3.81728e-09 Reference value :  3.84103e-09 Reference value :  3.84322e-09 Reference value :  3.84372e-09 Reference value :  3.85759e-09 Reference value :  3.88084e-09 Reference value :  3.93509e-09 Reference value :  3.98484e-09 Reference value :  4.00409e-09 Reference value :  4.02609e-09 Reference value :  4.04359e-09 Reference value :  4.05109e-09 Reference value :  4.07434e-09 Reference value :  4.08634e-09 Reference value :  4.13009e-09 Reference value :  4.14959e-09 Reference value :  4.17734e-09 Reference value :  4.19572e-09 Reference value :  4.22347e-09 Reference value :  4.23947e-09 Reference value :  4.30900e-09 Reference value :  4.32469e-09 Reference value :  4.35472e-09 Reference value :  4.38290e-09 Reference value :  4.40515e-09 Reference value :  4.42890e-09 Reference value :  4.45365e-09 Reference value :  4.48140e-09 Reference value :  4.48628e-09 Reference value :  4.52228e-09 Reference value :  4.55781e-09 Reference value :  4.62200e-09 Reference value :  4.64725e-09 Reference value :  4.69150e-09 Reference value :  4.72675e-09 Reference value :  4.76050e-09 Reference value :  4.76450e-09 Reference value :  4.76500e-09 Reference value :  4.78487e-09 Reference value :  4.81012e-09 Reference value :  4.83587e-09 Reference value :  4.84075e-09 Reference value :  4.86425e-09 Reference value :  4.89200e-09 Reference value :  4.91687e-09 Reference value :  4.95087e-09 Reference value :  4.95194e-09 Reference value :  4.97594e-09 Reference value :  4.98812e-09 Reference value :  4.98965e-09 Reference value :  5.02184e-09 Reference value :  5.04709e-09 Reference value :  5.07684e-09 Reference value :  5.07884e-09 Reference value :  5.11859e-09 Reference value :  5.12209e-09 Reference value :  5.12559e-09 Reference value :  5.14109e-09 Reference value :  5.16634e-09 Reference value :  5.19609e-09 Reference value :  5.22584e-09 Reference value :  5.22587e-09 Reference value :  5.23817e-09 Reference value :  5.31592e-09 Reference value :  5.34167e-09 Reference value :  5.34168e-09 Reference value :  5.37391e-09 Reference value :  5.39341e-09 Reference value :  5.41466e-09 Reference value :  5.41866e-09 Reference value :  5.43616e-09 Reference value :  5.45941e-09 Reference value :  5.48516e-09 Reference value :  5.49694e-09 Reference value :  5.51663e-09 Reference value :  5.56888e-09 Reference value :  5.63263e-09 Reference value :  5.66238e-09 Reference value :  5.68563e-09 Reference value :  5.71338e-09 Reference value :  5.73338e-09 Reference value :  5.76713e-09 Reference value :  5.81088e-09 Reference value :  5.84063e-09 Reference value :  5.86788e-09 Reference value :  5.95788e-09 Reference value :  5.96788e-09 Reference value :  5.99313e-09
+No. of Data Rows : 3508
+Doing analysis at TEMP = 125.000000 and TNOM = 27.000000
+
+Using SPARSE 1.3 as Direct Linear Solver
+ Reference value :  0.00000e+00
+No. of Data Rows : 1
+margin_rung 492000
+v(nbias) = 5.928434e-01
+v(te) = 2.041833e-02
+v(tail) = 2.731932e+00
+i(vsup) = -1.57282e-05
+Doing analysis at TEMP = 125.000000 and TNOM = 27.000000
+
+Using SPARSE 1.3 as Direct Linear Solver
+
+Initial Transient Solution
+--------------------------
+
+Node                                   Voltage
+----                                   -------
+vdd                                        3.3
+xl1.n02                                  3.305
+xl1.n03                                  3.305
+xl1.n04                                  3.305
+xl1.n05                                  3.305
+xl1.n06                                  3.305
+xl1.n07                                  3.305
+xl1.n08                                  3.305
+xl1.n09                                  3.305
+xl1.n10                                  3.305
+xl1.n11                                  3.305
+xl1.n12                                  3.305
+outp                                     3.305
+xl1.n20                                      0
+xl1.n21                                      0
+xl2.n02                                  3.295
+xl2.n03                                  3.295
+xl2.n04                                  3.295
+xl2.n05                                  3.295
+xl2.n06                                  3.295
+xl2.n07                                  3.295
+xl2.n08                                  3.295
+xl2.n09                                  3.295
+xl2.n10                                  3.295
+xl2.n11                                  3.295
+xl2.n12                                  3.295
+outn                                     3.295
+xl2.n20                                      0
+xl2.n21                                      0
+xc1.1                                    3.305
+vctrl                                     1.65
+xcvp1.w0                                 3.305
+xcvp1.2                                  3.305
+xcvp1.4                                      0
+xcvp1.bi1                                3.305
+xcvp1.bi2                                3.305
+xcvp1.w1                           9.29778e-10
+xcvp1.g2a                                 1.65
+xcvp2.w0                                 3.305
+xcvp2.2                                  3.305
+xcvp2.4                                      0
+xcvp2.bi1                                3.305
+xcvp2.bi2                                3.305
+xcvp2.w1                           9.29778e-10
+xcvp2.g2a                                 1.65
+xcvp3.w0                                 3.305
+xcvp3.2                                  3.305
+xcvp3.4                                      0
+xcvp3.bi1                                3.305
+xcvp3.bi2                                3.305
+xcvp3.w1                           9.29778e-10
+xcvp3.g2a                                 1.65
+xcvp4.w0                                 3.305
+xcvp4.2                                  3.305
+xcvp4.4                                      0
+xcvp4.bi1                                3.305
+xcvp4.bi2                                3.305
+xcvp4.w1                           9.29778e-10
+xcvp4.g2a                                 1.65
+xcvp5.w0                                 3.305
+xcvp5.2                                  3.305
+xcvp5.4                                      0
+xcvp5.bi1                                3.305
+xcvp5.bi2                                3.305
+xcvp5.w1                           9.29778e-10
+xcvp5.g2a                                 1.65
+xcvp6.w0                                 3.305
+xcvp6.2                                  3.305
+xcvp6.4                                      0
+xcvp6.bi1                                3.305
+xcvp6.bi2                                3.305
+xcvp6.w1                           9.29778e-10
+xcvp6.g2a                                 1.65
+xcvp7.w0                                 3.305
+xcvp7.2                                  3.305
+xcvp7.4                                      0
+xcvp7.bi1                                3.305
+xcvp7.bi2                                3.305
+xcvp7.w1                           9.29778e-10
+xcvp7.g2a                                 1.65
+xcvp8.w0                                 3.305
+xcvp8.2                                  3.305
+xcvp8.4                                      0
+xcvp8.bi1                                3.305
+xcvp8.bi2                                3.305
+xcvp8.w1                           9.29778e-10
+xcvp8.g2a                                 1.65
+xcvp9.w0                                 3.305
+xcvp9.2                                  3.305
+xcvp9.4                                      0
+xcvp9.bi1                                3.305
+xcvp9.bi2                                3.305
+xcvp9.w1                           9.29778e-10
+xcvp9.g2a                                 1.65
+xcvp10.w0                                3.305
+xcvp10.2                                 3.305
+xcvp10.4                                     0
+xcvp10.bi1                               3.305
+xcvp10.bi2                               3.305
+xcvp10.w1                          9.29778e-10
+xcvp10.g2a                                1.65
+xcvp11.w0                                3.305
+xcvp11.2                                 3.305
+xcvp11.4                                     0
+xcvp11.bi1                               3.305
+xcvp11.bi2                               3.305
+xcvp11.w1                          9.29778e-10
+xcvp11.g2a                                1.65
+xcvp12.w0                                3.305
+xcvp12.2                                 3.305
+xcvp12.4                                     0
+xcvp12.bi1                               3.305
+xcvp12.bi2                               3.305
+xcvp12.w1                          9.29778e-10
+xcvp12.g2a                                1.65
+xcvp13.w0                                3.305
+xcvp13.2                                 3.305
+xcvp13.4                                     0
+xcvp13.bi1                               3.305
+xcvp13.bi2                               3.305
+xcvp13.w1                          9.29778e-10
+xcvp13.g2a                                1.65
+xcvp14.w0                                3.305
+xcvp14.2                                 3.305
+xcvp14.4                                     0
+xcvp14.bi1                               3.305
+xcvp14.bi2                               3.305
+xcvp14.w1                          9.29778e-10
+xcvp14.g2a                                1.65
+xcvp15.w0                                3.305
+xcvp15.2                                 3.305
+xcvp15.4                                     0
+xcvp15.bi1                               3.305
+xcvp15.bi2                               3.305
+xcvp15.w1                          9.29778e-10
+xcvp15.g2a                                1.65
+xcvp16.w0                                3.305
+xcvp16.2                                 3.305
+xcvp16.4                                     0
+xcvp16.bi1                               3.305
+xcvp16.bi2                               3.305
+xcvp16.w1                          9.29778e-10
+xcvp16.g2a                                1.65
+xcvn1.w0                                 3.295
+xcvn1.2                                  3.295
+xcvn1.4                                      0
+xcvn1.bi1                                3.295
+xcvn1.bi2                                3.295
+xcvn1.w1                           9.26972e-10
+xcvn1.g2a                                 1.65
+xcvn2.w0                                 3.295
+xcvn2.2                                  3.295
+xcvn2.4                                      0
+xcvn2.bi1                                3.295
+xcvn2.bi2                                3.295
+xcvn2.w1                           9.26972e-10
+xcvn2.g2a                                 1.65
+xcvn3.w0                                 3.295
+xcvn3.2                                  3.295
+xcvn3.4                                      0
+xcvn3.bi1                                3.295
+xcvn3.bi2                                3.295
+xcvn3.w1                           9.26972e-10
+xcvn3.g2a                                 1.65
+xcvn4.w0                                 3.295
+xcvn4.2                                  3.295
+xcvn4.4                                      0
+xcvn4.bi1                                3.295
+xcvn4.bi2                                3.295
+xcvn4.w1                           9.26972e-10
+xcvn4.g2a                                 1.65
+xcvn5.w0                                 3.295
+xcvn5.2                                  3.295
+xcvn5.4                                      0
+xcvn5.bi1                                3.295
+xcvn5.bi2                                3.295
+xcvn5.w1                           9.26972e-10
+xcvn5.g2a                                 1.65
+xcvn6.w0                                 3.295
+xcvn6.2                                  3.295
+xcvn6.4                                      0
+xcvn6.bi1                                3.295
+xcvn6.bi2                                3.295
+xcvn6.w1                           9.26972e-10
+xcvn6.g2a                                 1.65
+xcvn7.w0                                 3.295
+xcvn7.2                                  3.295
+xcvn7.4                                      0
+xcvn7.bi1                                3.295
+xcvn7.bi2                                3.295
+xcvn7.w1                           9.26972e-10
+xcvn7.g2a                                 1.65
+xcvn8.w0                                 3.295
+xcvn8.2                                  3.295
+xcvn8.4                                      0
+xcvn8.bi1                                3.295
+xcvn8.bi2                                3.295
+xcvn8.w1                           9.26972e-10
+xcvn8.g2a                                 1.65
+xcvn9.w0                                 3.295
+xcvn9.2                                  3.295
+xcvn9.4                                      0
+xcvn9.bi1                                3.295
+xcvn9.bi2                                3.295
+xcvn9.w1                           9.26972e-10
+xcvn9.g2a                                 1.65
+xcvn10.w0                                3.295
+xcvn10.2                                 3.295
+xcvn10.4                                     0
+xcvn10.bi1                               3.295
+xcvn10.bi2                               3.295
+xcvn10.w1                          9.26972e-10
+xcvn10.g2a                                1.65
+xcvn11.w0                                3.295
+xcvn11.2                                 3.295
+xcvn11.4                                     0
+xcvn11.bi1                               3.295
+xcvn11.bi2                               3.295
+xcvn11.w1                          9.26972e-10
+xcvn11.g2a                                1.65
+xcvn12.w0                                3.295
+xcvn12.2                                 3.295
+xcvn12.4                                     0
+xcvn12.bi1                               3.295
+xcvn12.bi2                               3.295
+xcvn12.w1                          9.26972e-10
+xcvn12.g2a                                1.65
+xcvn13.w0                                3.295
+xcvn13.2                                 3.295
+xcvn13.4                                     0
+xcvn13.bi1                               3.295
+xcvn13.bi2                               3.295
+xcvn13.w1                          9.26972e-10
+xcvn13.g2a                                1.65
+xcvn14.w0                                3.295
+xcvn14.2                                 3.295
+xcvn14.4                                     0
+xcvn14.bi1                               3.295
+xcvn14.bi2                               3.295
+xcvn14.w1                          9.26972e-10
+xcvn14.g2a                                1.65
+xcvn15.w0                                3.295
+xcvn15.2                                 3.295
+xcvn15.4                                     0
+xcvn15.bi1                               3.295
+xcvn15.bi2                               3.295
+xcvn15.w1                          9.26972e-10
+xcvn15.g2a                                1.65
+xcvn16.w0                                3.295
+xcvn16.2                                 3.295
+xcvn16.4                                     0
+xcvn16.bi1                               3.295
+xcvn16.bi2                               3.295
+xcvn16.w1                          9.26972e-10
+xcvn16.g2a                                1.65
+tail                                   2.73231
+xq1.s1                             1.11057e-08
+xq1.t                                0.0330983
+xq2.s1                             1.11113e-08
+xq2.t                                0.0430147
+nbias                                 0.592844
+te                                   0.0204185
+xq3.s1                             3.82705e-08
+xq3.t                                 0.181955
+re                                   0.0220746
+xq4.s1                             1.02417e-08
+xq4.t                                0.0413457
+vdiff                                     0.01
+vtl                                    2.73231
+bvtail#branch                     -2.73231e-09
+bvdiff#branch                           -1e-11
+l.xl2.lmain#branch                 0.000848826
+l.xl2.lk10#branch                  0.000848826
+l.xl2.lk9#branch                   0.000848826
+l.xl2.lk8#branch                   0.000848826
+l.xl2.lk7#branch                   0.000848826
+l.xl2.lk6#branch                   0.000848826
+l.xl2.lk5#branch                   0.000848826
+l.xl2.lk4#branch                   0.000848826
+l.xl2.lk3#branch                   0.000848826
+l.xl2.lk2#branch                   0.000848826
+l.xl2.lk1#branch                   0.000848826
+l.xl1.lmain#branch                -0.000848826
+l.xl1.lk10#branch                 -0.000848826
+l.xl1.lk9#branch                  -0.000848826
+l.xl1.lk8#branch                  -0.000848826
+l.xl1.lk7#branch                  -0.000848826
+l.xl1.lk6#branch                  -0.000848826
+l.xl1.lk5#branch                  -0.000848826
+l.xl1.lk4#branch                  -0.000848826
+l.xl1.lk3#branch                  -0.000848826
+l.xl1.lk2#branch                  -0.000848826
+l.xl1.lk1#branch                  -0.000848826
+vct#branch                         1.45519e-11
+vsup#branch                       -5.50235e-06
+
+ Reference value :  0.00000e+00 Reference value :  8.65600e-11 Reference value :  1.56810e-10 Reference value :  2.54310e-10 Reference value :  2.88560e-10 Reference value :  3.86060e-10 Reference value :  4.88060e-10 Reference value :  5.15810e-10 Reference value :  5.49560e-10 Reference value :  6.47560e-10 Reference value :  7.17810e-10 Reference value :  7.33310e-10 Reference value :  8.30810e-10 Reference value :  9.29060e-10 Reference value :  9.52310e-10 Reference value :  1.05431e-09 Reference value :  1.08006e-09 Reference value :  1.18006e-09 Reference value :  1.27231e-09 Reference value :  1.28250e-09 Reference value :  1.30175e-09 Reference value :  1.33150e-09 Reference value :  1.43350e-09 Reference value :  1.46575e-09 Reference value :  1.49612e-09 Reference value :  1.49616e-09 Reference value :  1.53440e-09 Reference value :  1.56165e-09 Reference value :  1.59790e-09 Reference value :  1.61740e-09 Reference value :  1.66515e-09 Reference value :  1.70490e-09 Reference value :  1.78465e-09 Reference value :  1.81840e-09 Reference value :  1.85015e-09 Reference value :  1.93965e-09 Reference value :  1.97340e-09 Reference value :  2.03565e-09 Reference value :  2.05890e-09 Reference value :  2.11315e-09 Reference value :  2.14490e-09 Reference value :  2.16440e-09 Reference value :  2.26190e-09 Reference value :  2.28965e-09 Reference value :  2.33390e-09 Reference value :  2.36565e-09 Reference value :  2.39290e-09 Reference value :  2.42665e-09 Reference value :  2.47090e-09 Reference value :  2.56440e-09 Reference value :  2.62265e-09 Reference value :  2.65490e-09 Reference value :  2.69065e-09 Reference value :  2.75990e-09 Reference value :  2.76540e-09 Reference value :  2.86090e-09 Reference value :  2.87490e-09 Reference value :  2.90615e-09 Reference value :  2.93215e-09 Reference value :  2.96990e-09 Reference value :  2.99715e-09 Reference value :  3.01715e-09 Reference value :  3.04440e-09 Reference value :  3.11265e-09 Reference value :  3.11818e-09 Reference value :  3.12411e-09 Reference value :  3.15986e-09 Reference value :  3.19961e-09 Reference value :  3.22886e-09 Reference value :  3.25911e-09 Reference value :  3.26749e-09 Reference value :  3.29324e-09 Reference value :  3.31502e-09 Reference value :  3.33671e-09 Reference value :  3.36846e-09 Reference value :  3.39046e-09 Reference value :  3.45221e-09 Reference value :  3.47371e-09 Reference value :  3.49121e-09 Reference value :  3.51271e-09 Reference value :  3.53596e-09 Reference value :  3.56396e-09 Reference value :  3.59171e-09 Reference value :  3.62146e-09 Reference value :  3.64783e-09 Reference value :  3.67358e-09 Reference value :  3.69358e-09 Reference value :  3.71483e-09 Reference value :  3.72371e-09 Reference value :  3.74521e-09 Reference value :  3.74808e-09 Reference value :  3.76958e-09 Reference value :  3.79358e-09 Reference value :  3.80886e-09 Reference value :  3.82280e-09 Reference value :  3.84905e-09 Reference value :  3.87005e-09 Reference value :  3.87624e-09 Reference value :  3.90449e-09 Reference value :  3.90836e-09 Reference value :  3.93186e-09 Reference value :  4.01590e-09 Reference value :  4.08808e-09 Reference value :  4.10558e-09 Reference value :  4.13933e-09 Reference value :  4.16083e-09 Reference value :  4.18208e-09 Reference value :  4.20008e-09 Reference value :  4.22446e-09 Reference value :  4.25021e-09 Reference value :  4.26021e-09 Reference value :  4.28546e-09 Reference value :  4.31521e-09 Reference value :  4.34096e-09 Reference value :  4.41521e-09 Reference value :  4.46296e-09 Reference value :  4.48690e-09 Reference value :  4.51465e-09 Reference value :  4.54290e-09 Reference value :  4.57115e-09 Reference value :  4.59990e-09 Reference value :  4.61990e-09 Reference value :  4.66565e-09 Reference value :  4.67515e-09 Reference value :  4.70140e-09 Reference value :  4.73015e-09 Reference value :  4.75790e-09 Reference value :  4.78365e-09 Reference value :  4.81340e-09 Reference value :  4.81718e-09 Reference value :  4.83686e-09 Reference value :  4.86261e-09 Reference value :  4.88040e-09 Reference value :  4.89808e-09 Reference value :  4.93633e-09 Reference value :  4.94815e-09 Reference value :  4.98427e-09 Reference value :  5.02602e-09 Reference value :  5.06177e-09 Reference value :  5.10352e-09 Reference value :  5.13127e-09 Reference value :  5.15652e-09 Reference value :  5.18283e-09 Reference value :  5.20446e-09 Reference value :  5.23221e-09 Reference value :  5.29646e-09 Reference value :  5.31799e-09 Reference value :  5.33593e-09 Reference value :  5.34343e-09 Reference value :  5.38318e-09 Reference value :  5.40068e-09 Reference value :  5.44043e-09 Reference value :  5.45796e-09 Reference value :  5.50815e-09 Reference value :  5.53140e-09 Reference value :  5.53540e-09 Reference value :  5.55865e-09 Reference value :  5.57465e-09 Reference value :  5.59990e-09 Reference value :  5.61190e-09 Reference value :  5.62343e-09 Reference value :  5.66561e-09 Reference value :  5.67911e-09 Reference value :  5.69840e-09 Reference value :  5.72058e-09 Reference value :  5.73208e-09 Reference value :  5.75533e-09 Reference value :  5.78108e-09 Reference value :  5.82333e-09 Reference value :  5.84658e-09 Reference value :  5.87433e-09 Reference value :  5.90858e-09 Reference value :  5.92608e-09 Reference value :  5.96583e-09 Reference value :  5.99108e-09
+No. of Data Rows : 3486
+Note: Simulation executed from .control section 

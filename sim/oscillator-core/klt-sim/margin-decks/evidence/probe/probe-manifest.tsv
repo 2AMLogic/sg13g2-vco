@@ -1,0 +1,5 @@
+stage	corner	base	mos	cap	hbt	temp_c	rail_v	varactor	ladder_ohm	prefix
+stage1	mg_vco_tt_cap_typ_hbt_typ_27c	vco_tt_cap_typ_hbt_typ_27c	tt	cap_typ	hbt_typ	27	3.3	pdk	20500 41000 61500 82000 123000 164000 246000 328000 492000	mg_vco_tt_cap_typ_hbt_typ_27c
+stage1	mg_vco_ss_cap_wcs_hbt_wcs_125c	vco_ss_cap_wcs_hbt_wcs_125c	ss	cap_wcs	hbt_wcs	125	3.3	rd125	20500 41000 61500 82000 123000 164000 246000 328000 492000	mg_vco_ss_cap_wcs_hbt_wcs_125c
+stage2	mg_s2_SLOW_2.970v_-40c	s2_SLOW_2.970v_-40c	ss	cap_wcs	hbt_wcs	-40	2.970	pdk	20500 41000 61500 82000 123000 164000 246000 328000 492000	mg_s2_SLOW_2.970v_-40c
+stage2	mg_s2_FAST_3.630v_125c	s2_FAST_3.630v_125c	ff	cap_bcs	hbt_bcs	125	3.630	rd125	20500 41000 61500 82000 123000 164000 246000 328000 492000	mg_s2_FAST_3.630v_125c

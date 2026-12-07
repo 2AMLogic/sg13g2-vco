@@ -1,0 +1,16 @@
+* local single-unit probe V2c-rd125-plain: hot-startup-trace 'rd' control deck, ngspice-47p1, scratch HOME, no compat mode
+.lib /home/ubuntu/share/pdk/ihp-sg13g2/libs.tech/ngspice/models/cornerMOShv.lib mos_tt
+.lib /home/ubuntu/share/pdk/ihp-sg13g2/libs.tech/ngspice/models/cornerHBT.lib hbt_typ
+.lib /home/ubuntu/share/pdk/ihp-sg13g2/libs.tech/ngspice/models/cornerCAP.lib cap_typ
+.include /tmp/sg13g2-50-local-probe/run/body-rd.spice
+.temp 125
+.control
+pre_osdi /home/ubuntu/share/pdk/ihp-sg13g2/libs.tech/ngspice/osdi/mosvar.osdi
+save all
+alter vct=1.65
+tran 1p 2n 0 2p
+let vdiff_pp = vecmax(vdiff)-vecmin(vdiff)
+print vdiff_pp
+quit
+.endc
+.end

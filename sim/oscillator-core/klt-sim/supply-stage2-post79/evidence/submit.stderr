@@ -1,0 +1,48 @@
+klt: batch job klt-sim-6daf21c8ccf6 submitting to s3://<bucket>/jobs/klt-sim-6daf21c8ccf6
+klt sim: notice: splitting 60 units into 2 batch jobs of at most 30 units each (request.batch.job_ceiling_check / max_units_per_job)
+klt: batch job klt-sim-fa35e0df6b12 submitting to s3://<bucket>/jobs/klt-sim-fa35e0df6b12
+klt: batch job klt-sim-ce188b29658e submitting to s3://<bucket>/jobs/klt-sim-ce188b29658e
+klt: batch job klt-sim-0499e9347a60 submitting to s3://<bucket>/jobs/klt-sim-0499e9347a60
+klt sim: notice: splitting 60 units into 2 batch jobs of at most 30 units each (request.batch.job_ceiling_check / max_units_per_job)
+klt: batch job klt-sim-02bfc9becb93 submitting to s3://<bucket>/jobs/klt-sim-02bfc9becb93
+klt: batch job klt-sim-be5396a0f3ee submitting to s3://<bucket>/jobs/klt-sim-be5396a0f3ee
+klt sim: batch job klt-sim-0499e9347a60 (request-stage2-rail3p630-tneg40p27.json): submitted
+klt sim: shards 0/2 launched, 1 launching, 1 pending, 0 collected; launch rate unknown, ETA unknown
+klt sim: batch job klt-sim-ce188b29658e (request-stage2-rail3p630-tneg40p27.json): submitted
+klt sim: batch job klt-sim-be5396a0f3ee (request-stage2-rail2p970-tneg40p27.json): submitted
+klt sim: shards 0/2 launched, 1 launching, 1 pending, 0 collected; launch rate unknown, ETA unknown
+klt sim: batch job klt-sim-02bfc9becb93 (request-stage2-rail2p970-tneg40p27.json): submitted
+klt sim: batch job klt-sim-6daf21c8ccf6 (request-stage2-rail3p630-hot125-rd.json): submitted
+klt sim: batch job klt-sim-fa35e0df6b12 (request-stage2-rail2p970-hot125-rd.json): submitted
+klt sim: batch job klt-sim-be5396a0f3ee launched; re-attach with `klt sim <request> --backend batch --attach klt-sim-be5396a0f3ee`
+klt sim: batch job klt-sim-ce188b29658e launched; re-attach with `klt sim <request> --backend batch --attach klt-sim-ce188b29658e`
+klt sim: shards 2/2 launched, 0 launching, 0 pending, 0 collected; launch rate 114.7/min, ETA 0m
+klt sim: batch job klt-sim-0499e9347a60 launched; re-attach with `klt sim <request> --backend batch --attach klt-sim-0499e9347a60`
+klt sim: shards 2/2 launched, 0 launching, 0 pending, 0 collected; launch rate 44.6/min, ETA 0m
+klt sim: batch job klt-sim-02bfc9becb93 launched; re-attach with `klt sim <request> --backend batch --attach klt-sim-02bfc9becb93`
+klt sim: batch job klt-sim-be5396a0f3ee state=no status.json yet elapsed=1s
+klt sim: batch job klt-sim-ce188b29658e state=no status.json yet elapsed=1s
+klt sim: batch job klt-sim-fa35e0df6b12 launched; re-attach with `klt sim <request> --backend batch --attach klt-sim-fa35e0df6b12`
+klt sim: batch job klt-sim-6daf21c8ccf6 launched; re-attach with `klt sim <request> --backend batch --attach klt-sim-6daf21c8ccf6`
+klt sim: batch job klt-sim-0499e9347a60 state=no status.json yet elapsed=1s
+klt sim: batch job klt-sim-02bfc9becb93 state=no status.json yet elapsed=1s
+klt sim: batch job klt-sim-6daf21c8ccf6 state=no status.json yet elapsed=1s
+klt sim: batch job klt-sim-fa35e0df6b12 state=no status.json yet elapsed=1s
+klt sim: batch job klt-sim-be5396a0f3ee (request-stage2-rail2p970-tneg40p27.json): running
+klt sim: batch job klt-sim-be5396a0f3ee state=running elapsed=32s
+klt sim: batch job klt-sim-ce188b29658e (request-stage2-rail3p630-tneg40p27.json): running
+klt sim: batch job klt-sim-ce188b29658e state=running elapsed=32s
+klt sim: batch job klt-sim-0499e9347a60 (request-stage2-rail3p630-tneg40p27.json): running
+klt sim: batch job klt-sim-0499e9347a60 state=running elapsed=32s
+klt sim: batch job klt-sim-02bfc9becb93 (request-stage2-rail2p970-tneg40p27.json): running
+klt sim: batch job klt-sim-02bfc9becb93 state=running elapsed=32s
+klt sim: batch job klt-sim-6daf21c8ccf6 (request-stage2-rail3p630-hot125-rd.json): running
+klt sim: batch job klt-sim-6daf21c8ccf6 state=running elapsed=32s
+klt sim: batch job klt-sim-fa35e0df6b12 (request-stage2-rail2p970-hot125-rd.json): running
+klt sim: batch job klt-sim-fa35e0df6b12 state=running elapsed=32s
+klt sim: batch job klt-sim-be5396a0f3ee (request-stage2-rail2p970-tneg40p27.json): done
+klt sim: batch job klt-sim-ce188b29658e (request-stage2-rail3p630-tneg40p27.json): done
+klt sim: batch job klt-sim-0499e9347a60 (request-stage2-rail3p630-tneg40p27.json): done
+klt sim: batch job klt-sim-02bfc9becb93 (request-stage2-rail2p970-tneg40p27.json): done
+klt sim: batch job klt-sim-6daf21c8ccf6 (request-stage2-rail3p630-hot125-rd.json): done
+klt sim: batch job klt-sim-fa35e0df6b12 (request-stage2-rail2p970-hot125-rd.json): done

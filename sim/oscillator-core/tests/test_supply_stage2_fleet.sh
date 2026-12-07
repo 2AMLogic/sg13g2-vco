@@ -1,0 +1,131 @@
+#!/usr/bin/env bash
+# PDK-free known-answer check of report_supply_stage2_fleet.sh (issue #50): the
+# DR-004 escalation rule on the CSVs grade_fleet_grid.py writes, built here from
+# synthetic units through that same grader. Runs no simulator; needs bash, awk
+# and python3.
+#
+# Covers: every one of the 18 sub-corners and 8 margin corners compared; the
+# rule's three outcomes on each of rows 1, 6, 7 swing and 8 (adverse and
+# favourable moves beyond a remaining margin, equality not escalating, a move on
+# a row that had no margin); a verdict flip named in the note column; rows 4 and
+# 7 compliance INSUFFICIENT on this path; the OVERALL line; a missing stage-1 or
+# stage-2 row failing the whole report instead of skipping a point; the
+# append-only refusal.
+# Usage: tests/test_supply_stage2_fleet.sh
+set -u
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+EXPERIMENT_DIR="$(cd "${HERE}/.." && pwd)"
+unset PDK_ROOT PDK SG13G2_NGSPICE_MODELS SG13G2_OSDI_DIR OPENVAF_OSDI OSDI_DIR
+# shellcheck source=../supply_stage2.sh
+source "${EXPERIMENT_DIR}/supply_stage2.sh"
+
+W="$(mktemp -d)"; trap 'rm -rf "${W}"' EXIT
+FAIL=0
+check() { if [[ "$2" == "$3" ]]; then echo "PASS $1"; else echo "FAIL $1 (got '$2', want '$3')"; FAIL=1; fi; }
+
+# write_units <file> <rail> <f at Vctrl 0, GHz> <vdiff_pp, V> <p_core, mW>
+# over every sub-corner of s2_enumerate at this rail (the nominal rail means all
+# 18, i.e. stage 1): f = f0 - 0.20*V/3.3 GHz, so every curve lies below row 1's
+# 4.5 GHz floor at both rails (a stage-1 margin that is negative to begin with),
+# swing is flat in Vctrl, current is p/rail.
+write_units() {
+  local f0="$3" vpp="$4" pmw="$5" proc rail temp mos cap hbt c v f t
+  echo "process,vct_V,temp_C,status,t_10_periods_s,f_osc_GHz_from_10_periods,vdiff_pp_V,diagnostic_codes,vsup_v,vcm_pp_V,isup_avg_A,vtail_avg_V,engine,window_ns,source" > "$1"
+  while read -r proc rail temp mos cap hbt; do
+    [[ "$2" == 3.300 || "${rail}" == "$2" ]] || continue
+    rail="$2"
+    c="${mos}_${cap#cap_}_${hbt#hbt_}"
+    for v in 0.0 0.3 0.6 0.9 1.2 1.65 1.8 2.4 3.0 3.3; do
+      read -r f t < <(awk -v v="${v}" -v f0="${f0}" 'BEGIN { f = f0 - 0.20 * v / 3.3; printf "%.6f %.6g", f, 10 / (f * 1e9) }')
+      echo "${c},${v},${temp},pass,${t},${f},${vpp},,$(awk -v r="${rail}" 'BEGIN { printf "%.3f", r }'),0.001,-$(awk -v p="${pmw}" -v r="${rail}" 'BEGIN { printf "%.6g", p / (r * 1000) }'),2.5,47+nodeset,5-10,test" >> "$1"
+    done
+  done < <(s2_enumerate)
+}
+
+# Stage 1: band centre f0 4.20 GHz, swing 0.50 V (0.10 V of margin), 1.0 mW.
+# Stage 2 at 2.970 V: lower frequency (adverse on a row with no margin), swing
+# 0.35 V (MET -> NOT MET, a 0.15 V move), 0.9 mW.
+# Stage 2 at 3.630 V: higher frequency (favourable on a row with no margin), swing
+# 0.62 V (a favourable 0.12 V move, still beyond the 0.10 V margin), 1.1 mW.
+write_units "${W}/u1.csv" 3.300 4.20 0.50 1.0
+write_units "${W}/u2a.csv" 2.970 4.15 0.35 0.9
+write_units "${W}/u2b.csv" 3.630 4.25 0.62 1.1
+head -1 "${W}/u2a.csv" > "${W}/u2.csv"; tail -n +2 "${W}/u2a.csv" "${W}/u2b.csv" >> "${W}/u2.csv"
+python3 -I "${EXPERIMENT_DIR}/grade_fleet_grid.py" "${W}/u1.csv" "${W}/g1.csv" > /dev/null
+python3 -I "${EXPERIMENT_DIR}/grade_fleet_grid.py" "${W}/u2.csv" "${W}/g2.csv" > /dev/null
+
+# Margin ladders: stage 1 leaves 0.5 (lower bound 3.5) at every margin corner.
+# Stage 2 keeps it at 2.970 V (equality does not escalate) and all but one corner
+# at 3.630 V (3.4: a 0.1 move inside the margin); SLOW at 3.630 V, at both its
+# temperatures, drops to 2.9, a 0.6 move beyond the 0.5 left. Expected: 29
+# ESCALATION_REQUIRED (9 row 1, 18 row 7 swing, 2 row 6), 33 NO_ESCALATION, 36
+# INSUFFICIENT.
+echo "corner,mos,cap,hbt,temp_c,itail_nominal_a,itail_last_osc_a,itail_first_fail_a,margin_lower_bound,margin_upper_bound,row6_verdict,row6_bound,ngspice_rc,model_error" > "${W}/m1.csv"
+echo "corner,mos,cap,hbt,temp_c,itail_nominal_a,itail_last_osc_a,itail_first_fail_a,margin_lower_bound,margin_upper_bound,row6_verdict,row6_bound,ngspice_rc,model_error,vsup_v" > "${W}/m2.csv"
+while read -r proc rail temp mos cap hbt; do
+  # the nominal-rail ladder exists once per (vertex, temperature): both rails' rows name it
+  if [[ "${rail}" == 2.970 ]]; then
+    echo "s1_${proc}_${temp},${mos},${cap},${hbt},${temp},2e-04,5.7e-05,4.4e-05,3.5,5.5,MET,3.0,rc=0,model_error=0" >> "${W}/m1.csv"
+  fi
+  lo=3.4; [[ "${rail}" == 2.970 ]] && lo=3.5; [[ "${proc}" == SLOW && "${rail}" == 3.630 ]] && lo=2.9
+  echo "s2_${proc}_${rail}_${temp},${mos},${cap},${hbt},${temp},2e-04,5.7e-05,4.4e-05,${lo},5.5,MET,3.0,rc=0,model_error=0,${rail}" >> "${W}/m2.csv"
+done < <(s2_enumerate_margin)
+
+"${EXPERIMENT_DIR}/report_supply_stage2_fleet.sh" "${W}/g1.csv" "${W}/m1.csv" "${W}/g2.csv" "${W}/m2.csv" "${W}/out.csv" > "${W}/out.txt" 2> "${W}/out.err"
+check "exit 0 on a complete report" "$?" "0"
+check "one line per (row, point)" "$(wc -l < "${W}/out.csv" | tr -d ' ')" "99"
+check "nothing on stderr" "$(cat "${W}/out.err")" ""
+check "OVERALL" "$(cat "${W}/out.txt")" "OVERALL ESCALATION_REQUIRED: ESCALATION_REQUIRED=29 NO_ESCALATION=33 INSUFFICIENT=36 (row 4 and row 7 compliance are not carried by the fleet path)"
+check "status counts" "$(tail -n +2 "${W}/out.csv" | cut -d, -f9 | sort | uniq -c | tr -s ' ' | tr '\n' ';')" " 29 ESCALATION_REQUIRED; 36 INSUFFICIENT; 33 NO_ESCALATION;"
+row() { awk -F, -v p="$1" -v r="$2" -v t="$3" -v f="$4" 'NR > 1 && $1 == p && $2 == r && $3 == t && $4 == f { print $0 }' "${W}/out.csv"; }
+check "row 1 adverse on a row with no margin" "$(row TYP 2.970 -40 row1 | cut -d, -f6,8,9)" "-0.5,-0.55,ESCALATION_REQUIRED"
+check "row 1 favourable on a row with no margin" "$(row TYP 3.630 -40 row1 | cut -d, -f6,8,9)" "-0.5,-0.45,NO_ESCALATION"
+check "row 7 swing flip is named" "$(row SLOW 2.970 125 row7_swing | cut -d, -f6,8,9,10)" "0.1,-0.05,ESCALATION_REQUIRED,swing MET -> NOT MET"
+check "row 7 favourable move beyond the margin" "$(row FAST 3.630 27 row7_swing | cut -d, -f6,8,9,10)" "0.1,0.22,ESCALATION_REQUIRED,-"
+check "row 8 inside its margin" "$(row TYP 2.970 125 row8 | cut -d, -f5,6,7,9)" "p_core=1.0000mW,9,p_core=0.9000mW,NO_ESCALATION"
+check "row 6 equality does not escalate" "$(row FAST 2.970 -40 row6 | cut -d, -f6,8,9)" "0.5,0.5,NO_ESCALATION"
+check "row 6 move inside the margin" "$(row FAST 3.630 -40 row6 | cut -d, -f6,8,9)" "0.5,0.4,NO_ESCALATION"
+check "row 6 move beyond the margin" "$(row SLOW 3.630 125 row6 | cut -d, -f6,8,9)" "0.5,-0.1,ESCALATION_REQUIRED"
+check "row 4 is insufficient on this path" "$(row TYP 3.630 125 row4 | cut -d, -f6,8,9)" "nan,nan,INSUFFICIENT"
+check "rows not on this path" "$(tail -n +2 "${W}/out.csv" | cut -d, -f4 | grep -c -x -e 'row4' -e 'row7_compliance')" "36"
+
+# A missing stage-2 point fails the whole report rather than skipping it.
+grep -v '^tt_typ_typ,125,.*2\.970' "${W}/g2.csv" > "${W}/g2-hole.csv"
+"${EXPERIMENT_DIR}/report_supply_stage2_fleet.sh" "${W}/g1.csv" "${W}/m1.csv" "${W}/g2-hole.csv" "${W}/m2.csv" "${W}/hole.csv" > /dev/null 2> "${W}/hole.err"
+check "a missing point fails the report" "$?" "1"
+check "no partial report left behind" "$(ls "${W}"/hole.csv "${W}"/.supply-stage2.* 2>/dev/null | wc -l | tr -d ' ')" "0"
+check "the failed lookup is named" "$(grep -c 'error: row1 stage-2 curve tt_typ_typ 125 2.970 V: not exactly one matching row' "${W}/hole.err")" "1"
+# A missing stage-1 point likewise.
+grep -v '^ff_bcs_bcs,-40,' "${W}/g1.csv" > "${W}/g1-hole.csv"
+"${EXPERIMENT_DIR}/report_supply_stage2_fleet.sh" "${W}/g1-hole.csv" "${W}/m1.csv" "${W}/g2.csv" "${W}/m2.csv" "${W}/hole.csv" > /dev/null 2> "${W}/hole.err"
+check "a missing baseline fails the report" "$?" "1"
+check "the baseline lookup is named" "$(grep -c 'error: row1 stage-1 curve ff_bcs_bcs -40 3.300 V: not exactly one matching row' "${W}/hole.err")" "1"
+# A present curve with one missing voltage is insufficient on either side.
+awk -F, '!($1 == "ff_bcs_bcs" && $2 == "3.3" && $3 == -40)' "${W}/u1.csv" > "${W}/u1-partial.csv"
+awk -F, '!($1 == "ss_wcs_wcs" && $2 == "3.3" && $3 == 125 && $9 == 2.970)' "${W}/u2.csv" > "${W}/u2-partial.csv"
+for stage in 1 2; do
+  python3 -I "${EXPERIMENT_DIR}/grade_fleet_grid.py" "${W}/u${stage}-partial.csv" "${W}/g${stage}-partial.csv" > /dev/null
+done
+"${EXPERIMENT_DIR}/report_supply_stage2_fleet.sh" "${W}/g1-partial.csv" "${W}/m1.csv" "${W}/g2-partial.csv" "${W}/m2.csv" "${W}/partial.csv" > /dev/null
+check "partial curves still produce a report" "$?" "0"
+check "one missing baseline sample makes both row 1 comparisons insufficient" "$(awk -F, '$1 == "FAST" && $3 == -40 && $4 == "row1" { print $6, $9 }' "${W}/partial.csv")" $'nan INSUFFICIENT\nnan INSUFFICIENT'
+check "one missing stage-2 sample makes its row 1 comparison insufficient" "$(awk -F, '$1 == "SLOW" && $2 == 2.970 && $3 == 125 && $4 == "row1" { print $8, $9 }' "${W}/partial.csv")" "nan INSUFFICIENT"
+check "a missing window sample makes the swing comparison insufficient" "$(awk -F, '$1 == "SLOW" && $2 == 2.970 && $3 == 125 && $4 == "row7_swing" { print $8, $9 }' "${W}/partial.csv")" "nan INSUFFICIENT"
+
+# An unavailable bracket carries no margin, even if the engine exited cleanly.
+sed 's/^s1_FAST_-40,ff,cap_bcs,hbt_bcs,-40,.*/s1_FAST_-40,ff,cap_bcs,hbt_bcs,-40,2e-04,nan,nan,nan,nan,UNDETERMINED,3.0,rc=0,model_error=0/' "${W}/m1.csv" > "${W}/m1-partial.csv"
+sed 's/^s2_SLOW_3\.630_125,ss,cap_wcs,hbt_wcs,125,.*/s2_SLOW_3.630_125,ss,cap_wcs,hbt_wcs,125,nan,nan,nan,nan,nan,UNDETERMINED,3.0,rc=1,model_error=1,3.630/' "${W}/m2.csv" > "${W}/m2-partial.csv"
+"${EXPERIMENT_DIR}/report_supply_stage2_fleet.sh" "${W}/g1.csv" "${W}/m1-partial.csv" "${W}/g2.csv" "${W}/m2-partial.csv" "${W}/partial-margin.csv" > /dev/null
+check "unavailable brackets still produce a report" "$?" "0"
+check "a missing baseline bracket makes both row 6 comparisons insufficient" "$(awk -F, '$1 == "FAST" && $3 == -40 && $4 == "row6" { print $6, $9 }' "${W}/partial-margin.csv")" $'nan INSUFFICIENT\nnan INSUFFICIENT'
+check "a missing stage-2 bracket makes its row 6 comparison insufficient" "$(awk -F, '$1 == "SLOW" && $2 == 3.630 && $3 == 125 && $4 == "row6" { print $8, $9 }' "${W}/partial-margin.csv")" "nan INSUFFICIENT"
+
+# A ladder that did not run clean is not a margin.
+sed '/^s2_FAST_2\.970_-40,/s/,rc=0,/,rc=1,/' "${W}/m2.csv" > "${W}/m2-rc.csv"
+"${EXPERIMENT_DIR}/report_supply_stage2_fleet.sh" "${W}/g1.csv" "${W}/m1.csv" "${W}/g2.csv" "${W}/m2-rc.csv" "${W}/hole.csv" > /dev/null 2> "${W}/hole.err"
+check "an unclean ladder fails the report" "$?" "1"
+check "the ladder lookup is named" "$(grep -c 'error: row6 stage-2 FAST -40 2.970 V: not exactly one matching row' "${W}/hole.err")" "1"
+# Append-only.
+"${EXPERIMENT_DIR}/report_supply_stage2_fleet.sh" "${W}/g1.csv" "${W}/m1.csv" "${W}/g2.csv" "${W}/m2.csv" "${W}/out.csv" > /dev/null 2> "${W}/exists.err"
+check "an existing report is refused" "$?" "2"
+exit "${FAIL}"

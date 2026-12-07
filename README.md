@@ -25,12 +25,16 @@ candidate (#93), the decision is pending in
 `sim/phase-noise/records/20261105-200000-6834172.md`; across the 90 graded
 curves the PVT grid grades rows 1/2/3 as not met and row 7's swing as met,
 with row 7's BVCEO compliance not graded, while the ISF pilot is one corner
-and grades nothing). The 45 corners at 125 C remain ungraded: the
-first-timepoint start-up abort is traced to a NaN junction capacitance in the
+and grades nothing). The 45 corners at 125 C are graded too since #50: their
+first-timepoint start-up abort was traced to a NaN junction capacitance in the
 27 C-referenced `dsubw` diode card — a solver/model artefact, not a
-bias-point effect — with the hot grid still INCOMPLETE
-(`sim/oscillator-core/records/20261110-050317-2287682-hot-startup-leakage-trace.md`,
-#309). The graded row-4 phase-noise grid has its machinery and a two-unit
+bias-point effect (`sim/oscillator-core/records/20261110-050317-2287682-hot-startup-leakage-trace.md`,
+#309) — and an operator ruling re-references that card to the run temperature,
+so the grid is complete over all 135 PVT points
+(`sim/oscillator-core/records/20261206-204103-682295e6-pvt-grid-closeout.md`):
+rows 1, 2, 3 and the row-6 startup margin are not met, row 8 is met, and row
+7's swing is met at the nominal rail but not at the 2.970 V / 125 C supply
+sub-corner. The graded row-4 phase-noise grid has its machinery and a two-unit
 fleet smoke but the 135-point grid has not been run, so it grades no spec row
 (`sim/phase-noise/records/20261111-233500-54ea69e-graded-grid-machinery.md`,
 #326). The `VCTRL` TopMetal2 pin is in, with DRC/LVS evidence refreshed under

@@ -14,34 +14,66 @@
       "row": 1,
       "kind": "graded",
       "records": [
+        "sim/oscillator-core/records/20261206-204103-682295e6-pvt-grid-closeout-margin-summary.csv",
         "sim/inductor-model/em-extraction/records/20260910-052657-3896421.md",
         "sim/oscillator-core/records/20260926-010627-e391693.md"
       ],
-      "blocked_by": [
-        50
-      ]
+      "grade": {
+        "record": "sim/oscillator-core/records/20261206-204103-682295e6-pvt-grid-closeout-margin-summary.csv",
+        "csv": "sim/oscillator-core/records/20261206-204103-682295e6-pvt-grid-closeout-pvt-grid-graded.csv",
+        "column": "f_centre_GHz",
+        "aggregate": "min",
+        "op": ">=",
+        "limit": 4.5,
+        "unit": "GHz",
+        "corner_columns": [
+          "process",
+          "temp_C"
+        ]
+      }
     },
     {
       "row": 2,
       "kind": "graded",
       "records": [
+        "sim/oscillator-core/records/20261206-204103-682295e6-pvt-grid-closeout-margin-summary.csv",
         "sim/varactor-characterization/records/20260927-081226-f88eb89.md",
         "sim/oscillator-core/records/20260926-010627-e391693.md"
       ],
-      "blocked_by": [
-        50
-      ]
+      "grade": {
+        "record": "sim/oscillator-core/records/20261206-204103-682295e6-pvt-grid-closeout-margin-summary.csv",
+        "csv": "sim/oscillator-core/records/20261206-204103-682295e6-pvt-grid-closeout-pvt-grid-graded.csv",
+        "column": "row2_ratio",
+        "aggregate": "min",
+        "op": ">=",
+        "limit": 1.15,
+        "corner_columns": [
+          "process",
+          "temp_C"
+        ]
+      }
     },
     {
       "row": 3,
       "kind": "graded",
       "records": [
+        "sim/oscillator-core/records/20261206-204103-682295e6-pvt-grid-closeout-margin-summary.csv",
         "sim/varactor-characterization/records/20260927-081226-f88eb89.md",
         "sim/oscillator-core/records/20260926-010627-e391693.md"
       ],
-      "blocked_by": [
-        50
-      ]
+      "grade": {
+        "record": "sim/oscillator-core/records/20261206-204103-682295e6-pvt-grid-closeout-margin-summary.csv",
+        "csv": "sim/oscillator-core/records/20261206-204103-682295e6-pvt-grid-closeout-pvt-grid-graded.csv",
+        "column": "row3_kvco_mean_MHz_per_V",
+        "aggregate": "min",
+        "op": ">=",
+        "limit": 381,
+        "unit": "MHz/V",
+        "corner_columns": [
+          "process",
+          "temp_C"
+        ]
+      }
     },
     {
       "row": 4,
@@ -70,31 +102,68 @@
       "row": 6,
       "kind": "graded",
       "records": [
+        "sim/oscillator-core/records/20261206-204103-682295e6-pvt-grid-closeout-margin-summary.csv",
         "sim/oscillator-core/records/20260926-010627-e391693.md"
       ],
-      "blocked_by": [
-        50
-      ]
+      "grade": {
+        "record": "sim/oscillator-core/records/20261206-204103-682295e6-pvt-grid-closeout-margin-summary.csv",
+        "csv": "sim/oscillator-core/records/20261206-204103-682295e6-pvt-grid-closeout-margin-summary.csv",
+        "column": "margin_lower_bound",
+        "aggregate": "min",
+        "op": ">=",
+        "limit": 3.0,
+        "corner_columns": [
+          "corner"
+        ]
+      }
     },
     {
       "row": 7,
       "kind": "graded",
       "records": [
+        "sim/oscillator-core/records/20261206-204103-682295e6-pvt-grid-closeout-margin-summary.csv",
         "sim/oscillator-core/records/20260926-010627-e391693.md"
       ],
-      "blocked_by": [
-        50
-      ]
+      "grade": {
+        "record": "sim/oscillator-core/records/20261206-204103-682295e6-pvt-grid-closeout-margin-summary.csv",
+        "csv": "sim/oscillator-core/records/20261206-204103-682295e6-pvt-grid-closeout-row7-swing-all-rails.csv",
+        "column": "row7_vpp_min_in_W_V",
+        "aggregate": "min",
+        "op": ">=",
+        "limit": 0.4,
+        "unit": "V",
+        "corner_columns": [
+          "vsup_v",
+          "process",
+          "temp_c"
+        ]
+      }
     },
     {
       "row": 8,
       "kind": "graded",
       "records": [
+        "sim/oscillator-core/records/20261206-204103-682295e6-pvt-grid-closeout-margin-summary.csv",
         "sim/oscillator-core/records/20260926-010627-e391693.md"
       ],
-      "blocked_by": [
-        50
-      ]
+      "grade": {
+        "record": "sim/oscillator-core/records/20261206-204103-682295e6-pvt-grid-closeout-margin-summary.csv",
+        "csv": "sim/oscillator-core/records/20261206-204103-682295e6-pvt-grid-closeout-pvt-grid-graded.csv",
+        "column": "row8_p_core_mW",
+        "where": {
+          "vsup_v": "3.300",
+          "temp_C": "27"
+        },
+        "aggregate": "max",
+        "op": "<=",
+        "limit": 10,
+        "unit": "mW",
+        "corner_columns": [
+          "process",
+          "temp_C",
+          "vsup_v"
+        ]
+      }
     },
     {
       "row": 9,

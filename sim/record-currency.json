@@ -1,6 +1,6 @@
 {
   "counts": {
-    "current": 0,
+    "current": 1,
     "superseded": 0,
     "unknown": 42
   },
@@ -424,6 +424,19 @@
       "reason": "filename-only provenance: the commit 0fa456b named in the record id proves at most the checkout the writer named, not a clean tree or the inputs consumed; its resolution in git history is live-only context (record_currency.py show), not part of the gated index.",
       "record_id": "20261118-050000-0fa456b",
       "state": "unknown"
+    },
+    {
+      "basis": "explicit-source-hash+snapshot",
+      "design_netlist_sha256": "090983d6ee9e901a40e3d51bfb01f45742425d6190c3724da13ef4d18be49404",
+      "family": "sim/oscillator-core",
+      "file_count": 12,
+      "filename_commit": {
+        "id": "682295e6"
+      },
+      "path": "sim/oscillator-core/records/20261206-204103-682295e6-pvt-grid-closeout-margin-summary.csv",
+      "reason": "explicit design_netlist_sha256 equals the current design/vco.spice.",
+      "record_id": "20261206-204103-682295e6",
+      "state": "current"
     },
     {
       "basis": "filename-commit",

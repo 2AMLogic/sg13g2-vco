@@ -1,0 +1,10 @@
+klt: batch job klt-sim-3bf66af18bd3 submitting to s3://<bucket>/jobs/klt-sim-3bf66af18bd3
+klt: batch job klt-sim-35dbaa646216 submitting to s3://<bucket>/jobs/klt-sim-35dbaa646216
+klt sim: batch job klt-sim-35dbaa646216 (request-probe-pdk27.json): submitted
+klt sim: batch job klt-sim-3bf66af18bd3 (request-probe-rd125.json): submitted
+klt sim: batch job klt-sim-35dbaa646216 launched; re-attach with `klt sim <request> --backend batch --attach klt-sim-35dbaa646216`
+klt sim: batch job klt-sim-35dbaa646216 state=no status.json yet elapsed=1s
+klt sim: batch job klt-sim-3bf66af18bd3 launched; re-attach with `klt sim <request> --backend batch --attach klt-sim-3bf66af18bd3`
+klt sim: batch job klt-sim-3bf66af18bd3 state=no status.json yet elapsed=1s
+klt sim: batch job klt-sim-35dbaa646216 (request-probe-pdk27.json): failed
+klt sim: batch job klt-sim-3bf66af18bd3 (request-probe-rd125.json): failed

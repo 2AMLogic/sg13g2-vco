@@ -47,6 +47,7 @@
       "sha256": "sha256:4a8eca0c501e9b7170be252507bd1c8c9435b0b73bf90e80a3d728494b62ac65",
       "status": "shipped-but-not-yet-graded",
       "runners": [
+        "sim/oscillator-core/grade_margin_fleet.sh",
         "sim/oscillator-core/osc_bench.sh",
         "sim/oscillator-core/run_pilot_grid.sh",
         "sim/oscillator-core/run_pvt_sweep.sh"
@@ -158,8 +159,13 @@
       "cold_start_documented": false
     },
     {
+      "path": "sim/oscillator-core/grade_margin_fleet.sh",
+      "sha256": "sha256:ebe51e85747fed8064a083863637caf2649ecaa2af6e7982b4f4a7f6770d4f3b",
+      "cold_start_documented": false
+    },
+    {
       "path": "sim/oscillator-core/osc_bench.sh",
-      "sha256": "sha256:402e9242b0221de530f4877a5c4e70ff7da5337b59e31e4f506aa790b38f5885",
+      "sha256": "sha256:ea923b7540f8bf93ee240d30894e974aa8e3ec6992eeee7dc683fa599ea6e29a",
       "cold_start_documented": false
     },
     {

@@ -9,6 +9,7 @@ on". This module is its only writer and verifier:
   nothing else: the ratified table in `spec/target-spec.md`, the committed row
   map `signoff/characterization-rows.json` (row -> records, extractor,
   blocking issues) and the currency index `sim/record-currency.json`.
+  An extractor's optional `where` maps CSV column names to exact field values.
   It never parses free-form record markdown.
 * A row is `pass`/`fail` only when every record its extractor reads is
   `current` in the index. Anything else is `pending`, and says why (the
@@ -119,16 +120,22 @@ def _grade(entry: dict, root: Path, index: dict[str, dict]) -> tuple[str, str, s
     state = index[g["record"]]["state"]
     if state != "current":
         return "pending", "-", "-", f"record {index[g['record']]['record_id'] or g['record']} is {state}"
-    with open(root / g["csv"], newline="") as f:
-        data = [r for r in csv.DictReader(f)]
+    where = g.get("where", {})
     vals = []
-    for r in data:
-        try:
-            v = float(r[g["column"]])
-        except (KeyError, ValueError):
-            continue
-        if math.isfinite(v):
-            vals.append((v, r))
+    with open(root / g["csv"], newline="") as f:
+        data = csv.DictReader(f)
+        missing = where.keys() - set(data.fieldnames or ())
+        if missing:
+            raise SystemExit(f"characterization: {g['csv']} is missing filter columns: {', '.join(sorted(missing))}")
+        for r in data:
+            if any(r[c] != expected for c, expected in where.items()):
+                continue
+            try:
+                v = float(r[g["column"]])
+            except (KeyError, ValueError):
+                continue
+            if math.isfinite(v):
+                vals.append((v, r))
     if not vals:
         return "pending", "-", "-", f"no finite {g['column']} values in {g['csv']}"
     worst, r = AGG[g["aggregate"]](vals, key=lambda t: t[0])

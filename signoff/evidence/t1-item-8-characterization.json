@@ -3,7 +3,7 @@
   "kind": "generic",
   "t1_item": 8,
   "status": "fail",
-  "summary": "Aggregated characterization report for T1 item 8: one line per ratified spec row (signoff/characterization.md), generated from spec/target-spec.md and sim/record-currency.json. 0 pass, 0 fail, 9 pending, 3 condition. A row grades only from a record whose currency is `current`; status is `pass` only when every graded row passes. A `fail` here means the graded evidence is not yet current and passing, not that a row was measured and missed.",
+  "summary": "Aggregated characterization report for T1 item 8: one line per ratified spec row (signoff/characterization.md), generated from spec/target-spec.md and sim/record-currency.json. 1 pass, 5 fail, 3 pending, 3 condition. A row grades only from a record whose currency is `current`; status is `pass` only when every graded row passes. A `fail` here means the graded evidence is not yet current and passing, not that a row was measured and missed.",
   "source": "signoff/characterization.md",
   "provenance": {
     "klt_version": null,
@@ -15,7 +15,7 @@
         "path": "signoff/characterization.md",
         "scope": "repo"
       },
-      "content_hash": "sha256:f5c102d5373132e64bd0f4a100bfba69074f8d9f2d7c0efb0b89141ba7c98179"
+      "content_hash": "sha256:b22ba881eb98a8233da9096606d585a98526a81966b564797440c0e95b59ef48"
     }
   }
 }

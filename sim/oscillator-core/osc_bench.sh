@@ -1289,6 +1289,7 @@ osc_run_point() {
 # One corner of the row-6 margin bench: walk the RREF ladder, record the
 # measured tail current and envelope at each rung, and append both the
 # per-rung rows (${MARGIN_CSV}) and the bracketed margin (${MARGIN_SUM_CSV}).
+# The run is here; the grading is osc_margin_grade_traces below.
 # --------------------------------------------------------------------------
 osc_margin_corner() {
   local base="$1" mos="$2" cap="$3" hbt="$4" temp="$5"
@@ -1331,6 +1332,30 @@ osc_margin_corner() {
   rc="${class#rc=}"; rc="${rc%% *}"
   model_error="${class##*model_error=}"
 
+  osc_margin_grade_traces "${base}" "${mos}" "${cap}" "${hbt}" "${temp}" \
+                           "${ladder}" "${prefix}" "${rc}" "${model_error}"
+}
+
+# --------------------------------------------------------------------------
+# osc_margin_grade_traces <base> <mos> <cap> <hbt> <temp> <ladder> <prefix> <rc> <model_error> [traces_complete]
+# The grading half of the row-6 margin bench, with no simulator in it (issue
+# #50): read the per-rung traces a margin deck wrote -- ${WORKDIR}/<prefix>_
+# {vdiff,vte,vtail}_<rr>, one triple per absolute RREF value in <ladder> --
+# apply the stated oscillation criterion to each rung, and append the per-rung
+# rows (${MARGIN_CSV}) and the bracketed margin (${MARGIN_SUM_CSV}).
+# osc_margin_corner calls it right after its own ngspice run; grade_margin_
+# fleet.sh calls it on the traces the batch fleet returned for the same deck
+# template. <rc> / <model_error> are the run classification osc_run_ngspice
+# would print ("rc=<n> model_error=<0|1>"); the traces are removed once graded.
+# Fleet callers pass 0 for traces_complete to keep the diagnostics with an
+# undetermined bracket. Existing local callers use the default of 1.
+# Exit 0 when the run classified clean -- the margin verdict itself is data.
+# --------------------------------------------------------------------------
+osc_margin_grade_traces() {
+  local base="$1" mos="$2" cap="$3" hbt="$4" temp="$5" ladder="$6" prefix="$7" rc="$8" model_error="$9"
+  local traces_complete="${10:-1}"
+  local corner_id="mg_${base}"
+
   # Oscillation criterion, stated: the envelope's peak-to-peak over the last
   # quarter of the transient must reach OSC_OSC_CRIT_MULT x the .ic
   # differential. Measured, per rung, from the rung's own trace.
@@ -1360,13 +1385,16 @@ osc_margin_corner() {
       read -r _f _v _c vtail_mean _a _b _d _n \
         <<<"$(osc_metrics "${dtl}" "${OSC_TMEAS_START}")"
     fi
-    if awk -v v="${vpp_late}" -v c="${crit}" 'BEGIN { exit (v >= c) ? 0 : 1 }'; then
+    if [[ "${traces_complete}" == 0 && ! -f "${dv}" ]]; then
+      vpp_late=nan f_late=nan osc=unknown
+    elif awk -v v="${vpp_late}" -v c="${crit}" 'BEGIN { exit (v >= c) ? 0 : 1 }'; then
       osc=yes
     fi
 
     echo "${base},${mos},${cap},${hbt},${temp},${rung},${rr},${itail},${vte_mean},${vtail_mean},${vpp_late},${f_late},${crit},${osc}$(osc_csv_rail_suffix)" >> "${MARGIN_CSV}"
 
     if [[ ${rung} -eq 1 ]]; then i_nom="${itail}"; fi
+    [[ "${traces_complete}" == 1 ]] || continue
     if [[ "${osc}" == "yes" ]]; then
       i_last_osc="${itail}"
     elif [[ "${i_first_fail}" == "nan" ]]; then
