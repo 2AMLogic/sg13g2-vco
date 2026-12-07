@@ -29,6 +29,12 @@ Graded-grid additions (issue #53; same device section, same estimator):
                       or, where that corner did not oscillate there, from the same process at 27 C
                       (recorded as f0_source=fallback-27C). Impulse times are baked into the PWL
                       sources, so the carrier calibration forces one request per corner.
+
+The grid's axes -- the row-10/11 corner set that the nominal-rail stage of
+spec/decision-records/DR-004-target-spec-ratification-pass-2.md settles -- are declared ONCE
+in ../grid-axes.json, which grade_pn_grid.py reads too, and are read here for --list, --grid
+and --all-corners (issue #584): neither script carries the literals, so a revision of the grid
+moves generation and grading together.
 """
 import csv, json, math, re, shutil, sys
 from itertools import product
@@ -37,6 +43,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 CORE = HERE.parent.parent / "oscillator-core/klt-sim/elaborate-post79"
 BENCH = HERE.parent / "pn_bench.sh"   # resolved from this file, so the cwd does not matter
+AXES = HERE.parent / "grid-axes.json"
 
 
 def decl(name):
@@ -80,6 +87,46 @@ def charges(name):
     return v
 
 
+def grid_axes():
+    """The grid's four ordered axes -- (MOS, MIM, HBT, temperature in C) -- out of grid-axes.json,
+    the one declaration of the row-10/11 corner set, which the row-4 grader (grade_pn_grid.py)
+    reads as well; resolved from this file, so the cwd does not matter. With a private copy of
+    the literals in each script a revision of the grid moved one and not the other: the
+    generator alone at 124 C still planned 135 corners, and the fully passing grid graded
+    INCOMPLETE, 45 corners missing and 45 unexpected (issue #584). A file that is missing, not
+    JSON, or not four non-empty axes -- corner names free of '_', '/' and whitespace, integer
+    temperatures, no repeated value -- is a diagnostic naming the file or the axis, raised
+    before any deck is written."""
+    def refuse(why):
+        raise SystemExit(f"error: {AXES}: {why}; no deck written")
+
+    def bare_name(x):
+        return isinstance(x, str) and x != "" and not re.search(r"[\s_/]", x)
+
+    try:
+        doc = json.loads(AXES.read_text())
+    except OSError as e:
+        raise SystemExit(f"error: cannot read {AXES}: {e.strerror}; no deck written")
+    except ValueError as e:
+        refuse(f"is not JSON ({e})")
+    if not isinstance(doc, dict):
+        refuse("is not a JSON object of four axes")
+    axes = []
+    for name, ok, kind in (("mos", bare_name, "a bare corner name"),
+                           ("cap", bare_name, "a bare corner name"),
+                           ("hbt", bare_name, "a bare corner name"),
+                           ("temp_c", lambda x: type(x) is int, "an integer temperature")):
+        v = doc.get(name)
+        if not isinstance(v, list) or not v:
+            refuse(f"axis {name} is missing or empty")
+        if not all(map(ok, v)):
+            refuse(f"axis {name} holds a value that is not {kind}: {[x for x in v if not ok(x)][0]!r}")
+        if len(set(v)) != len(v):
+            refuse(f"axis {name} repeats a value")
+        axes.append(v)
+    return axes
+
+
 # The impulse schedule and the charge lists are the bench's (pn_bench.sh), read from
 # it above and never restated here: the decks this writes are reduced against the
 # schedule reduce_isf_fleet.sh derives from the same declarations (issue #581).
@@ -88,8 +135,7 @@ T1, HW, PLATEAU_FRAC = bench("PN_IMP_T1"), bench("PN_IMP_HW"), bench("PN_PLATEAU
 TANK_DQ, TAIL_DQ = charges("PN_TANK_DQ_LIST"), charges("PN_TAIL_DQ_LIST")
 GRID_NPER = 9
 RATE_PS_PER_S = 11.19   # circuit ps per wall-s, one core, measured by the pre-#79 pilot (pn_bench.sh)
-MOS = ["tt", "ss", "ff", "sf", "fs"]; CAP = ["typ", "bcs", "wcs"]; HBT = ["typ", "bcs", "wcs"]
-TEMPS = [-40, 27, 125]
+MOS, CAP, HBT, TEMPS = grid_axes()
 LIBS = "libs.tech/ngspice/models/"
 
 
