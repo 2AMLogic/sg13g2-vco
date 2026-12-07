@@ -402,24 +402,24 @@
     {
       "number": 9114,
       "gap": "klt sim batch: when the published runner version is unknown, a request from a client of another klt version is launched into the fleet and only there refused with exit 87.",
-      "status": "open",
-      "status_checked_on": "2026-12-06",
+      "status": "closed",
+      "status_checked_on": "2026-12-07",
       "klt_version_verified": "0.9.2",
       "workarounds": [
         "sim/oscillator-core/klt-sim/pvt-grid-hot125-rd/README.md"
       ],
-      "note": "Observed 2026-12-06 on issue #50's first probe with the dispatch host's klt 0.10.1 against runner 0.9.0 (jobs klt-sim-d78c7b4b99ef and klt-sim-46ad77456ab6, exit 87 after launch; the dry run's published_runner.images was empty). Workaround, re-verified at 0.9.2 the same day: submit through the repo pin in a throwaway environment (`uvx --from \"klayout-tools==0.9.2\" klt sim ...`), which the host rules direct; runner_compatibility reads `match` and the same requests ran. Retire when the pointer publishes the runner version or the runner reaches the pin's minor."
+      "note": "Observed 2026-12-06 on issue #50's first probe with the dispatch host's klt 0.10.1 against runner 0.9.0 (jobs klt-sim-d78c7b4b99ef and klt-sim-46ad77456ab6, exit 87 after launch; the dry run's published_runner.images was empty). Workaround, re-verified at 0.9.2 the same day: submit through the repo pin in a throwaway environment (`uvx --from \"klayout-tools==0.9.2\" klt sim ...`), which the host rules direct; runner_compatibility reads `match` and the same requests ran. Upstream shows the issue closed as completed on 2026-12-07. Retire when the pointer publishes the runner version or the runner reaches the pin's minor."
     },
     {
       "number": 9181,
       "gap": "klt sim decks[]: with an engine_version pin, --submit-only exits engine_version_unmet after launching the job and --dry-run always fails, so a pinned deck request can be neither submitted asynchronously nor dry-run.",
-      "status": "open",
-      "status_checked_on": "2026-12-06",
+      "status": "closed",
+      "status_checked_on": "2026-12-07",
       "klt_version_verified": "0.9.2",
       "workarounds": [
         "sim/oscillator-core/klt-sim/margin-decks/README.md"
       ],
-      "note": "Filed 2026-12-06 from issue #50's row-6 ladders: nine one-deck requests submitted --submit-only each launched and completed while the client exited 1 with the job id only on stderr. Workaround at 0.9.2: one --submit-only per request, read the job id from the `submitting to` line, collect with --attach (which applies the pin against the real report). Retire when --submit-only defers the pin or reports the job id."
+      "note": "Filed 2026-12-06 from issue #50's row-6 ladders: nine one-deck requests submitted --submit-only each launched and completed while the client exited 1 with the job id only on stderr. Workaround at 0.9.2: one --submit-only per request, read the job id from the `submitting to` line, collect with --attach (which applies the pin against the real report). Upstream shows the issue closed as completed on 2026-12-07. Retire when --submit-only defers the pin or reports the job id."
     },
     {
       "number": 9182,
