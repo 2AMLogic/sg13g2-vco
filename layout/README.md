@@ -16,7 +16,7 @@ Layout (klayout-tools driven) and DRC/LVS signoff artifacts.
 | `lvs/` | The derived LVS reference and its per-line trace, the runset's device-aware extraction, the compare of record and the run record (`PROVENANCE.md` §14) |
 | `erc.sh` | Re-runs the ERC supply-spec evidence (`klt erc` at klt 0.8.0, the version the committed record reproduces under): both supplies one electrical island, the guard-ring substrate tie checked, and the AC3 negative control (one `ptap1` bar deleted) rejected. Fails on any verdict drift (#330, `PROVENANCE.md` §16) |
 | `erc/` | The committed supply spec, the `klt erc` envelope of record and the negative-control record (`PROVENANCE.md` §16) |
-| `scripts/` | The generation stages `generate.sh` drives (incl. the `snap_grid.py` mask-grid step), plus `drc.sh`'s controls, the static rule-category review (`ihp_deck_categories.py`, `ihp_deck_facts.py`), the pinned native-DRC environment (`native_drc_env.sh`), and `lvs.sh`'s reference derivation (`lvs_reference.py`), `.lvsdb` reader (`lvsdb_summary.py`), label-order step (`lvs_label_order.rb`, #80) and negative-control helpers (`lvs_break.py`, `lvs_inductor_ctl.py`) |
+| `scripts/` | The generation stages `generate.sh` drives (incl. the `snap_grid.py` mask-grid step), plus `drc.sh`'s controls, the static rule-category review (`ihp_deck_categories.py`, `ihp_deck_facts.py`), the pinned native-DRC environment (`native_drc_env.sh`), the pinned klt wheel the records reproduce under (`klt_release_env.sh`), and `lvs.sh`'s reference derivation (`lvs_reference.py`), `.lvsdb` reader (`lvsdb_summary.py`), label-order step (`lvs_label_order.rb`, #80) and negative-control helpers (`lvs_break.py`, `lvs_inductor_ctl.py`) |
 | `build/` | Scratch (gitignored, like `sim/build/` and `design/build/`) |
 
 ## The layout
@@ -220,19 +220,23 @@ Read `PROVENANCE.md` §11 before citing any of it as evidence.
 ## Reproducing the DRC evidence
 
 ```sh
-# curated deck + helpers: the tagged klt 0.8.0 wheel the committed records
-# reproduce under (the claims pin, .github/klt-version, is 0.9.2 since #416;
-# the layout records regenerate under it via #266), KLayout 0.30.12
-uv venv layout/build/klt-0.8.0
-VIRTUAL_ENV=layout/build/klt-0.8.0 uv pip install klayout-tools==0.8.0
+# curated deck + helpers: KLayout 0.30.12 on PATH for the helper scripts.
+# drc.sh provisions the tagged klt 0.8.0 wheel the committed records
+# reproduce under itself (the claims pin, .github/klt-version, is 0.9.2
+# since #416; the layout records regenerate under it via #266)
 layout/scripts/native_drc_env.sh layout/build/native-drc-env   # Ubuntu 24.04: KLayout 0.30.12 wrapper
-export PATH="$PWD/layout/build/klt-0.8.0/bin:$PWD/layout/build/native-drc-env/bin:$PATH"
+export PATH="$PWD/layout/build/native-drc-env/bin:$PATH"
 export IHP_PDK_ROOT=~/share/pdk/ihp-sg13g2            # deck sha256:0620b737…
 layout/drc.sh
 ```
 
-`drc.sh` provisions the IHP-native run's environment itself, into the
-gitignored `layout/build/native-drc-env/` (`scripts/native_drc_env.sh`). That
+`drc.sh` provisions its own pinned environments, into the gitignored
+`layout/build/`: the IHP-native run's environment
+(`layout/build/native-drc-env/`, `scripts/native_drc_env.sh`) and the tagged
+`klayout-tools==0.8.0` wheel its curated-deck checks run
+(`layout/build/klt-0.8.0/`, or `KLT_RELEASE_ENV`, through
+`scripts/klt_release_env.sh` -- the one place the record pin is written,
+shared with `erc.sh` and `lvs.sh`; never the host's klt). The native
 environment is klayout-tools at `c572046be644e0407f693f2410f3abb799d68a3a`
 (the v0.8.0 tag commit; PR #2803, the first revision with `--expect-rule-categories`, predates it) and
 KLayout 0.30.12, extracted from KLayout's own Ubuntu 24.04 package; elsewhere,
@@ -265,17 +269,17 @@ consecutive runs produce byte-identical files.
 ## Reproducing the ERC evidence
 
 ```sh
-# the tagged klt 0.8.0 wheel the committed ERC record reproduces under, in a
-# throwaway venv — never the host's (the claims pin is 0.9.2 since #416; the
-# ERC record regenerates under it via #266)
-uv venv layout/build/klt-0.8.0
-VIRTUAL_ENV=layout/build/klt-0.8.0 uv pip install klayout-tools==0.8.0
 layout/erc.sh
 ```
 
-`erc.sh` provisions the pinned venv itself if it is missing (under the
-gitignored `layout/build/`, like `drc.sh`'s and `lvs.sh`'s environments) and
-needs `klayout` on PATH only for the negative-control stream. It validates
+`erc.sh` provisions the tagged klt 0.8.0 wheel itself, the one the committed
+ERC record reproduces under (the claims pin is 0.9.2 since #416; the record
+regenerates under it via #266) and never the host's, through
+`scripts/klt_release_env.sh` -- the record pin's one home, shared with
+`drc.sh` and `lvs.sh`; `KLT_RELEASE_ENV` names an environment you already
+have. The venv lives under the gitignored `layout/build/`, like `drc.sh`'s and
+`lvs.sh`'s environments, and `klayout` is needed on PATH only for the
+negative-control stream. It validates
 the committed spec, runs `klt erc` against the committed stream, re-runs the
 same invocation on a copy with one `ptap1` guard-ring bar deleted (which
 must be rejected), re-hashes the committed envelope (`klt erc --check`), and
