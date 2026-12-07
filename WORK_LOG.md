@@ -13,6 +13,17 @@ Guide maintenance PRs are excluded.
 
 ### 2026-12-07
 
+- **PR #586**: chore(loom): resync installed Loom to v0.20.103
+- **PR #578**: fix: read the phase-noise grid plan by header for sweep and reducer
+- **PR #569**: feat: grade the 135-point oscillator-core PVT grid on the batch fleet
+- **PR #565**: docs(DR-006): bias-label the endpoints of the junction-J derivation
+- **PR #575**: refactor: one helper provisions the layout drivers' pinned klt wheel
+- **PR #583**: fix(pn): read the fleet generator's impulse settings from pn_bench.sh
+- **Issue #572** (closed): Read phase-noise grid plan fields by name for submission and reduction
+- **Issue #50** (closed): sim: run the oscillator-core graded row-10/11 PVT grid (~180 CPU-hours) and record the row 1/2/3/6/8 verdicts
+- **Issue #483** (closed): DR-006's junction-J derivation pairs endpoints across opposite Vctrl polarities without saying so
+- **Issue #570** (closed): layout: consolidate the pinned-klt wheel provisioning in drc.sh, erc.sh and lvs.sh into one sourced helper
+- **Issue #581** (closed): Read phase-noise fleet impulse settings from the shared bench
 - **Issue #573** (closed): Remove the six hand-bumped gate-count literals in test-check-all.sh: derive them from the SELFTESTS list
 - **PR #579**: test: derive test-check-all.sh gate counts from the SELFTESTS list
 - **PR #576**: chore(loom): resync installed Loom to v0.20.101
