@@ -353,7 +353,7 @@
         "command": null,
         "kind": "generic",
         "check_status": "pass",
-        "content_hash": "sha256:9797c84c3f123e91bd8e96fbe857128a81499c778bb8135c6052168d3b185c30",
+        "content_hash": "sha256:57b93ca4fac0339f7889ba471d552db52507573526259d4dbfa48e0b7ff41736",
         "input_verified": true,
         "exit_status": 0,
         "artifact_binding": {
@@ -362,7 +362,7 @@
             "path": "signoff/evidence/inventory-9-testbenches.json",
             "scope": "repo"
           },
-          "content_hash": "sha256:9797c84c3f123e91bd8e96fbe857128a81499c778bb8135c6052168d3b185c30",
+          "content_hash": "sha256:57b93ca4fac0339f7889ba471d552db52507573526259d4dbfa48e0b7ff41736",
           "input_verified": true,
           "summary": "Audited inventory for T1 item 9 (Testbenches shipped): 13 testbench templates under sim/*/testbench/, each with its sha256, the runner script(s) that reference it, the pinned PDK release (sim/pdk.json) and the pinned klt version. Benches whose graded run is blocked (#50, #53, #94) are listed as shipped-but-not-yet-graded. This proves the benches ship and their bytes are unchanged; it does not run a simulation or grade any specification row.",
           "source": "signoff/evidence/inventory-9-testbenches.json"

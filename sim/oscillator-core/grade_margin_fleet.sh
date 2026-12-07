@@ -5,9 +5,9 @@
 # runs each deck and returns its per-rung traces, and this script reads those
 # traces with the SAME extractor and the SAME bracket as the local bench --
 # sim/lib.sh's osc_metrics and osc_bench.sh's osc_margin_grade_traces, the
-# grading half of osc_margin_corner. A ladder that did not come back whole is
-# still graded (its missing rungs read as "did not oscillate", its currents as
-# nan) and is named on stderr, so a failed corner is a recorded finding.
+# grading half of osc_margin_corner. A ladder with missing traces retains its
+# available rung measurements and run status. Its bracket is UNDETERMINED and
+# stderr lists the corner and trace count.
 #
 #   sim/oscillator-core/grade_margin_fleet.sh UNITS_PARENT MANIFEST.tsv STAGE OUT_MARGIN.csv OUT_SUMMARY.csv
 #
@@ -71,7 +71,7 @@ while IFS=$'\t' read -r -u 3 stage corner base mos cap hbt temp rail _varactor l
   total=$((total + 1))
   n_expect=$(( $(wc -w <<<"${ladder}") * 3 ))
   dir="$(find "${UNITS}" -mindepth 2 -maxdepth 2 -type d -name "${corner}" -print -quit)"
-  local_rc=1 model_error=1
+  local_rc=1 model_error=1 n_got=0
   if [[ -n "${dir}" && -f "${dir}/unit.json" ]]; then
     # The run classification osc_run_ngspice would have printed, read from the
     # deck's completion record and its engine log (a clean exit is not a
@@ -87,20 +87,26 @@ while IFS=$'\t' read -r -u 3 stage corner base mos cap hbt temp rail _varactor l
     fi
     for rr in ${ladder}; do
       for sig in vdiff vte vtail; do
-        if [[ -f "${dir}/${prefix}_${sig}_${rr}" ]]; then
+        if [[ -f "${dir}/${prefix}_${sig}_${rr}" && -s "${dir}/${prefix}_${sig}_${rr}" ]]; then
           ln -s "${dir}/${prefix}_${sig}_${rr}" "${WORKDIR}/${prefix}_${sig}_${rr}"
           [[ -e "${WORKDIR}/${prefix}_${sig}_${rr}" ]] || { echo "error: dangling trace link ${prefix}_${sig}_${rr}" >&2; exit 1; }
+          n_got=$((n_got + 1))
         fi
       done
     done
   fi
-  n_got="$(find "${WORKDIR}" -maxdepth 1 -name "${prefix}_*" | wc -l | tr -d ' ')"
-  if [[ ${n_got} -eq ${n_expect} ]]; then whole=$((whole + 1)); else missing+=("${corner}(${n_got}/${n_expect} traces)"); fi
+  traces_complete=0
+  if [[ ${n_got} -eq ${n_expect} ]]; then
+    traces_complete=1
+    whole=$((whole + 1))
+  else
+    missing+=("${corner}(${n_got}/${n_expect} traces)")
+  fi
   [[ "${local_rc}" == 0 && "${model_error}" == 0 ]] || unclean+=("${corner}(rc=${local_rc},model_error=${model_error})")
 
   # shellcheck disable=SC2034  # read by osc_csv_rail_suffix in osc_bench.sh
   if [[ "${STAGE}" == stage2 ]]; then OSC_VSUP_V="${rail}"; else OSC_VSUP_V=""; fi
-  osc_margin_grade_traces "${base}" "${mos}" "${cap}" "${hbt}" "${temp}" "${ladder}" "${prefix}" "${local_rc}" "${model_error}" || true
+  osc_margin_grade_traces "${base}" "${mos}" "${cap}" "${hbt}" "${temp}" "${ladder}" "${prefix}" "${local_rc}" "${model_error}" "${traces_complete}" || true
   rm -f "${WORKDIR}/${prefix}"_*
 done 3< "${MANIFEST}"
 

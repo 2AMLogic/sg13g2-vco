@@ -25,11 +25,10 @@
 #                  alone it can never read NO_ESCALATION.
 #
 # The bounds are osc_bench.sh's own (OSC_ROW*), read, never restated. Status
-# tokens are s2_status's own. A lookup that does not find exactly one matching
-# row fails the whole report rather than skipping a point, and no partial report
-# is left under the output's name. This script edits no
-# spec and launches nothing: escalation routes to a superseding decision record
-# (DR-004 stage 3).
+# tokens are s2_status's own. A present but incomplete curve or a ladder with
+# an unavailable bracket yields INSUFFICIENT. A lookup that does not find
+# exactly one matching row fails the whole report, leaving no partial output.
+# Escalation routes to a superseding decision record (DR-004 stage 3).
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -55,22 +54,32 @@ corner_of() { # SLOW|TYP|FAST -> the stage-1 corner name (mos + the cap and hbt 
   echo "${mos}_${cap#cap_}_${hbt#hbt_}"
 }
 
-# g_get <graded> <corner> <temp> <rail> <column> -- one grade line's column (vsup_v is column 20)
+# g_get <graded> <corner> <temp> <rail> <columns> -- space-separated fields from one grade row
 g_get() {
-  awk -F, -v c="$2" -v t="$3" -v r="$4" -v f="$5" '
-    NR > 1 && $1 == c && $2 == t && $20 == r { v = $f; n++ }
+  awk -F, -v c="$2" -v t="$3" -v r="$4" -v cols="$5" '
+    BEGIN { nf = split(cols, fields, " ") }
+    NR > 1 && $1 == c && $2 == t && $20 == r {
+      v = $(fields[1])
+      for (i = 2; i <= nf; i++) v = v " " $(fields[i])
+      n++
+    }
     END { if (n != 1) exit 3; print v }' "$1"
 }
-# m_get <margin-summary> <mos> <cap> <hbt> <temp> <rail> <column> -- one clean ladder's column
+# m_get <margin-summary> <mos> <cap> <hbt> <temp> <rail> -- one ladder's lower bound
 m_get() {
-  awk -F, -v mos="$2" -v cap="$3" -v hbt="$4" -v t="$5" -v r="$6" -v f="$7" -v nom="${NOM}" '
+  awk -F, -v mos="$2" -v cap="$3" -v hbt="$4" -v t="$5" -v r="$6" -v nom="${NOM}" '
     NR == 1 { hasrail = ($15 == "vsup_v"); next }
     $2 == mos && $3 == cap && $4 == hbt && ($5 + 0) == (t + 0) {
       if (hasrail) { if (sprintf("%.3f", $15) != sprintf("%.3f", r)) next }
       else if (sprintf("%.3f", r) != sprintf("%.3f", nom)) next
-      n++; v = $f; rc = $13; me = $14
+      n++; lo = $9; hi = $10; verdict = $11; rc = $13; me = $14
     }
-    END { if (n != 1 || rc != "rc=0" || me != "model_error=0") exit 3; print v }' "$1"
+    END {
+      if (n != 1) exit 3
+      if (lo == "nan" && hi == "nan" && verdict == "UNDETERMINED") { print "nan"; exit }
+      if (rc != "rc=0" || me != "model_error=0") exit 3
+      print lo
+    }' "$1"
 }
 must() { # <what> <command...> -- fail the report, naming the lookup, instead of skipping a point
   local what="$1" v; shift
@@ -84,8 +93,19 @@ emit() { # process rail temp row v1 m1 v2 m2 note
   echo "$1,$2,$3,$4,$5,$6,$7,$8,${st},$9" >> "${tmp}"
   COUNT[${st}]=$(( ${COUNT[${st}]:-0} + 1 ))
 }
-row1_margin() { awk -v a="$1" -v b="$2" -v lo="${F1_LO}" -v hi="${F1_HI}" 'BEGIN { x = a - lo; y = hi - b; printf "%.6g", (x < y) ? x : y }'; }
-minus() { awk -v a="$1" -v b="$2" 'BEGIN { printf "%.6g", a - b }'; }
+row1_margin() {
+  if [[ "$1" != True ]]; then echo nan; return; fi
+  awk -v a="$2" -v b="$3" -v lo="${F1_LO}" -v hi="${F1_HI}" "${S2_AWK_FINITE}"'BEGIN {
+    if (!s2_fin(a) || !s2_fin(b)) { print "nan"; exit }
+    x = a - lo; y = hi - b; printf "%.6g", (x < y) ? x : y
+  }'
+}
+minus() {
+  awk -v a="$1" -v b="$2" "${S2_AWK_FINITE}"'BEGIN {
+    if (!s2_fin(a) || !s2_fin(b)) { print "nan"; exit }
+    printf "%.6g", a - b
+  }'
+}
 
 declare -A COUNT=()
 # The report is assembled beside its destination and moved into place only when
@@ -97,12 +117,13 @@ while read -r proc rail temp mos cap hbt; do
   c="$(corner_of "${proc}")"
   r="$(awk -v x="${rail}" 'BEGIN { printf "%.3f", x }')"
   # ---- row 1
-  f1a="$(must "row1 stage-1 f_min ${c} ${temp} ${NOM} V" g_get "${G1}" "${c}" "${temp}" "${NOM}" 5)"
-  f1b="$(must "row1 stage-1 f_max ${c} ${temp} ${NOM} V" g_get "${G1}" "${c}" "${temp}" "${NOM}" 6)"
-  f2a="$(must "row1 stage-2 f_min ${c} ${temp} ${r} V" g_get "${G2}" "${c}" "${temp}" "${r}" 5)"
-  f2b="$(must "row1 stage-2 f_max ${c} ${temp} ${r} V" g_get "${G2}" "${c}" "${temp}" "${r}" 6)"
-  emit "${proc}" "${rail}" "${temp}" row1 "f_min=${f1a};f_max=${f1b}GHz" "$(row1_margin "${f1a}" "${f1b}")" \
-       "f_min=${f2a};f_max=${f2b}GHz" "$(row1_margin "${f2a}" "${f2b}")" "-"
+  curve1="$(must "row1 stage-1 curve ${c} ${temp} ${NOM} V" g_get "${G1}" "${c}" "${temp}" "${NOM}" "4 5 6")"
+  curve2="$(must "row1 stage-2 curve ${c} ${temp} ${r} V" g_get "${G2}" "${c}" "${temp}" "${r}" "4 5 6")"
+  read -r full1 f1a f1b <<< "${curve1}"
+  read -r full2 f2a f2b <<< "${curve2}"
+  note="-"; [[ "${full1}" == True && "${full2}" == True ]] || note="incomplete Vctrl curve"
+  emit "${proc}" "${rail}" "${temp}" row1 "f_min=${f1a};f_max=${f1b}GHz" "$(row1_margin "${full1}" "${f1a}" "${f1b}")" \
+       "f_min=${f2a};f_max=${f2b}GHz" "$(row1_margin "${full2}" "${f2a}" "${f2b}")" "${note}"
   # ---- row 7 swing
   v1="$(must "row7 swing stage-1 ${c} ${temp} ${NOM} V" g_get "${G1}" "${c}" "${temp}" "${NOM}" 17)"
   s1="$(must "row7 swing verdict stage-1 ${c} ${temp}" g_get "${G1}" "${c}" "${temp}" "${NOM}" 18)"
@@ -123,8 +144,8 @@ done < <(s2_enumerate)
 
 while read -r proc rail temp mos cap hbt; do
   r="$(awk -v x="${rail}" 'BEGIN { printf "%.3f", x }')"
-  lo1="$(must "row6 stage-1 ${proc} ${temp}" m_get "${M1}" "${mos}" "${cap}" "${hbt}" "${temp}" "${NOM}" 9)"
-  lo2="$(must "row6 stage-2 ${proc} ${temp} ${r} V" m_get "${M2}" "${mos}" "${cap}" "${hbt}" "${temp}" "${r}" 9)"
+  lo1="$(must "row6 stage-1 ${proc} ${temp}" m_get "${M1}" "${mos}" "${cap}" "${hbt}" "${temp}" "${NOM}")"
+  lo2="$(must "row6 stage-2 ${proc} ${temp} ${r} V" m_get "${M2}" "${mos}" "${cap}" "${hbt}" "${temp}" "${r}")"
   emit "${proc}" "${rail}" "${temp}" row6 "margin_lo=${lo1}" "$(minus "${lo1}" "${OSC_ROW6_MARGIN}")" \
        "margin_lo=${lo2}" "$(minus "${lo2}" "${OSC_ROW6_MARGIN}")" "lower end of the bracket on both sides"
 done < <(s2_enumerate_margin)

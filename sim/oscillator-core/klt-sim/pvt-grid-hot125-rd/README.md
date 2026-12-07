@@ -74,7 +74,7 @@ Measured bound of the hint (`compare_retained_46.py`, output of
 
 | Comparison | Worst relative difference |
 |---|---|
-| 12 units at TYP / SLOW / FAST, −40/27 °C, all seven measurements | 3.8 × 10⁻⁶ (`t_10_periods` identical at all 12) |
+| 12 units at TYP / SLOW / FAST, −40/27 °C. All seven measurements at Vctrl = 3.3 V (six units), ten-period time at Vctrl = 0 V (six units). 48 comparisons total | 3.8 × 10⁻⁶ (`t_10_periods` identical at all 12) |
 | the #303 control decks, 2 ns: `rd` at 27 °C 0.585848 V vs 0.5858467; `rd` at 125 °C 0.5051639 vs 0.5051826; `c0` at 27 °C 0.5844151 vs 0.5844139 | 3.7 × 10⁻⁵ (the documented local-vs-fleet platform gap; local ngspice-46 gave 0.5051628) |
 | the 90 band-centre units against the 5 ns grid's ten-period time | 4.2 × 10⁻⁶ |
 | negative control: `c0` at 125 °C with the hint | still aborts — the hint does not cure `dsubw` |

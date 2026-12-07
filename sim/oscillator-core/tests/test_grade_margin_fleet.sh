@@ -81,7 +81,7 @@ check "bracket [2, 3] straddles" "$(line vco_ss_cap_wcs_hbt_wcs_125c | cut -d, -
 check "bracket [1, 2] NOT MET" "$(line vco_fs_cap_wcs_hbt_bcs_125c | cut -d, -f9-11)" "1,2,NOT MET"
 check "unclean run keeps its bracket and rc" "$(line vco_ss_cap_bcs_hbt_bcs_125c | cut -d, -f9-15)" "16,24,MET,3.0,rc=1,model_error=0"
 check "missing ladder is kept as undetermined" "$(line vco_ff_cap_bcs_hbt_bcs_-40c | cut -d, -f6-15)" "nan,nan,nan,nan,nan,UNDETERMINED,3.0,rc=1,model_error=1"
-check "the missing ladder's rungs are rows too" "$(awk -F, 'NR > 1 && $1 == "vco_ff_cap_bcs_hbt_bcs_-40c" { n++; o = o $NF } END { print n + 0, o }' "${W}/m.csv")" "9 nonononononononono"
+check "all nine missing rungs have unknown oscillation status" "$(awk -F, '$1 == "vco_ff_cap_bcs_hbt_bcs_-40c" && $NF == "unknown" { n++ } END { print n + 0 }' "${W}/m.csv")" "9"
 check "the stage-2 ladder is not in the stage-1 file" "$(grep -c s2_SLOW "${W}/ms.csv")" "0"
 check "one bracket printed per ladder" "$(grep -c '^\[mg_.*\] margin_proxy ' "${W}/out.txt")" "5"
 check "summary line" "$(grep '^row-6 margin ladders, stage1:' "${W}/out.txt")" "row-6 margin ladders, stage1: 2/5 corners MET, 1 straddling the bound, 1 undetermined"
@@ -98,4 +98,12 @@ check "append-only refusal" "$("${EXPERIMENT_DIR}/grade_margin_fleet.sh" "${W}/e
 # relative target would dangle there and every rung would read as "did not oscillate".
 (cd "${W}" && "${EXPERIMENT_DIR}/grade_margin_fleet.sh" ev manifest.tsv stage2 "${W}/m4.csv" "${W}/ms4.csv" > /dev/null 2>&1)
 check "a relative units path grades identically" "$(cmp -s "${W}/ms3.csv" "${W}/ms4.csv" && cmp -s "${W}/m3.csv" "${W}/m4.csv" && echo same)" "same"
+
+partial=mg_vco_ss_cap_wcs_hbt_wcs_125c
+rm "${W}/ev/req-1/${partial}/${partial}_vdiff_41000"
+"${EXPERIMENT_DIR}/grade_margin_fleet.sh" "${W}/ev" "${W}/manifest.tsv" stage1 "${W}/partial.csv" "${W}/partial-summary.csv" > /dev/null 2> "${W}/partial.err"
+check "partial ladder grading exits 0" "$?" "0"
+check "partial ladder is named" "$(grep -F -c "${partial}(26/27 traces)" "${W}/partial.err")" "1"
+check "partial ladder bracket is undetermined after a clean run" "$(awk -F, '$1 == "vco_ss_cap_wcs_hbt_wcs_125c" { print $9,$10,$11,$13,$14 }' "${W}/partial-summary.csv")" "nan nan UNDETERMINED rc=0 model_error=0"
+check "missing differential trace keeps the current but leaves oscillation unknown" "$(awk -F, '$1 == "vco_ss_cap_wcs_hbt_wcs_125c" && $7 == 41000 { print $8,$11,$12,$14 }' "${W}/partial.csv")" "1.000000e-04 nan nan unknown"
 exit "${FAIL}"

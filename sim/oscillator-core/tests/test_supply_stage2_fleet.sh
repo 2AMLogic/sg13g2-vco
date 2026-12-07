@@ -94,14 +94,34 @@ grep -v '^tt_typ_typ,125,.*2\.970' "${W}/g2.csv" > "${W}/g2-hole.csv"
 "${EXPERIMENT_DIR}/report_supply_stage2_fleet.sh" "${W}/g1.csv" "${W}/m1.csv" "${W}/g2-hole.csv" "${W}/m2.csv" "${W}/hole.csv" > /dev/null 2> "${W}/hole.err"
 check "a missing point fails the report" "$?" "1"
 check "no partial report left behind" "$(ls "${W}"/hole.csv "${W}"/.supply-stage2.* 2>/dev/null | wc -l | tr -d ' ')" "0"
-check "the failed lookup is named" "$(grep -c 'error: row1 stage-2 f_min tt_typ_typ 125 2.970 V: not exactly one matching row' "${W}/hole.err")" "1"
+check "the failed lookup is named" "$(grep -c 'error: row1 stage-2 curve tt_typ_typ 125 2.970 V: not exactly one matching row' "${W}/hole.err")" "1"
 # A missing stage-1 point likewise.
 grep -v '^ff_bcs_bcs,-40,' "${W}/g1.csv" > "${W}/g1-hole.csv"
 "${EXPERIMENT_DIR}/report_supply_stage2_fleet.sh" "${W}/g1-hole.csv" "${W}/m1.csv" "${W}/g2.csv" "${W}/m2.csv" "${W}/hole.csv" > /dev/null 2> "${W}/hole.err"
 check "a missing baseline fails the report" "$?" "1"
-check "the baseline lookup is named" "$(grep -c 'error: row1 stage-1 f_min ff_bcs_bcs -40 3.300 V: not exactly one matching row' "${W}/hole.err")" "1"
+check "the baseline lookup is named" "$(grep -c 'error: row1 stage-1 curve ff_bcs_bcs -40 3.300 V: not exactly one matching row' "${W}/hole.err")" "1"
+# A present curve with one missing voltage is insufficient on either side.
+awk -F, '!($1 == "ff_bcs_bcs" && $2 == "3.3" && $3 == -40)' "${W}/u1.csv" > "${W}/u1-partial.csv"
+awk -F, '!($1 == "ss_wcs_wcs" && $2 == "3.3" && $3 == 125 && $9 == 2.970)' "${W}/u2.csv" > "${W}/u2-partial.csv"
+for stage in 1 2; do
+  python3 -I "${EXPERIMENT_DIR}/grade_fleet_grid.py" "${W}/u${stage}-partial.csv" "${W}/g${stage}-partial.csv" > /dev/null
+done
+"${EXPERIMENT_DIR}/report_supply_stage2_fleet.sh" "${W}/g1-partial.csv" "${W}/m1.csv" "${W}/g2-partial.csv" "${W}/m2.csv" "${W}/partial.csv" > /dev/null
+check "partial curves still produce a report" "$?" "0"
+check "one missing baseline sample makes both row 1 comparisons insufficient" "$(awk -F, '$1 == "FAST" && $3 == -40 && $4 == "row1" { print $6, $9 }' "${W}/partial.csv")" $'nan INSUFFICIENT\nnan INSUFFICIENT'
+check "one missing stage-2 sample makes its row 1 comparison insufficient" "$(awk -F, '$1 == "SLOW" && $2 == 2.970 && $3 == 125 && $4 == "row1" { print $8, $9 }' "${W}/partial.csv")" "nan INSUFFICIENT"
+check "a missing window sample makes the swing comparison insufficient" "$(awk -F, '$1 == "SLOW" && $2 == 2.970 && $3 == 125 && $4 == "row7_swing" { print $8, $9 }' "${W}/partial.csv")" "nan INSUFFICIENT"
+
+# An unavailable bracket carries no margin, even if the engine exited cleanly.
+sed 's/^s1_FAST_-40,ff,cap_bcs,hbt_bcs,-40,.*/s1_FAST_-40,ff,cap_bcs,hbt_bcs,-40,2e-04,nan,nan,nan,nan,UNDETERMINED,3.0,rc=0,model_error=0/' "${W}/m1.csv" > "${W}/m1-partial.csv"
+sed 's/^s2_SLOW_3\.630_125,ss,cap_wcs,hbt_wcs,125,.*/s2_SLOW_3.630_125,ss,cap_wcs,hbt_wcs,125,nan,nan,nan,nan,nan,UNDETERMINED,3.0,rc=1,model_error=1,3.630/' "${W}/m2.csv" > "${W}/m2-partial.csv"
+"${EXPERIMENT_DIR}/report_supply_stage2_fleet.sh" "${W}/g1.csv" "${W}/m1-partial.csv" "${W}/g2.csv" "${W}/m2-partial.csv" "${W}/partial-margin.csv" > /dev/null
+check "unavailable brackets still produce a report" "$?" "0"
+check "a missing baseline bracket makes both row 6 comparisons insufficient" "$(awk -F, '$1 == "FAST" && $3 == -40 && $4 == "row6" { print $6, $9 }' "${W}/partial-margin.csv")" $'nan INSUFFICIENT\nnan INSUFFICIENT'
+check "a missing stage-2 bracket makes its row 6 comparison insufficient" "$(awk -F, '$1 == "SLOW" && $2 == 3.630 && $3 == 125 && $4 == "row6" { print $8, $9 }' "${W}/partial-margin.csv")" "nan INSUFFICIENT"
+
 # A ladder that did not run clean is not a margin.
-sed 's/^s2_FAST_2.970_-40,ff,cap_bcs,hbt_bcs,-40,\(.*\),rc=0,/\1,rc=1,/' "${W}/m2.csv" > "${W}/m2-rc.csv"
+sed '/^s2_FAST_2\.970_-40,/s/,rc=0,/,rc=1,/' "${W}/m2.csv" > "${W}/m2-rc.csv"
 "${EXPERIMENT_DIR}/report_supply_stage2_fleet.sh" "${W}/g1.csv" "${W}/m1.csv" "${W}/g2.csv" "${W}/m2-rc.csv" "${W}/hole.csv" > /dev/null 2> "${W}/hole.err"
 check "an unclean ladder fails the report" "$?" "1"
 check "the ladder lookup is named" "$(grep -c 'error: row6 stage-2 FAST -40 2.970 V: not exactly one matching row' "${W}/hole.err")" "1"

@@ -72,7 +72,7 @@ for c in p10:
         pairs_a.append(rel(meas(c)["t_10_periods"], grid[k]))
     else:
         sys.exit("compare_retained_46.py: %s has no retained ngspice-46 value" % (k,))
-bad += worst(pairs_a, "A  probe 2, 10 ns, PDK body, 7 measurements") > tol
+bad += worst(pairs_a, "A  probe 2, 10 ns, PDK body, Vctrl 0 and 3.3 V") > tol
 
 # ---- B -------------------------------------------------------------------------------
 r46 = {c["corner_id"]: c for c in corners(os.path.join(TRACE, "request-rd", "report.json"))}

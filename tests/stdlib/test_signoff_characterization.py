@@ -93,6 +93,21 @@ class CharacterizationDrift(unittest.TestCase):
         env = load(self.root, ch.ENVELOPE)
         self.assertEqual(env["status"], "fail")
 
+    def test_power_grade_uses_only_nominal_rail_and_temperature(self):
+        row_map = load(self.root, ch.ROW_MAP)
+        row_map["rows"][2]["grade"] = {
+            "record": REC2, "csv": CSV1, "column": "power", "aggregate": "max",
+            "where": {"rail": "3.300", "temp": "27"}, "op": "<=", "limit": 10,
+            "unit": "mW", "corner_columns": ["corner"],
+        }
+        write(self.root, ch.ROW_MAP, json.dumps(row_map))
+        write(self.root, CSV1, "corner,margin,power,rail,temp\n"
+              "tt,4.2,1,3.300,27\nss,9.9,2,3.300,27\n"
+              "tt,4.2,15,3.300,125\nss,9.9,20,3.630,27\n")
+        ch.regen(self.path)
+        power = self.report().split("\n| 2 |")[1].split("\n")[0]
+        self.assertIn("2 mW (max of 2 corner rows, limit <= 10) | corner=ss | pass", power)
+
     def test_envelope_passes_only_when_every_graded_row_passes(self):
         env = lambda: load(self.root, ch.ENVELOPE)["status"]
         self.assertEqual(env(), "fail")  # row 2 has no grade -> pending

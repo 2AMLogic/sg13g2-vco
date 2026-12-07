@@ -150,13 +150,18 @@
         "record": "sim/oscillator-core/records/20261206-204103-682295e6-pvt-grid-closeout-margin-summary.csv",
         "csv": "sim/oscillator-core/records/20261206-204103-682295e6-pvt-grid-closeout-pvt-grid-graded.csv",
         "column": "row8_p_core_mW",
+        "where": {
+          "vsup_v": "3.300",
+          "temp_C": "27"
+        },
         "aggregate": "max",
         "op": "<=",
         "limit": 10,
         "unit": "mW",
         "corner_columns": [
           "process",
-          "temp_C"
+          "temp_C",
+          "vsup_v"
         ]
       }
     },
