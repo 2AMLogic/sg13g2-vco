@@ -4,7 +4,9 @@
 Reads a records/*-units.csv (columns: process,vct_V,temp_C,status,
 t_10_periods_s,f_osc_GHz_from_10_periods,vdiff_pp_V,diagnostic_codes[,vsup_v,
 isup_avg_A]) and applies the SAME bounds as osc_bench.sh (spec/target-spec.md
-rows 1,2,3,7,8), read-only. A curve is graded only when COMPLETE; anything else
+rows 1,2,3,7,8), read from that file's OSC_ROW* literals -- the one copy
+.github/scripts/check-grader-spec-agreement.py checks against the spec -- and
+never restated here (issue #577). A curve is graded only when COMPLETE; anything else
 is INCOMPLETE, never graded on a partial curve. Row 7's BVCEO compliance needs
 the cycle minimum of V(TAIL), which the fleet report does not carry: NOT graded
 here.
@@ -25,14 +27,36 @@ never a bare pass or a clean miss there.
 
 Usage: grade_fleet_grid.py UNITS.csv OUT.csv
 """
-import csv, sys, collections
-F1 = (4.5, 5.5); R2 = 1.15; R2S = 1.20  # copies of spec rows 1,2
+import csv, sys, collections, os, importlib.util
+from fractions import Fraction
+
+# Loaded by path: this grader runs under python3 -I (isolated mode).
+_spec = importlib.util.spec_from_file_location(
+    "bench_literal", os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                  "..", "tools", "bench_literal.py"))
+bench_literal = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(bench_literal)
+
+# The spec bounds, read from the adjacent bench at the unit factor stated at each read.
+OSC_BENCH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "osc_bench.sh")
+try:
+    F1 = (bench_literal.bench_float(OSC_BENCH, "OSC_ROW1_F_MIN_HZ", Fraction(1, 10**9)),
+          bench_literal.bench_float(OSC_BENCH, "OSC_ROW1_F_MAX_HZ", Fraction(1, 10**9)))  # Hz -> GHz
+    R2 = bench_literal.bench_float(OSC_BENCH, "OSC_ROW2_RATIO")
+    R2S = bench_literal.bench_float(OSC_BENCH, "OSC_ROW2_RATIO_STRETCH")
+    COV = bench_literal.bench_float(OSC_BENCH, "OSC_ROW3_COVERAGE_MIN")
+    KMEAN = bench_literal.bench_float(OSC_BENCH, "OSC_ROW3_KVCO_MEAN_MIN_HZ_PER_V",
+                                      Fraction(1, 10**6))  # Hz/V -> MHz/V
+    INL = bench_literal.bench_float(OSC_BENCH, "OSC_ROW3_CHORD_INL_PCT")
+    VPP = bench_literal.bench_float(OSC_BENCH, "OSC_ROW7_VPP_MIN_V")
+    P8 = bench_literal.bench_float(OSC_BENCH, "OSC_ROW8_P_MAX_W", 1000)  # W -> mW
+except bench_literal.BenchLiteralError as exc:
+    sys.exit("error: %s" % exc)
+P8S = 5.0                  # row 8 core power stretch, mW: the one bound with no gated constant
 W = ["1.65", "1.8", "2.4", "3.0", "3.3"]
 FULL = ["0.0", "0.3", "0.6", "0.9", "1.2", "1.65", "1.8", "2.4", "3.0", "3.3"]
-COV, KMEAN, INL, VPP = 0.90, 381.0, 30.0, 0.40  # KMEAN in MHz/V
 CENTRE = "1.65"          # the band-centre control voltage rows 1 and 8 are read at
 NOMINAL_TEMP = "27"      # row 8 is stated at nominal temperature
-P8, P8S = 10.0, 5.0      # row 8 core power, mW (target; stretch)
 # Row 2's quantization floor, the rule osc_emit_tuning applies: a ratio inside the floor of its
 # bound is neither a pass nor a clean miss. osc_quant_floor_pct's bound on a crossing-counted
 # frequency is dt_max * f / cycles; here dt_max is the tran card's timestep ceiling (2 ps) and

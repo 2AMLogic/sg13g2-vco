@@ -41,7 +41,14 @@ In the same PR as the revision:
    presence gate in `check-spec-change-has-dr.sh` requires it).
 2. Update the grader constant(s) the change affects, in the file named by
    `MAPPING` in `check-grader-spec-agreement.py`. Do not touch committed
-   `sim/` records; they stay as evidence of the earlier contract.
+   `sim/` records; they stay as evidence of the earlier contract. The Python
+   fleet graders (`sim/oscillator-core/grade_fleet_grid.py`,
+   `sim/phase-noise/grade_pn_grid.py`) read those constants from the bench
+   files through `sim/tools/bench_literal.py` instead of restating them, so
+   this step reaches their verdicts too; a constant the bench no longer
+   states as one plain literal stops them before they grade. The one bound
+   they still hold is the row 8 stretch, which has no grader constant
+   (`grade_fleet_grid.py`: `P8S`).
 3. If the wording of a row changed so an extractor no longer parses it (the
    gate then fails with the row, cell and text it could not read), or a row
    gained or lost a graded field, or DR-004's stage-2 condition moved to a

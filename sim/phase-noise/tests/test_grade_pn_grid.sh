@@ -116,6 +116,7 @@ fi
 TREE="${T}/tree"; SIM="$(cd "${HERE}/../.." && pwd)"
 mkdir -p "${TREE}/sim/phase-noise/klt-sim" "${TREE}/cwd"
 cp "${GEN}" "${TREE}/sim/phase-noise/klt-sim/"; cp "${PN_BENCH}" "${AXES}" "${G}" "${TREE}/sim/phase-noise/"
+mkdir -p "${TREE}/sim/tools"; cp "${HERE}/../../tools/bench_literal.py" "${TREE}/sim/tools/"  # the grader loads it by path (issue #577)
 ln -s "${SIM}/lib.sh" "${TREE}/sim/lib.sh"; ln -s "${SIM}/oscillator-core" "${TREE}/sim/oscillator-core"
 GENT="${TREE}/sim/phase-noise/klt-sim/gen_isf_request.py"; BENCHT="${TREE}/sim/phase-noise/pn_bench.sh"
 AXEST="${TREE}/sim/phase-noise/grid-axes.json"; GRADERT="${TREE}/sim/phase-noise/grade_pn_grid.py"
@@ -134,7 +135,7 @@ rungen() { local edit="$1"; shift; run_edited "${BENCHT}" "${edit}" "${OUT}" "$@
 rungen_axes() { run_edited "${AXEST}" "$@"; }                                      # <declaration edit> [generator args...]
 rungrade() {  # rungrade <declaration edit> <corners csv>: the tree's grader on that table from ${TREE}/cwd
               # over the edited declaration copy; its report in ${T}/grade.txt, --out at ${T}/graded.csv
-  cp "${AXES}" "${AXEST}"; edit_copy "${AXEST}" "$1"; rm -f "${T}/graded.csv"
+  cp "${PN_BENCH}" "${BENCHT}"; cp "${AXES}" "${AXEST}"; edit_copy "${AXEST}" "$1"; rm -f "${T}/graded.csv"
   (cd "${TREE}/cwd" && python3 "${GRADERT}" "$2" --out "${T}/graded.csv") > "${T}/grade.txt" 2>&1
 }
 reducer_times() {  # <f0> <nper>: pn_init_schedule's PN_IMP_TIMES, sourced as reduce_isf_fleet.sh does
@@ -303,6 +304,41 @@ axes_refused "axis empty" "axis temp_c" 's/"temp_c": \[[^]]*\]/"temp_c": []/'
 axes_refused "axis repeats a value" "axis mos" 's/"ss"/"tt"/'
 axes_refused "process value is not a bare name" "axis mos" 's/"tt"/"tt_typ"/'
 axes_refused "temperature is not an integer" "axis temp_c" 's/ 125\]/ "125"]/'
+# ---- row 4's bounds are read from pn_bench.sh, never restated (issue #577) --------------------
+# A bound moved in the bench reaches the verdict; a bound the bench no longer states as one
+# plain literal stops the grader before it writes anything. The grader joins the tree above
+# with the helper it loads (copied in with the tree above); every run is from the unrelated cwd.
+GT="${GRADERT}"
+full -104.5 > "$T/low.csv"
+rung() {  # rung <bench edit ("-" none)>: restore the bench copy, apply the edit, grade low.csv
+  local edit="$1"
+  cp "${PN_BENCH}" "${BENCHT}"; cp "${AXES}" "${AXEST}"; rm -f "${T}/tg.csv"
+  [[ "${edit}" == "-" ]] || sed -i -E "${edit}" "${BENCHT}"
+  (cd "${TREE}/cwd" && python3 "${GT}" "${T}/low.csv" --out "${T}/tg.csv") > "${T}/tree.txt" 2>&1
+}
+at1m() { grep '^row 4 @ 1 MHz' "${T}/tree.txt"; }
+rung -
+has "unedited bench copy: the target is read"  "$(at1m)" "target -105 / stretch -115; "
+has "unedited bench copy: -104.5 misses"       "$(at1m)" "TARGET NOT MET"
+# The 1 MHz target alone moved to -104 in the bench: -104.5 dBc/Hz now meets the target, not
+# the stretch, and the 10 MHz bounds did not move.
+rung 's/^PN_ROW4_1M_TARGET="[^"]*"/PN_ROW4_1M_TARGET="-104"/'
+has "bench edit reaches the verdict"            "$(at1m)" "target -104 / stretch -115; "
+has "bench edit: target met, stretch not"       "$(at1m)" "TARGET MET / STRETCH NOT MET"
+has "bench edit leaves the 10 MHz bounds"       "$(cat "${T}/tree.txt")" "target -125 / stretch -135"
+refused() {  # refused <label> <constant> <bench edit>
+  local label="$1" var="$2" rc
+  rung "$3"; rc=$?
+  if [[ ${rc} -ne 0 ]]; then pass "${label}: nonzero exit"; else fail "${label}: grader exited 0"; fi
+  has "${label}: diagnostic names the constant" "$(cat "${T}/tree.txt")" "${var}"
+  has "${label}: diagnostic names the bench"    "$(cat "${T}/tree.txt")" "pn_bench.sh"
+  hasnt "${label}: no traceback"                "$(cat "${T}/tree.txt")" "Traceback"
+  if [[ ! -e "${T}/tg.csv" ]]; then pass "${label}: no verdict file written"; else fail "${label}: wrote ${T}/tg.csv"; fi
+}
+refused "missing constant"       PN_ROW4_1M_TARGET   '/^PN_ROW4_1M_TARGET=/d'
+# shellcheck disable=SC2016  # the ${S} must reach the bench copy unexpanded
+refused "expansion, not literal" PN_ROW4_10M_STRETCH 's/^PN_ROW4_10M_STRETCH=.*/PN_ROW4_10M_STRETCH="${S}"/'
+refused "not a number"           PN_ROW4_1M_STRETCH 's/^PN_ROW4_1M_STRETCH=.*/PN_ROW4_1M_STRETCH="quiet"/'
 [[ "$("$SWEEP" --submit 2>&1 | head -n1)" == usage* ]] && pass "submit needs a dir" || fail "submit needs a dir"
 
 echo "${fails} failure(s)"

@@ -13,8 +13,10 @@ those rows keep their raw_log and are LISTED, never dropped (sim/README.md rule 
 THE RULE: row 4 is graded ONLY when all 135 expected corners are present, each
 `pass`, and each has n_plateau_min >= 3 (the amplitude-transient evidence the widened
 spacing exists to provide). Anything else prints `INCOMPLETE` and grades nothing; a
-partial grid is evidence about the circuit, not a verdict on the row. Bounds are copies
-of spec/target-spec.md row 4 (target / stretch), read-only.
+partial grid is evidence about the circuit, not a verdict on the row. The bounds are
+read from pn_bench.sh's PN_ROW4_* literals -- the one copy
+.github/scripts/check-grader-spec-agreement.py checks against spec/target-spec.md row 4
+-- and never restated here (issue #577).
 
 The expected corners are the row-10/11 set as declared ONCE in grid-axes.json beside this
 file -- the same declaration klt-sim/gen_isf_request.py builds the grid from (issue #584) --
@@ -25,8 +27,15 @@ model's bar (sim/README.md rule 6) is reported and flags a verdict `BAR-SENSITIV
 the margin is smaller than the bar. The method statement and limits are the pilot's
 (sim/phase-noise/README.md) and are restated in the record, not here.
 """
-import csv, json, math, re, sys
+import csv, importlib.util, json, math, os, re, sys
 from pathlib import Path
+
+# Loaded by path: this grader runs under python3 -I (isolated mode).
+_spec = importlib.util.spec_from_file_location(
+    "bench_literal", os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                  "..", "tools", "bench_literal.py"))
+bench_literal = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(bench_literal)
 
 AXES = Path(__file__).resolve().parent / "grid-axes.json"
 
@@ -72,7 +81,14 @@ def grid_axes():
 
 
 MOS, CAP, HBT, TEMPS = grid_axes()
-ROW4 = {"l_1mhz_dbc": (-105.0, -115.0), "l_10mhz_dbc": (-125.0, -135.0)}  # (target, stretch)
+PN_BENCH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "pn_bench.sh")
+try:
+    ROW4 = {"l_1mhz_dbc": (bench_literal.bench_float(PN_BENCH, "PN_ROW4_1M_TARGET"),
+                           bench_literal.bench_float(PN_BENCH, "PN_ROW4_1M_STRETCH")),
+            "l_10mhz_dbc": (bench_literal.bench_float(PN_BENCH, "PN_ROW4_10M_TARGET"),
+                            bench_literal.bench_float(PN_BENCH, "PN_ROW4_10M_STRETCH"))}  # (target, stretch)
+except bench_literal.BenchLiteralError as exc:
+    sys.exit(f"error: {exc}")
 MIN_N_PLATEAU = 3
 EXPECTED = [(f"{m}_{c}_{h}", t) for m in MOS for c in CAP for h in HBT for t in TEMPS]
 COLS = ["process", "temp_c", "status", "l_1mhz_dbc", "l_10mhz_dbc", "l_1mhz_sd_db", "inductor_bar_db",
