@@ -13,6 +13,7 @@ Guide maintenance PRs are excluded.
 
 ### 2026-12-07
 
+- **PR #579**: test: derive test-check-all.sh gate counts from the SELFTESTS list
 - **PR #576**: chore(loom): resync installed Loom to v0.20.101
 
 ### 2026-12-06
