@@ -115,9 +115,13 @@ for f in "$BIN"/*; do [ "$(basename "$f")" = klt ] || ln -s "$f" "$NOKLT/"; done
 
 SELFTESTS="test-lint-shell.sh|test-check-signoff.sh|test-regen-signoff.sh|check-signoff-inventories.sh|check-signoff-characterization.sh|test-check-sim-append-only.sh|test-reserve-record-id.sh|test-tank-ab-reserve.sh|test-stub-ab-reserve.sh|test-local-grid-guard.sh|test-build-osdi-staging.sh|test-check-spec-change-has-dr.sh|test-check-all.sh|test-check-test-wiring.sh|check-test-wiring.sh|test-check-grader-spec-agreement.sh|check-grader-spec-agreement.sh|test-record-currency.sh|check-record-currency.sh|test-model-inputs.sh|check-model-inputs.sh|test-record-deck-integrity.sh|check-record-deck-integrity.sh|test-check-klt-friction.sh|check-klt-friction.sh|test-check-klt-friction-upstream.sh|test-check-layout-evidence.sh|check-layout-evidence.sh|run-grading-fixtures.sh|test-check-python.sh|check-python.sh compile|check-python.sh tests|"
 
-# 1. test aggregate: thirty-one gates in workflow order, exit 0
+N_GATES="$(printf '%s\n' "$SELFTESTS" | tr '|' '\n' | grep -c .)"
+ALL_PASS="${N_GATES} passed, 0 failed, 0 skipped"
+ONE_FAIL="$((N_GATES - 1)) passed, 1 failed"
+
+# 1. test aggregate: all gates in workflow order, exit 0
 reset; run_case "$NONG" test
-if [ "$RC" -eq 0 ] && [ "$(calls)" = "$SELFTESTS" ] && grep -q '32 passed, 0 failed, 0 skipped' "$OUT"; then
+if [ "$RC" -eq 0 ] && [ "$(calls)" = "$SELFTESTS" ] && grep -q "$ALL_PASS" "$OUT"; then
   ok "test runs the self-tests in order and passes"; else bad "test: rc=$RC calls=$(calls)"; fi
 
 # 2. ci = lint + test
@@ -127,7 +131,7 @@ if [ "$RC" -eq 0 ] && [ "$(calls)" = "lint-shell.sh|$SELFTESTS" ]; then
 
 # 3. child failure propagates, remaining gates still run
 reset; touch "$FAILDIR/test-check-signoff.sh"; run_case "$NONG" test
-if [ "$RC" -eq 1 ] && [ "$(calls)" = "$SELFTESTS" ] && grep -q '31 passed, 1 failed' "$OUT"; then
+if [ "$RC" -eq 1 ] && [ "$(calls)" = "$SELFTESTS" ] && grep -q "$ONE_FAIL" "$OUT"; then
   ok "child failure -> exit 1, others still run"; else bad "child failure: rc=$RC calls=$(calls)"; fi
 
 # 4. absent mandatory tool fails (child not run)
@@ -196,7 +200,7 @@ if [ "$RC" -eq 0 ] && [ "$(calls)" = "check-test-wiring.sh|" ]; then
 reset; touch "$FAILDIR/check-test-wiring.sh"; run_case "$BIN" test-wiring
 if [ "$RC" -eq 1 ]; then ok "test-wiring failure -> exit 1"; else bad "test-wiring failure: rc=$RC"; fi
 reset; touch "$FAILDIR/check-test-wiring.sh"; run_case "$NONG" test
-if [ "$RC" -eq 1 ] && grep -q 'FAIL: test-wiring' "$OUT" && grep -q '31 passed, 1 failed' "$OUT" \
+if [ "$RC" -eq 1 ] && grep -q 'FAIL: test-wiring' "$OUT" && grep -q "$ONE_FAIL" "$OUT" \
    && grep -q '^test-check-grader-spec-agreement.sh$' "$CALLS"; then
   ok "test-wiring failure fails test, later gates still run"; else bad "test-wiring test agg: rc=$RC"; fi
 
@@ -210,7 +214,7 @@ if [ "$RC" -eq 0 ] && [ "$(calls)" = "check-grader-spec-agreement.sh|" ]; then
 reset; touch "$FAILDIR/check-grader-spec-agreement.sh"; run_case "$BIN" grader-spec
 if [ "$RC" -eq 1 ]; then ok "grader-spec failure -> exit 1"; else bad "grader-spec failure: rc=$RC"; fi
 reset; touch "$FAILDIR/test-record-currency.sh"; run_case "$NONG" test
-if [ "$RC" -eq 1 ] && grep -q '31 passed, 1 failed' "$OUT" && grep -q '^check-record-currency.sh$' "$CALLS"; then
+if [ "$RC" -eq 1 ] && grep -q "$ONE_FAIL" "$OUT" && grep -q '^check-record-currency.sh$' "$CALLS"; then
   ok "currency self-test failure fails test, later gates still run"; else bad "currency selftest fail: rc=$RC"; fi
 
 # 4b2. model-inputs targets (issue #139)
@@ -231,7 +235,7 @@ reset; touch "$FAILDIR/test-build-osdi-staging.sh"; run_case "$BIN" osdi-staging
 if [ "$RC" -eq 1 ] && grep -q 'FAIL: osdi-staging-selftest' "$OUT"; then
   ok "osdi-staging-selftest failure -> exit 1"; else bad "osdi-staging failure: rc=$RC"; fi
 reset; touch "$FAILDIR/test-build-osdi-staging.sh"; run_case "$NONG" test
-if [ "$RC" -eq 1 ] && grep -q 'FAIL: osdi-staging-selftest' "$OUT" && grep -q '31 passed, 1 failed' "$OUT" \
+if [ "$RC" -eq 1 ] && grep -q 'FAIL: osdi-staging-selftest' "$OUT" && grep -q "$ONE_FAIL" "$OUT" \
    && grep -q '^test-check-spec-change-has-dr.sh$' "$CALLS"; then
   ok "osdi-staging failure fails test, later gates still run"; else bad "osdi-staging test agg: rc=$RC"; fi
 reset; touch "$FAILDIR/test-build-osdi-staging.sh"; run_case "$NONG" ci
@@ -261,7 +265,7 @@ reset; run_case "$NONG" grading-fixtures
 if [ "$RC" -eq 0 ] && [ "$(calls)" = "run-grading-fixtures.sh|" ]; then
   ok "grading-fixtures target dispatches without ngspice"; else bad "grading-fixtures: rc=$RC $(calls)"; fi
 reset; touch "$FAILDIR/run-grading-fixtures.sh"; run_case "$NONG" test
-if [ "$RC" -eq 1 ] && grep -q 'FAIL: grading-fixtures' "$OUT" && grep -q '31 passed, 1 failed' "$OUT" \
+if [ "$RC" -eq 1 ] && grep -q 'FAIL: grading-fixtures' "$OUT" && grep -q "$ONE_FAIL" "$OUT" \
    && grep -q '^check-python.sh tests$' "$CALLS"; then
   ok "grading-fixtures failure fails test, later gates still run"; else bad "grading-fixtures fail: rc=$RC"; fi
 
