@@ -8,6 +8,7 @@ G="${HERE}/../grade_pn_grid.py"
 SWEEP="${HERE}/../run_pn_sweep.sh"
 GEN="${HERE}/../klt-sim/gen_isf_request.py"
 READ_PLAN="${HERE}/../klt-sim/read_plan.py"
+PN_BENCH="${HERE}/../pn_bench.sh"
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
 fails=0
 pass() { echo "PASS $1"; }
@@ -100,6 +101,91 @@ if PN_SWEEP_F0_UNITS="$T/units.csv" "$SWEEP" --generate "$T/plan" > /dev/null &&
 else
   fail "preview differs from generated plan or generation failed"
 fi
+
+# ---- the generator takes its impulse settings from the bench (issue #581) -------------
+# The pilot renders from pn_bench.sh and the fleet reducer reads every deck against
+# pn_init_schedule out of the same file, so the generator must read its schedule there too:
+# with private copies, a bench edit moved the reducer and left the deck behind, reading each
+# step at the wrong instant without reporting anything. Disposable copy of the tree; every
+# run below is from an unrelated cwd, which is also what proves the bench is resolved
+# relative to the generator rather than the working directory.
+TREE="${T}/tree"; SIM="$(cd "${HERE}/../.." && pwd)"
+mkdir -p "${TREE}/sim/phase-noise/klt-sim" "${TREE}/cwd"
+cp "${GEN}" "${TREE}/sim/phase-noise/klt-sim/"; cp "${PN_BENCH}" "${TREE}/sim/phase-noise/"
+ln -s "${SIM}/lib.sh" "${TREE}/sim/lib.sh"; ln -s "${SIM}/oscillator-core" "${TREE}/sim/oscillator-core"
+GENT="${TREE}/sim/phase-noise/klt-sim/gen_isf_request.py"; BENCHT="${TREE}/sim/phase-noise/pn_bench.sh"
+OUT="${TREE}/out"
+rungen() {  # rungen <bench edit> [generator args...]: restore the bench copy, apply
+            # the edit ("-" none, "rm" remove the file, else a sed -E script), run from ${TREE}/cwd
+  local edit="$1"; shift
+  cp "${PN_BENCH}" "${BENCHT}"; rm -rf "${OUT}"
+  case "${edit}" in
+    -) ;;
+    rm) rm -f "${BENCHT}" ;;
+    *) sed -i -E "${edit}" "${BENCHT}" ;;
+  esac
+  (cd "${TREE}/cwd" && python3 "${GENT}" "${OUT}" "$@") > "${T}/gen.txt" 2>&1
+}
+reducer_times() {  # <f0> <nper>: pn_init_schedule's PN_IMP_TIMES, sourced as reduce_isf_fleet.sh does
+  ( SIM_DIR="${TREE}/sim"; EXPERIMENT_DIR="${TREE}/sim/phase-noise"
+    # shellcheck disable=SC1091
+    source "${SIM_DIR}/lib.sh"
+    # shellcheck disable=SC1091
+    source "${SIM_DIR}/oscillator-core/osc_bench.sh"
+    # shellcheck disable=SC1091
+    source "${EXPERIMENT_DIR}/pn_bench.sh"
+    # shellcheck disable=SC2034  # read by the sourced pn_init_schedule
+    PN_F0_NOM="$1"
+    # shellcheck disable=SC2034
+    PN_IMP_NPER="$2"; pn_init_schedule; printf '%s\n' "${PN_IMP_TIMES}" )
+}
+generated_peaks() {  # every impulse apex of the tank PWL, one %.12e per line
+  awk '/^IISFD/ { sub(/^.*PWL\(/, ""); for (i = 5; i <= NF; i += 6) printf "%.12e\n", $i; exit }' \
+    "${OUT}/vco_isf_body.spice"
+}
+same_times() {  # <peaks> <reducer times>: same count, every peak within 1e-9 (relative) of its own
+  awk 'NR == FNR { g[FNR] = $1; n = FNR; next } { r[FNR] = $1; m = FNR }
+       END { if (n == 0 || n != m) exit 1
+             for (i = 1; i <= n; i++) if (g[i] - r[i] > 1e-9 * r[i] || r[i] - g[i] > 1e-9 * r[i]) exit 1 }' "$1" "$2"
+}
+
+# ONE bench timing literal moved: the deck follows, peak for peak, where the reducer's own
+# pn_init_schedule puts the impulses at the same carrier and spacing.
+rungen 's/^PN_IMP_T1="[^"]*"/PN_IMP_T1="3.7e-9"/' --probe --f0 4.2e9 --nper 9
+if ! grep -q '^PN_IMP_T1="3.7e-9"' "${BENCHT}" || grep -q '^PN_IMP_T1="3.7e-9"' "${PN_BENCH}"; then
+  fail "bench edit: PN_IMP_T1 could not be moved to 3.7e-9 in the copy (bench literal changed?)"
+elif generated_peaks > "${T}/gen.times" && tr ',' '\n' < <(reducer_times 4.2e9 9) > "${T}/red.times" &&
+     same_times "${T}/gen.times" "${T}/red.times"; then
+  pass "bench edit reaches the deck: generated impulse peaks equal pn_init_schedule's times"
+else
+  fail "bench edit: generated peaks differ from pn_init_schedule (generator: $(tr '\n' ' ' < "${T}/gen.times" 2>/dev/null)| reducer: $(tr '\n' ' ' < "${T}/red.times" 2>/dev/null)| log: $(head -c 300 "${T}/gen.txt"))"
+fi
+
+# The charge lists are the bench's too: a shorter tank list is a shorter param axis.
+rungen 's/^PN_TANK_DQ_LIST=.*/PN_TANK_DQ_LIST="4e-15 -4e-15"/' --f0 4.2e9 --nper 9
+has "bench charge list reaches the unit count" "$(cat "${T}/gen.txt")" "units=4"
+has "bench charge list reaches the request params" \
+  "$(python3 -c 'import json, sys; p = json.load(open(sys.argv[1]))["corners"]["params"]; print(",".join(map(str, p["dqd"])), ",".join(map(str, p["dqt"])))' \
+    "${OUT}/request-isf-post79.json" 2>&1)" "0.0,4e-15,-4e-15,0.0 0.0,0.0,0.0,4e-15"
+
+# An unreadable, undeclared or malformed setting stops the generator with a diagnostic that
+# names it -- no traceback, and no transient deck or request written.
+diagnosed() {  # <label> <token the diagnostic must name> <bench edit>
+  local label="$1" log
+  rungen "$3" --probe
+  if [[ $? -eq 0 ]]; then fail "${label}: generator exited 0"; return; fi
+  log="$(cat "${T}/gen.txt")"
+  has "${label}: diagnostic names the setting" "${log}" "$2"
+  hasnt "${label}: no traceback" "${log}" "Traceback"
+  if [[ ! -e "${OUT}/vco_isf_body.spice" && ! -e "${OUT}/request-isf-post79.json" ]]; then
+    pass "${label}: no transient deck written"; else fail "${label}: wrote a deck under ${OUT}"; fi
+}
+diagnosed "bench file missing" "pn_bench.sh" rm
+diagnosed "undeclared setting" "PN_IMP_T1" '/^PN_IMP_T1=/d'
+diagnosed "non-numeric literal" "PN_IMP_T1" 's/^PN_IMP_T1=.*/PN_IMP_T1="not-a-time"/'
+diagnosed "non-integer impulse count" "PN_N_IMP" 's/^PN_N_IMP=.*/PN_N_IMP="ten"/'
+diagnosed "malformed charge list" "PN_TANK_DQ_LIST" 's/^PN_TANK_DQ_LIST=.*/PN_TANK_DQ_LIST="4e-15 -4e-15 eight"/'
+diagnosed "non-positive half-width" "PN_IMP_HW" 's/^PN_IMP_HW=.*/PN_IMP_HW="0"/'
 [[ "$("$SWEEP" --submit 2>&1 | head -n1)" == usage* ]] && pass "submit needs a dir" || fail "submit needs a dir"
 
 echo "${fails} failure(s)"

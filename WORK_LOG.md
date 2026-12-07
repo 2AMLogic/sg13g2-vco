@@ -11,6 +11,12 @@ Guide maintenance PRs are excluded.
 
 ## Entries
 
+### 2026-12-07
+
+- **Issue #573** (closed): Remove the six hand-bumped gate-count literals in test-check-all.sh: derive them from the SELFTESTS list
+- **PR #579**: test: derive test-check-all.sh gate counts from the SELFTESTS list
+- **PR #576**: chore(loom): resync installed Loom to v0.20.101
+
 ### 2026-12-06
 
 - **PR #478**: docs: cite design/README.md by section heading in DR-004 and DR-006
@@ -490,8 +496,3 @@ Guide maintenance PRs are excluded.
 - **PR #86**: sim: reject missing transient measurements instead of reporting zero power
 - **PR #87**: sim: require complete voltage coverage before grading tuning curves
 - **PR #81**: feat(layout): device-aware LVS runner and record (verdict: mismatch) + signoff item 2
-
-### 2026-10-07
-
-- **Issue #61** (closed): layout: DRC closure for sg13g2-vco GDS (T1 item 1/2, part 2/3)
-- **PR #76**: feat(layout): close native DRC with a reviewed coverage assertion

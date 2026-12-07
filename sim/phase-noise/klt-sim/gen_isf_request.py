@@ -1,15 +1,20 @@
 #!/usr/bin/env python3
 """Generate the klt-sim request + deck body for the post-#79 ISF pilot (issue #94).
 
-Mirrors sim/phase-noise/run_isf_pilot.sh: same impulse schedule constants
-(pn_bench.sh), same device section (the #290/#291 vco_core_body.spice, copied
-unchanged), but the six transients (1 reference + 4 tank-port + 1 tail-port
-realisations) are rows of a `corners.params` axis instead of six rendered
-decks. Usage: gen_isf_request.py OUTDIR [--probe]  (--probe: 1 unit, for a smoke).
+Mirrors sim/phase-noise/run_isf_pilot.sh: the same impulse schedule and charge
+lists, READ from the bench that script renders from (pn_bench.sh) rather than
+restated here -- klt-sim/reduce_isf_fleet.sh reduces every deck against
+pn_init_schedule out of that same file, so a bench edit must move the decks and
+the reduction together (issue #581); same device section (the #290/#291
+vco_core_body.spice, copied unchanged), but the six transients (1 reference + 4
+tank-port + 1 tail-port realisations) are rows of a `corners.params` axis instead
+of six rendered decks. Usage: gen_isf_request.py OUTDIR [--probe]  (--probe: 1
+unit, for a smoke).
 
 Graded-grid additions (issue #53; same device section, same estimator):
-  --nper N            integer part of the impulse spacing in carrier periods (default 3, the
-                      pilot's; the graded grid uses 9, see GRID_NPER)
+  --nper N            integer part of the impulse spacing in carrier periods (default: the
+                       bench's PN_IMP_NPER, 3 today -- the pilot's; the graded grid uses 9,
+                       see GRID_NPER)
   --process NAME --temp T
                       one named PVT corner (NAME = mos_cap_hbt, e.g. ss_bcs_wcs) instead of the
                       pilot's tt_typ_typ / 27 C
@@ -25,21 +30,66 @@ Graded-grid additions (issue #53; same device section, same estimator):
                       (recorded as f0_source=fallback-27C). Impulse times are baked into the PWL
                       sources, so the carrier calibration forces one request per corner.
 """
-import csv, json, shutil, sys
+import csv, json, math, re, shutil, sys
 from itertools import product
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 CORE = HERE.parent.parent / "oscillator-core/klt-sim/elaborate-post79"
+BENCH = HERE.parent / "pn_bench.sh"   # resolved from this file, so the cwd does not matter
 
-F0_NOM, N_IMP, NPER, T1, HW = 5.384e9, 10, 3, 3.5e-9, 2e-12   # pn_bench.sh
-PLATEAU_FRAC = 0.35                                              # pn_bench.sh PN_PLATEAU_FRAC
+
+def decl(name):
+    """The bench's top-level `NAME="..."` literal; the last declaration wins, as it does
+    when the pilot and the fleet reducer source the file."""
+    try:
+        hits = re.findall(rf'^[ \t]*{name}="([^"]*)"', BENCH.read_text(), re.MULTILINE)
+    except OSError as e:
+        raise SystemExit(f"error: cannot read {BENCH}: {e.strerror}; no deck written")
+    if not hits:
+        raise SystemExit(f'error: {BENCH} does not declare {name}="..."; no deck written')
+    return hits[-1]
+
+
+def bench(name, kind=float, hi=math.inf):
+    """decl(name) as a finite `kind` with 0 < v <= hi. Anything else -- missing, not a
+    number, zero or negative where the deck divides by it or walks PWL time forward --
+    is a diagnostic naming the setting, raised before any deck is written."""
+    raw = decl(name)
+    try:
+        v = kind(raw)
+        ok = math.isfinite(v) and 0 < v <= hi
+    except (ValueError, OverflowError):
+        ok = False
+    if not ok:
+        raise SystemExit(f'error: {BENCH}: {name}="{raw}" is not a positive {kind.__name__}'
+                         + (f" of at most {hi:g}" if hi < math.inf else "") + "; no deck written")
+    return v
+
+
+def charges(name):
+    """decl(name) as the bench's space-separated charge list: non-empty, every entry finite."""
+    raw = decl(name)
+    try:
+        v = [float(x) for x in raw.split()]
+    except ValueError:
+        v = []
+    if not v or not all(map(math.isfinite, v)):
+        raise SystemExit(f'error: {BENCH}: {name}="{raw}" is not a non-empty list of '
+                         "finite charges; no deck written")
+    return v
+
+
+# The impulse schedule and the charge lists are the bench's (pn_bench.sh), read from
+# it above and never restated here: the decks this writes are reduced against the
+# schedule reduce_isf_fleet.sh derives from the same declarations (issue #581).
+F0_NOM, N_IMP, NPER = bench("PN_F0_NOM"), bench("PN_N_IMP", int), bench("PN_IMP_NPER", int)
+T1, HW, PLATEAU_FRAC = bench("PN_IMP_T1"), bench("PN_IMP_HW"), bench("PN_PLATEAU_FRAC", hi=1.0)
+TANK_DQ, TAIL_DQ = charges("PN_TANK_DQ_LIST"), charges("PN_TAIL_DQ_LIST")
 GRID_NPER = 9
 RATE_PS_PER_S = 11.19   # circuit ps per wall-s, one core, measured by the pre-#79 pilot (pn_bench.sh)
 MOS = ["tt", "ss", "ff", "sf", "fs"]; CAP = ["typ", "bcs", "wcs"]; HBT = ["typ", "bcs", "wcs"]
 TEMPS = [-40, 27, 125]
-TANK_DQ = [4e-15, -4e-15, 8e-15, -8e-15]
-TAIL_DQ = [4e-15]
 LIBS = "libs.tech/ngspice/models/"
 
 
