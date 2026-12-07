@@ -32,15 +32,23 @@ KLT_BUILD_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/build"
 klt_release() {
   [[ $# -ge 2 && $# -le 4 ]] || {
     echo "usage: klt_release <var> <version> [<env-dir> [exact|prefix]]" >&2; exit 1; }
-  local var="$1" want="$2" match="${4:-exact}"
-  local env="${3:-${KLT_RELEASE_ENV:-${KLT_BUILD_DIR}/klt-${want}}}"
+  # Assign in a scope with no locals that could shadow the caller's variable.
+  set -- "$1" "$2" "${3:-${KLT_RELEASE_ENV:-${KLT_BUILD_DIR}/klt-$2}}" "${4:-exact}"
+  _klt_ensure_release "$2" "$3" "$4"
+  printf -v "$1" '%s/bin/klt' "$3"
+}
+
+_klt_ensure_release() {
+  local want="$1" env="$2" match="$3"
   local klt="${env}/bin/klt"
   if [[ ! -x "${klt}" ]]; then
     command -v uv >/dev/null 2>&1 || {
       echo "error: uv not on PATH, needed to provision klayout-tools==${want} into ${env}" >&2
       exit 1; }
-    uv venv -q "${env}"
-    VIRTUAL_ENV="${env}" uv pip install -q "klayout-tools==${want}"
+    if [[ ! -f "${env}/pyvenv.cfg" || ! -x "${env}/bin/python" ]]; then
+      uv venv -q "${env}" || exit $?
+    fi
+    VIRTUAL_ENV="${env}" uv pip install -q "klayout-tools==${want}" || exit $?
   fi
   local got=""
   got="$("${klt}" --version 2>&1 | head -1)" || true
@@ -54,5 +62,4 @@ klt_release() {
     echo "error: ${env} does not hold the tagged klayout-tools ${want}" \
       "(its \`klt --version\` reports '${got}')" >&2
     exit 1; }
-  printf -v "${var}" '%s' "${klt}"
 }

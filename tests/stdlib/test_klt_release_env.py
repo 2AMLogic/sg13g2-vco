@@ -5,6 +5,7 @@ import os
 import shlex
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -23,9 +24,7 @@ class KltReleaseEnvTests(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.tmp = Path(tmp.name)
-        # A PATH holding only `dirname` and `head`, the two external commands
-        # the helper runs before `uv`: no `uv`, so no case can provision
-        # anything or reach the network.
+        # Keep host tools off PATH. The install retry test adds its own uv.
         self.path = self.tmp / "path"
         self.path.mkdir()
         for tool in ("dirname", "head"):
@@ -72,10 +71,43 @@ class KltReleaseEnvTests(unittest.TestCase):
                 self.assertEqual(provenance["klt_version"], pin)
 
     def test_sets_var_to_the_envs_klt(self):
-        env = self.fake_env(f"klt {self.pin()}")
-        proc = self.release("KLT", self.pin(), env)
-        self.assertEqual((proc.returncode, proc.stdout, proc.stderr),
+        pin = self.pin()
+        env = self.fake_env(f"klt {pin}")
+        for var in ("KLT", "klt", "var", "want", "match", "env", "got", "ok"):
+            with self.subTest(var=var):
+                proc = self.release(var, pin, env)
+                self.assertEqual((proc.returncode, proc.stdout, proc.stderr),
+                                 (0, f"{env}/bin/klt\n", ""))
+
+    def test_retries_failed_wheel_install_without_recreating_venv(self):
+        pin = self.pin()
+        env = self.tmp / "caller venv"
+        # Create a real venv, then simulate an unavailable wheel on the first
+        # install. Like uv, the stub refuses to recreate an existing venv.
+        uv = self.path / "uv"
+        uv.write_text(f"""#!/bin/sh
+set -eu
+case "$1" in
+  venv)
+    [ ! -e "$3" ] || exit 2
+    exec {shlex.quote(sys.executable)} -I -m venv --without-pip "$3" ;;
+  pip)
+    [ -x "$0.klt" ] || exit 42
+    exec {shlex.quote(shutil.which("cp"))} "$0.klt" "$VIRTUAL_ENV/bin/klt" ;;
+  *) exit 1 ;;
+esac
+""")
+        uv.chmod(0o755)
+        first = self.release("KLT", pin, release_env=env)
+        self.assertEqual(first.returncode, 42, first.stderr)
+
+        caller_file = env / "caller-data"
+        caller_file.write_text("keep me")
+        shutil.copy(self.fake_env(f"klt {pin}") / "bin/klt", self.path / "uv.klt")
+        retry = self.release("KLT", pin, release_env=env)
+        self.assertEqual((retry.returncode, retry.stdout, retry.stderr),
                          (0, f"{env}/bin/klt\n", ""))
+        self.assertEqual(caller_file.read_text(), "keep me")
 
     def test_exact_gate_refuses_another_version(self):
         env = self.fake_env(f"klt {OTHER}")
