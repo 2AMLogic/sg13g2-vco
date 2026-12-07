@@ -145,7 +145,19 @@ junction capacitance J: 18.99 - 10.46 = 8.53 fF and 14.07 - 5.567 = 8.50 fF,
 so J ~ 8.5 fF per `mos_small` cell (`sim/varactor-characterization/README.md`
 finding 1 for 10.46 / 5.567 fF; the effective 18.99 / 14.07 fF are in the
 [screen calibration record](../../sim/bn-substrate-tank/records/20261009-2100-2eb3659-candidate-screen/selfcheck.json),
-not in `sim/bn-substrate-tank/README.md`). J is about 1.53 x the intrinsic `Cmin`. A constant
+not in `sim/bn-substrate-tank/README.md`). Each difference pairs by device
+state, not by control voltage, because the two sources sweep the gate-to-well
+voltage `Vgb` in opposite senses: the standalone characterization drives `W`
+and `bn` as the control node with the gates at 0 V, so its `Cmax` 10.46 fF is
+at Vctrl = 0 and its `Cmin` 5.567 fF at Vctrl ≈ 2.4-3.3 V, whereas the
+bn=substrate tank deck drives the gates from `Vctrl` with `W` on the tank node
+and `bn` grounded, so its `Cmax` 18.99 fF is at Vctrl = 3.3 V and its `Cmin`
+14.07 fF at Vctrl = 0 V. `18.99 - 10.46` is therefore `Cmax` less `Cmax` (the
+accumulation end of each sweep) and `14.07 - 5.567` is `Cmin` less `Cmin` (the
+depletion end); the reason is the testbench wiring:
+`sim/varactor-characterization/README.md` §"Bias convention" (the standard
+accumulation-varactor tuning scheme).
+J is about 1.53 x the intrinsic `Cmin`. A constant
 additive J maps `r_eff = (r_int + j)/(1 + j)` with j = J / `Cmin_int`:
 1.88 -> 1.348 (close to the screen estimate of 1.350). **If** j were unchanged for
 another geometry (an assumption, not a measurement; J scales with well area
