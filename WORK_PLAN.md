@@ -6,7 +6,7 @@ See each issue for its current dependencies. The generated region changes
 only when label state changes and the Guide debounce window has elapsed.
 
 <!-- guide:plan-body:start -->
-_Generated: 2026-12-07T16:21:16Z (snapshot; compare against live labels)_
+_Generated: 2026-12-08T06:53:03Z (snapshot; compare against live labels)_
 ## Operator Attention: Merge-Risk-Hold Pileup
 
 Judge-approved PRs under a hold (`loom:blocked` or `loom:operator`) — a human merge decision, or the prerequisite shown, is missing.
@@ -44,15 +44,13 @@ _None._
 
 Issues currently being built (`loom:building`).
 
-- **#577**: sim: derive the fleet graders' row bounds from the gated OSC_ROW*/PN_ROW4_* literals instead of restating them
-- **#584**: Share the ratified phase-noise corner axes between generation and grading
+_None._
 
 ## PRs Awaiting Review
 
 PRs waiting on Judge (`loom:review-requested`).
 
-- **#587**: fix(sim): read the fleet graders' bounds from the gated bench literals instead of restating them
-- **#588**: refactor(pn): declare the phase-noise grid axes once, for the generator and the grader
+_None._
 
 ## Approved (Awaiting Merge)
 
@@ -87,9 +85,9 @@ _None._
 | Very important | 0 |
 | Important | 4 |
 | Ready (`loom:issue`, net of holds/building/open-linked-PRs) | 0 |
-| In Progress (`loom:building`) | 2 |
+| In Progress (`loom:building`) | 0 |
 | Held, no other bucket | 7 |
-| PRs awaiting review | 2 |
+| PRs awaiting review | 0 |
 | Approved PRs awaiting merge | 0 |
 | Curated | 6 |
 | Architect / Hermit proposals | 1 |
