@@ -2,6 +2,13 @@
 
 Sections moved byte-for-byte from [WORK_LOG.md](../WORK_LOG.md) by `loom-daemon work-docs archive`.
 
+### 2026-10-08
+
+- **Issue #82** (closed): sim: require complete voltage coverage before grading tuning curves
+- **Issue #83** (closed): sim: reject missing transient measurements instead of reporting zero power
+- **PR #86**: sim: reject missing transient measurements instead of reporting zero power
+- **PR #87**: sim: require complete voltage coverage before grading tuning curves
+- **PR #81**: feat(layout): device-aware LVS runner and record (verdict: mismatch) + signoff item 2
 ### 2026-10-07
 
 - **Issue #61** (closed): layout: DRC closure for sg13g2-vco GDS (T1 item 1/2, part 2/3)

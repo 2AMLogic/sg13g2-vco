@@ -13,6 +13,13 @@ Guide maintenance PRs are excluded.
 
 ### 2026-12-07
 
+- **PR #592**: chore(loom): resync installed Loom to v0.20.108
+- **PR #588**: refactor(pn): declare the phase-noise grid axes once, for the generator and the grader
+- **PR #587**: fix(sim): read the fleet graders' bounds from the gated bench literals instead of restating them
+- **Issue #584** (closed): Share the ratified phase-noise corner axes between generation and grading
+- **Issue #577** (closed): sim: derive the fleet graders' row bounds from the gated OSC_ROW*/PN_ROW4_* literals instead of restating them
+- **Issue #591** (closed): sim: give row 8's core-power stretch a gated constant so no grader bound is restated
+- **Issue #590** (closed): sim: nothing pins that bench_literal.py and the grader-spec gate's reader parse a bench constant the same way
 - **PR #586**: chore(loom): resync installed Loom to v0.20.103
 - **PR #578**: fix: read the phase-noise grid plan by header for sweep and reducer
 - **PR #569**: feat: grade the 135-point oscillator-core PVT grid on the batch fleet
@@ -500,10 +507,3 @@ Guide maintenance PRs are excluded.
 - **Issue #124** (closed): docs: mark pre-#79 simulation numbers in sim/README.md, design/README.md and README.md
 - **PR #125**: docs: mark pre-#79 simulation numbers in READMEs (#124)
 
-### 2026-10-08
-
-- **Issue #82** (closed): sim: require complete voltage coverage before grading tuning curves
-- **Issue #83** (closed): sim: reject missing transient measurements instead of reporting zero power
-- **PR #86**: sim: reject missing transient measurements instead of reporting zero power
-- **PR #87**: sim: require complete voltage coverage before grading tuning curves
-- **PR #81**: feat(layout): device-aware LVS runner and record (verdict: mismatch) + signoff item 2
