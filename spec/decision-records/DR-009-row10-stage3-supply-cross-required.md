@@ -43,7 +43,7 @@ path carries"; 62 = 17 + 45 are the decisive ones, 98 includes the 36
 
 | Row | Escalating points | Stage 1 (3.300 V) -> stage 2 (CSV) |
 |---|---|---|
-| 1 (band 4.5-5.5 GHz) | all 9 at 2.970 V | margin -0.674 ... -0.725 GHz -> -0.766 ... -0.810 GHz; adverse, on a row stage 1 left no margin on |
+| 1 (band 4.5-5.5 GHz) | all 9 at 2.970 V | margin -0.674 ... -0.725 GHz -> -0.769 ... -0.810 GHz; adverse, on a row stage 1 left no margin on |
 | 7 swing (>= 0.40 V in `W`) | SLOW / TYP / FAST at 2.970 V, 125 degC | **MET -> NOT MET**: `Vpp_diff,min` 0.4517 / 0.4578 / 0.4608 V -> **0.3683 / 0.3735 / 0.3759 V** vs the 0.40 V floor |
 | 7 swing | SLOW / TYP / FAST at 3.630 V, 125 degC | 0.4517 / 0.4578 / 0.4608 V -> 0.5445 / 0.5527 / 0.5576 V: a *favourable* move (+0.09 V) larger than the 0.052 ... 0.061 V stage 1 left; counted because DR-004 reads "moves" literally |
 | 6 (startup margin >= 3.0) | FAST at 125 degC, both rails | bracket lower end 2.668 -> 1.833 (2.970 V, one ladder rung down); 2.668 -> 2.662 (3.630 V, adverse by 0.0067 on a row with no margin) |
