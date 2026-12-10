@@ -1,0 +1,257 @@
+{
+  "schema_version": 1,
+  "status": "error",
+  "request_count": 4,
+  "max_in_flight": 4,
+  "submitted": 4,
+  "refused": 4,
+  "refused_codes": [
+    "not_launched"
+  ],
+  "requests": [
+    {
+      "index": 0,
+      "request": "request-stage3-rail2p970-tneg40p27.json",
+      "status": "error",
+      "exit_code": 4,
+      "job_id": null,
+      "job_ids": [
+        "klt-sim-aad464ef08fb",
+        "klt-sim-569044b7249a",
+        "klt-sim-9b59a54c37b5",
+        "klt-sim-1bedf28d5106",
+        "klt-sim-9d823a4218dd",
+        "klt-sim-d4fb6d0c3b3b",
+        "klt-sim-61399618a3da",
+        "klt-sim-028ed9a39053",
+        "klt-sim-33cb2e7bbaae",
+        "klt-sim-85e261f02b57"
+      ],
+      "report": null,
+      "error": {
+        "message": "batch job klt-sim-aad464ef08fb was accepted but did not launch within 600s (still pending); cancel or attach it by job id",
+        "code": "not_launched"
+      },
+      "shards": [
+        {
+          "job_id": "klt-sim-aad464ef08fb",
+          "last_state": "pending",
+          "interrupted_observations": 0
+        },
+        {
+          "job_id": "klt-sim-569044b7249a",
+          "last_state": "pending",
+          "interrupted_observations": 0
+        },
+        {
+          "job_id": "klt-sim-9b59a54c37b5",
+          "last_state": "pending",
+          "interrupted_observations": 0
+        },
+        {
+          "job_id": "klt-sim-1bedf28d5106",
+          "last_state": "pending",
+          "interrupted_observations": 0
+        },
+        {
+          "job_id": "klt-sim-9d823a4218dd",
+          "last_state": "pending",
+          "interrupted_observations": 0
+        },
+        {
+          "job_id": "klt-sim-d4fb6d0c3b3b",
+          "last_state": "pending",
+          "interrupted_observations": 0
+        },
+        {
+          "job_id": "klt-sim-61399618a3da",
+          "last_state": "pending",
+          "interrupted_observations": 0
+        },
+        {
+          "job_id": "klt-sim-028ed9a39053",
+          "last_state": "pending",
+          "interrupted_observations": 0
+        },
+        {
+          "job_id": "klt-sim-33cb2e7bbaae",
+          "last_state": "pending",
+          "interrupted_observations": 0
+        },
+        {
+          "job_id": "klt-sim-85e261f02b57",
+          "last_state": "pending",
+          "interrupted_observations": 0
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "request": "request-stage3-rail2p970-hot125-rd.json",
+      "status": "error",
+      "exit_code": 4,
+      "job_id": null,
+      "job_ids": [
+        "klt-sim-d362b2f14081",
+        "klt-sim-5e96585da10b",
+        "klt-sim-3158bc8d88d1",
+        "klt-sim-686e3a2d8082",
+        "klt-sim-7984b23f98cf",
+        "klt-sim-0efc6cd84fc9",
+        "klt-sim-786a072a3c5e",
+        "klt-sim-e4991151ffdb"
+      ],
+      "report": null,
+      "error": {
+        "message": "batch job klt-sim-d362b2f14081 was accepted but did not launch within 600s (still pending); cancel or attach it by job id",
+        "code": "not_launched"
+      },
+      "shards": [
+        {
+          "job_id": "klt-sim-d362b2f14081",
+          "last_state": "pending",
+          "interrupted_observations": 0
+        },
+        {
+          "job_id": "klt-sim-5e96585da10b",
+          "last_state": "failed",
+          "interrupted_observations": 0
+        },
+        {
+          "job_id": "klt-sim-3158bc8d88d1",
+          "last_state": "pending",
+          "interrupted_observations": 0
+        },
+        {
+          "job_id": "klt-sim-686e3a2d8082",
+          "last_state": "pending",
+          "interrupted_observations": 0
+        },
+        {
+          "job_id": "klt-sim-7984b23f98cf",
+          "last_state": "pending",
+          "interrupted_observations": 0
+        },
+        {
+          "job_id": "klt-sim-0efc6cd84fc9",
+          "last_state": "pending",
+          "interrupted_observations": 0
+        },
+        {
+          "job_id": "klt-sim-786a072a3c5e",
+          "last_state": "pending",
+          "interrupted_observations": 0
+        },
+        {
+          "job_id": "klt-sim-e4991151ffdb",
+          "last_state": "pending",
+          "interrupted_observations": 0
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "request": "request-stage3-rail3p630-tneg40p27.json",
+      "status": "error",
+      "exit_code": 4,
+      "job_id": null,
+      "job_ids": [
+        "klt-sim-34132902b744",
+        "klt-sim-7d2ddfe55450",
+        "klt-sim-88fd4efbe788",
+        "klt-sim-7653192540f1",
+        "klt-sim-a88a58943798",
+        "klt-sim-1949fa5423e4",
+        "klt-sim-46d3f47681ff"
+      ],
+      "report": null,
+      "error": {
+        "message": "batch job klt-sim-34132902b744 was accepted but did not launch within 600s (still pending); cancel or attach it by job id",
+        "code": "not_launched"
+      },
+      "shards": [
+        {
+          "job_id": "klt-sim-34132902b744",
+          "last_state": "pending",
+          "interrupted_observations": 0
+        },
+        {
+          "job_id": "klt-sim-7d2ddfe55450",
+          "last_state": "pending",
+          "interrupted_observations": 0
+        },
+        {
+          "job_id": "klt-sim-88fd4efbe788",
+          "last_state": "pending",
+          "interrupted_observations": 0
+        },
+        {
+          "job_id": "klt-sim-7653192540f1",
+          "last_state": "pending",
+          "interrupted_observations": 0
+        },
+        {
+          "job_id": "klt-sim-a88a58943798",
+          "last_state": "pending",
+          "interrupted_observations": 0
+        },
+        {
+          "job_id": "klt-sim-1949fa5423e4",
+          "last_state": "pending",
+          "interrupted_observations": 0
+        },
+        {
+          "job_id": "klt-sim-46d3f47681ff",
+          "last_state": "pending",
+          "interrupted_observations": 0
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "request": "request-stage3-rail3p630-hot125-rd.json",
+      "status": "error",
+      "exit_code": 4,
+      "job_id": null,
+      "job_ids": [
+        "klt-sim-bd6b5ee8e7e6",
+        "klt-sim-574642ae5ac2",
+        "klt-sim-3b71502d086e",
+        "klt-sim-b3f8b2e825a1",
+        "klt-sim-95b9abf04f4c"
+      ],
+      "report": null,
+      "error": {
+        "message": "batch job klt-sim-bd6b5ee8e7e6 was accepted but did not launch within 600s (still pending); cancel or attach it by job id",
+        "code": "not_launched"
+      },
+      "shards": [
+        {
+          "job_id": "klt-sim-bd6b5ee8e7e6",
+          "last_state": "pending",
+          "interrupted_observations": 0
+        },
+        {
+          "job_id": "klt-sim-574642ae5ac2",
+          "last_state": "pending",
+          "interrupted_observations": 0
+        },
+        {
+          "job_id": "klt-sim-3b71502d086e",
+          "last_state": "pending",
+          "interrupted_observations": 0
+        },
+        {
+          "job_id": "klt-sim-b3f8b2e825a1",
+          "last_state": "pending",
+          "interrupted_observations": 0
+        },
+        {
+          "job_id": "klt-sim-95b9abf04f4c",
+          "last_state": "pending",
+          "interrupted_observations": 0
+        }
+      ]
+    }
+  ]
+}
