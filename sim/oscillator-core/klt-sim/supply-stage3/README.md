@@ -16,18 +16,26 @@ uvx --from "klayout-tools==0.9.2" klt sim --batch-set \
 
 ## Status: submitted 2026-12-10, **0 of 2520 units measured**
 
-All 46 shards were accepted, launched and failed within ~90 s. Re-attaching any of them
-(`klt sim <request> --backend batch --attach <job>`) returns
+The submit made **48 shards**: 46 launched and failed, and **2 never launched** (`klt-sim-7984b23f98cf`, request
+`request-stage3-rail2p970-hot125-rd`; `klt-sim-a88a58943798`, request `request-stage3-rail3p630-tneg40p27`). Both stayed
+`state: "submitted"` with no receipt after `batch_no_capacity` refusals (`evidence/submit.stderr:66`), so their 105 units
+were never attempted; the other 46 shards carry 2415 units. The 46 launched shards took 4-1011 s from launch to failure
+(median ~270 s; 12 of 46 inside 90 s, 22 over 300 s). Their receipts record only `state: "failed"`, no error code. The
+cause was read directly by re-attaching three of them (one per request family except the 125 C, 2.970 V one:
+`klt sim <request> --backend batch --attach <job>`), which returned
 
 ```
 engine_version_unmet: request requires ngspice 47; the batch runner's report reported no ngspice version
 ```
 
-so the `engine_version: "47"` pin (required: the fleet's ngspice-47 cannot start this deck without the ngspice-46
-operating-point hint, see `../pvt-grid-hot125-rd/README.md`) fails closed on every unit. The batch-set summary calls the
-same shards `not_launched`. Filed as
+For the other 43 launched shards the same cause is inferred, not observed (none of the seven shards of the unsampled
+family was attached). The `engine_version: "47"` pin (required: the fleet's ngspice-47 cannot start this deck without the
+ngspice-46 operating-point hint, see `../pvt-grid-hot125-rd/README.md`) fails closed when the runner reports no engine.
+The batch-set summary calls the launched shards `not_launched` and exited 4 with `refused: 4` for all four requests. Filed as
 [klayout-tools#9649](https://github.com/2AMLogic/klayout-tools/issues/9649). Nothing was run locally and the pin was not
-relaxed. `evidence/` holds the submit log, the batch-set summary and the 46 failed receipts (job ids are in them).
+relaxed. `evidence/` holds the submit log, the batch-set summary and the 46 failed receipts (job ids are in
+them). The 2 unlaunched shards have no receipt; they appear only in `batch-shards.json`.
 
-Still owed once the runner reports its engine: re-submit (or `--resume` with the same outdir), the stage-3 margin ladders
-(row 6, the 33 + 8 corners' stage-3 analogue), `grade_fleet_grid.py`, and the stage-3 escalation/grade report.
+Still owed once the runner reports its engine: re-submit, and launch the two unlaunched shards named above, which a plain
+re-submit does not pick up: `klt sim --batch-set … --resume` with the same outdir `evidence`
+(the tool's own instruction), the stage-3 margin ladders (row 6, the 33 + 8 corners' stage-3 analogue), `grade_fleet_grid.py`, and the stage-3 escalation/grade report.
