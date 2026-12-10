@@ -44,10 +44,11 @@ byte-for-byte. Nothing else in the deck changes.
   `vj = 0.1` defect itself (upstream fixed it to 0.3357), which the fleet
   image carries at **every** temperature, so it is a property of this whole
   record and of the retained −40/27 °C rows, not of the hot row alone.
-- **Open conflict, for a human.** `sim/README.md` "Model overlay policy"
-  says "`tnom = T` is not a production workaround" and names the `vj = 0.3357`
-  overlay as the sanctioned one. The ruling chooses `rd` for this issue. The
-  policy text is not edited here.
+- **Policy.** `sim/README.md` "Model overlay policy" names the `vj = 0.3357`
+  overlay as the sanctioned route. The ruling chose `rd` for this issue; the
+  [“Historical exception” note](../../../README.md#model-overlay-policy-svaricap-dsubw-issue-95)
+  records that choice as a historical one-off with the bound above, and
+  requires the overlay for all future graded runs.
 
 **2. The engine (a Builder decision, validated below, not ruled).** The batch
 image has run ngspice-47 since 2026-11-13 (AMI `ami-09c14f55df4958cbd`). On it

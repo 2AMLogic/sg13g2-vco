@@ -307,11 +307,24 @@ Three things are kept distinct:
    double-patching. Provenance: the bundle's `overlay/svaricap-vj.json`
    (original and overlaid digests, upstream issue/PR/merge commit) is in the
    manifest and `-model-inputs.json`, and the record summary prints the
-   pre-overlay digests. `tnom = T` is not a production workaround.
+   pre-overlay digests. `tnom = T` is not a production workaround (one
+   historical exception: see the note below).
 3. **A future PDK-pin upgrade.** A pin that includes PR #1102 makes the overlay
    unnecessary: it will refuse ("already carries the upstream fix"), which is
    the signal to delete the overlay and its calls, not to bypass it. Do not
    repin just for this; a pin bump changes far more input surface.
+
+**Historical exception (issue #571, 2026-12-10).** The 125 C `dsubw` `rd`
+variant (`tnom = T` on that one card) used in the PVT-grid closeout (PR #569)
+is a **historical one-off** under the #50 ruling, not a production route. It
+keeps the bound stated there and is not otherwise extended: the physical
+well diode at 125 C, and the `vj = 0.1` defect on the fleet image at every
+temperature, remain unbounded (see the "Not bounded by anything here" item in
+[`oscillator-core/klt-sim/pvt-grid-hot125-rd/README.md`](oscillator-core/klt-sim/pvt-grid-hot125-rd/README.md)).
+**Every future graded run, including any fresh grading of the same corners,
+uses the `vj = 0.3357` overlay above.** The existing records, requests,
+decks and thresholds are unchanged. (Option `a` of #571, auto-selected under
+`--yolo`, not an operator ruling; the operator can overturn it.)
 
 No spec bound is relaxed by the overlay; row 11 stays -40 C to +125 C.
 
