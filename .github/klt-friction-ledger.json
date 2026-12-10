@@ -431,6 +431,14 @@
         "sim/oscillator-core/klt-sim/pvt-grid-hot125-rd/README.md"
       ],
       "note": "Filed 2026-12-06 from issue #50's probes (fleet jobs klt-sim-35dbaa646216 at 27 C and klt-sim-3bf66af18bd3 at 125 C; single-unit 47p1 probes on the dispatch host beside them). Workaround at 0.9.2, a Builder decision flagged for review in the #50 record: every hinted request of the graded grid carries `options.nodeset` = the retained ngspice-46 operating point and pins engine_version \"47\"; measured against the retained ngspice-46 values to within 4.2e-6 relative on the ten-period time (`klt-sim/pvt-grid-hot125-rd/compare_retained_46.py`, run by `verify_all.sh`). Retire when an image runs the deck un-hinted, after re-verification on the fleet."
+    },
+    {
+      "number": 9649,
+      "gap": "Batch runner reports no ngspice version, so every engine_version-pinned shard fails closed; the batch-set summary reports the same shards as not_launched.",
+      "status": "open",
+      "status_checked_on": "2026-12-10",
+      "klt_version_verified": "0.9.2",
+      "workarounds": []
     }
   ]
 }
