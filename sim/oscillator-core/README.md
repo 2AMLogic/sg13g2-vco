@@ -639,8 +639,10 @@ measured bounds in
   temperature (the `rd` variant). **This differs from `sim/README.md`'s "Model
   overlay policy"**, which names the `vj = 0.3357` overlay as the sanctioned
   route and says `tnom = T` is not a production workaround: the local bench
-  above applies the overlay, the fleet image carries neither, and the policy
-  text is for a human to reconcile.
+  above applies the overlay, the fleet image carries neither. The policy
+  note [“Historical exception”](../README.md#model-overlay-policy-svaricap-dsubw-issue-95)
+  in `sim/README.md` records `rd` as a historical one-off; future graded runs
+  use the overlay.
 - *The engine.* The fleet image has run ngspice-47 since 2026-11-13, which
   cannot start this deck's transient operating point from the default start at
   either temperature tried without a workaround (the yield record's `selft=0`
