@@ -11,8 +11,13 @@ Guide maintenance PRs are excluded.
 
 ## Entries
 
+### 2026-12-11
+
+- **PR #602**: feat(sim): prepare DR-009 margin ladders and full-cross grading
+
 ### 2026-12-10
 
+- **PR #599**: feat(sim): DR-009 stage-3 supply-cross requests; first fleet submit blocked on engine pin
 - **PR #597**: docs(sim): record 125 C dsubw rd variant as historical one-off
 - **PR #596**: docs(spec): DR-009 requires DR-004 stage 3 (405-point supply cross)
 - **Issue #571** (closed): sim/README.md's model overlay policy says `tnom = T` is not a production workaround, but the 2026-12-06 ruling graded the 125 °C PVT row on it
