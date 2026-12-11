@@ -93,6 +93,12 @@ check "unclean runs named" "$(grep -c 'runs not classified clean: mg_vco_ss_cap_
 check "stage 2 exit 0" "$?" "0"
 check "stage-2 margin header carries vsup_v" "$(head -1 "${W}/m3.csv")" "corner,mos,cap,hbt,temp_c,rung,rref_ohm,itail_a,v_te_mean_v,v_tail_mean_v,vpp_diff_late_v,f_late_hz,osc_criterion_v,oscillates,vsup_v"
 check "stage-2 ladder only, with its rail" "$(tail -1 "${W}/ms3.csv" | cut -d, -f1,9-11,15)" "s2_SLOW_2.970v_-40c,8,12,MET,2.970"
+# Grade the same fixture traces under the stage-3 manifest selector. Both
+# off-nominal stages must keep the rail and use the same bracket.
+sed 's/^stage2/stage3/' "${W}/manifest.tsv" > "${W}/stage3.tsv"
+"${EXPERIMENT_DIR}/grade_margin_fleet.sh" "${W}/ev" "${W}/stage3.tsv" stage3 "${W}/s3.csv" "${W}/s3-summary.csv" > /dev/null
+check "stage 3 exit 0" "$?" "0"
+check "stage 3 preserves the rail and bracket" "$(cmp -s "${W}/ms3.csv" "${W}/s3-summary.csv" && echo same)" "same"
 check "append-only refusal" "$("${EXPERIMENT_DIR}/grade_margin_fleet.sh" "${W}/ev" "${W}/manifest.tsv" stage1 "${W}/m.csv" "${W}/ms.csv" 2>&1 | grep -c 'already exists; sim/ evidence is append-only')" "1"
 # A relative evidence path must be resolved: reached through symlinks in a scratch directory, a
 # relative target would dangle there and every rung would read as "did not oscillate".

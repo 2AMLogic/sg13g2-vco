@@ -128,4 +128,23 @@ check "the ladder lookup is named" "$(grep -c 'error: row6 stage-2 FAST -40 2.97
 # Append-only.
 "${EXPERIMENT_DIR}/report_supply_stage2_fleet.sh" "${W}/g1.csv" "${W}/m1.csv" "${W}/g2.csv" "${W}/m2.csv" "${W}/out.csv" > /dev/null 2> "${W}/exists.err"
 check "an existing report is refused" "$?" "2"
+
+# Exercise the full stage-3 comparison with a known zero shift. Copy the
+# nominal closeout grades to both rails in scratch; these are fixture values.
+nom="${EXPERIMENT_DIR}/records/20261206-204103-682295e6-pvt-grid-closeout"
+g1="${nom}-pvt-grid-graded.csv"
+m1="${nom}-margin-summary.csv"
+awk -F, -v OFS=, 'NR == 1 { print; next }
+  { $20 = "2.970"; print; $20 = "3.630"; print }' "${g1}" > "${W}/all-curves.csv"
+awk 'NR == 1 { print $0 ",vsup_v"; next }
+  { print $0 ",2.970"; print $0 ",3.630" }' "${m1}" > "${W}/all-ladders.csv"
+"${EXPERIMENT_DIR}/report_supply_stage2_fleet.sh" --stage3 "${g1}" "${m1}" \
+  "${W}/all-curves.csv" "${W}/all-ladders.csv" "${W}/cross.csv" > "${W}/cross.out"
+check "full stage-3 report" "$?" "0"
+check "270 curves and 66 ladders with zero shift" \
+  "$(cat "${W}/cross.out")" \
+  "OVERALL INSUFFICIENT_EVIDENCE: ESCALATION_REQUIRED=0 NO_ESCALATION=876 INSUFFICIENT=540 (row 4 and row 7 compliance are not carried by the fleet path)"
+check "one comparison per mixed-process point and row" \
+  "$(awk -F, '$1 == "sf_bcs_wcs" && $2 == 2.970 && $3 == 125 { print $4 }' "${W}/cross.csv" | sort)" \
+  $'row1\nrow4\nrow6\nrow7_compliance\nrow7_swing\nrow8'
 exit "${FAIL}"

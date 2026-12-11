@@ -16,8 +16,8 @@
 #                 traces, stdout.bin and unit.json of that ladder
 #   MANIFEST.tsv  the manifest gen_decks.py wrote (the declared corners)
 #   STAGE         stage1 (nominal rail, no vsup_v column: the layout of
-#                 run_pvt_sweep.sh's margin CSVs) or stage2 (DR-004 supply
-#                 sub-corners, with vsup_v: run_supply_stage2.sh's layout)
+#                 run_pvt_sweep.sh's margin CSVs), stage2 or stage3 (off-nominal
+#                 supply corners with vsup_v, in run_supply_stage2.sh's layout)
 #
 # Both output files must not exist: sim/ evidence is append-only.
 set -euo pipefail
@@ -28,7 +28,7 @@ REPO_ROOT="$(cd "${SIM_DIR}/.." && pwd)"
 
 [[ $# -eq 5 ]] || { sed -n '2,/^set -euo/p' "${BASH_SOURCE[0]}" | sed '$d' >&2; exit 2; }
 UNITS="$1" MANIFEST="$2" STAGE="$3" MARGIN_CSV="$4" MARGIN_SUM_CSV="$5"
-case "${STAGE}" in stage1|stage2) ;; *) echo "error: STAGE must be stage1 or stage2, got '${STAGE}'." >&2; exit 2 ;; esac
+case "${STAGE}" in stage1|stage2|stage3) ;; *) echo "error: unknown margin stage '${STAGE}'." >&2; exit 2 ;; esac
 for f in "${MARGIN_CSV}" "${MARGIN_SUM_CSV}"; do
   [[ -e "${f}" ]] && { echo "error: ${f} already exists; sim/ evidence is append-only." >&2; exit 2; }
 done
@@ -52,7 +52,7 @@ mkdir -p "$(dirname "${MARGIN_CSV}")" "$(dirname "${MARGIN_SUM_CSV}")"
 MARGIN_CSV="$(out_abs "${MARGIN_CSV}")"
 MARGIN_SUM_CSV="$(out_abs "${MARGIN_SUM_CSV}")"
 # shellcheck disable=SC2034  # OSC_CSV_RAIL / OSC_VSUP_V / OSC_RTE_OHM are read inside osc_bench.sh
-if [[ "${STAGE}" == stage2 ]]; then OSC_CSV_RAIL=1; else OSC_CSV_RAIL=0; fi
+if [[ "${STAGE}" == stage1 ]]; then OSC_CSV_RAIL=0; else OSC_CSV_RAIL=1; fi
 
 # I_tail is V(TE)/R(RTE); RTE is read out of the device section exactly as the
 # local bench reads it (osc_derive_body -> osc_body_r_ohm), never hardcoded.
@@ -105,7 +105,7 @@ while IFS=$'\t' read -r -u 3 stage corner base mos cap hbt temp rail _varactor l
   [[ "${local_rc}" == 0 && "${model_error}" == 0 ]] || unclean+=("${corner}(rc=${local_rc},model_error=${model_error})")
 
   # shellcheck disable=SC2034  # read by osc_csv_rail_suffix in osc_bench.sh
-  if [[ "${STAGE}" == stage2 ]]; then OSC_VSUP_V="${rail}"; else OSC_VSUP_V=""; fi
+  if [[ "${OSC_CSV_RAIL}" == 1 ]]; then OSC_VSUP_V="${rail}"; else OSC_VSUP_V=""; fi
   osc_margin_grade_traces "${base}" "${mos}" "${cap}" "${hbt}" "${temp}" "${ladder}" "${prefix}" "${local_rc}" "${model_error}" "${traces_complete}" || true
   rm -f "${WORKDIR}/${prefix}"_*
 done 3< "${MANIFEST}"

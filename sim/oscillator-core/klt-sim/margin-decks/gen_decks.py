@@ -22,7 +22,9 @@ stage-2 set supply_stage2.sh enumerates (rails x {SLOW,FAST} x T {-40,125} = 8).
 from those two committed files, never restated here.
 
 Usage: gen_decks.py --decks DIR --requests DIR --record-id ID [--only BASE ...]
-                      [--decks-per-request N] [--timeout-s S]
+                      [--decks-per-request N] [--timeout-s S] [--stage3]
+With --stage3, render the stage-1 margin set at both off-nominal rails, skipping the eight ladders
+already measured in stage 2. Use fresh output directories for this run.
 Writes DIR/<corner-id>.spice + DIR/model-inputs/* (the decks: an append-only netlist-snapshots/<id>/) and,
 under --requests, manifest.tsv and request-margin-<k>.request.json. The requests name each deck relative
 to themselves, so klt stages the deck's own include closure (model-inputs/). The job ceiling admits at
@@ -98,6 +100,21 @@ def stage2_corners():
     return out
 
 
+def stage3_corners(nominal, measured):
+    rails = sorted({rail for _, _, _, _, _, rail in measured})
+    prior = {corner[1:] for corner in measured}
+    corners = []
+    for rail in rails:
+        for _, mos, cap, hbt, temp, _ in nominal:
+            point = mos, cap, hbt, temp, rail
+            if point not in prior:
+                base = "s3_%s_%s_%s_%sc_%sv" % point
+                corners.append((base, *point))
+    if len(prior) != 8 or len({c[1:] for c in corners}) != 58 or len(corners) != 58:
+        sys.exit("gen_decks.py: expected 66 off-nominal margin corners, including 8 measured in stage 2")
+    return corners
+
+
 def rail_ic(rail):
     """osc_rail_ic: the startup .ic pair, centred on the rail with the same 10 mV perturbation."""
     nominal = float(bench_const("OSC_VDD_NOM"))
@@ -166,20 +183,27 @@ def main():
     ap.add_argument("--decks", required=True, help="where the decks and their model-inputs/ go (netlist-snapshots/<id>)")
     ap.add_argument("--requests", required=True, help="where the klt requests and manifest.tsv go (this directory)")
     ap.add_argument("--record-id", required=True)
+    ap.add_argument("--stage3", action="store_true", help="render the remaining DR-009 off-nominal ladders")
     ap.add_argument("--only", nargs="*", default=None, help="render just these base ids (a probe)")
     ap.add_argument("--decks-per-request", type=int, default=5)
     ap.add_argument("--timeout-s", type=int, default=600)
     a = ap.parse_args()
     decks, reqs = os.path.abspath(a.decks), os.path.abspath(a.requests)
+    if a.stage3 and any(os.path.isdir(d) and os.listdir(d) for d in (decks, reqs)):
+        sys.exit("gen_decks.py: stage 3 needs fresh deck and request directories")
     os.makedirs(os.path.join(decks, "model-inputs"), exist_ok=True)
     os.makedirs(reqs, exist_ok=True)
     for src, dst in ((os.path.join(REPO, "sim", "inductor-model", "sg13g2_inductor_em.spice"), "sg13g2_inductor_em.spice"),
                      (os.path.join(HOT_DIR, "svar_rd125.spice"), "svar_rd125.spice")):
         open(os.path.join(decks, "model-inputs", dst), "w").write(open(src).read())
     section = device_section()
-    corners = [("stage1", c) for c in stage1_corners()] + [("stage2", c) for c in stage2_corners()]
-    if len(corners) != 41:
-        sys.exit("gen_decks.py: expected 33 + 8 margin corners, enumerated %d" % len(corners))
+    nominal, measured = stage1_corners(), stage2_corners()
+    if len(nominal) != 33 or len(measured) != 8:
+        sys.exit("gen_decks.py: expected 33 stage-1 and 8 stage-2 margin corners")
+    if a.stage3:
+        corners = [("stage3", c) for c in stage3_corners(nominal, measured)]
+    else:
+        corners = [("stage1", c) for c in nominal] + [("stage2", c) for c in measured]
     # The request names each deck relative to itself, so klt stages the deck's own include closure.
     rel = os.path.relpath(decks, reqs)
     units, manifest = [], []
@@ -210,8 +234,7 @@ def main():
         with open(os.path.join(reqs, "request-margin-%d.request.json" % n), "w") as f:
             json.dump(req, f, indent=1)
             f.write("\n")
-    print("wrote %d decks under %s (%d stage 1, %d stage 2) and %d request(s) under %s" % (
-        len(units), decks, sum(m[0] == "stage1" for m in manifest), sum(m[0] == "stage2" for m in manifest), n, reqs))
+    print("wrote %d margin decks under %s and %d request(s) under %s" % (len(units), decks, n, reqs))
 
 
 if __name__ == "__main__":

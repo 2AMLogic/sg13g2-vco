@@ -7,6 +7,9 @@
 #
 #   sim/oscillator-core/report_supply_stage2_fleet.sh STAGE1_GRADED.csv STAGE1_MARGIN_SUMMARY.csv \
 #       STAGE2_GRADED.csv STAGE2_MARGIN_SUMMARY.csv OUT.csv
+# With --stage3 before the five paths, the two off-nominal inputs cover
+# both rails in full, including the stage-2 vertices. Compare 270 tuning
+# curves and 66 ladders against the matching nominal measurements.
 #
 # PDK-FREE and simulator-free. For each of the 18 sub-corners supply_stage2.sh
 # enumerates (and, for row 6, its 8 margin corners) it compares the stage-2
@@ -32,6 +35,8 @@
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+stage=2
+if [[ ${1:-} == --stage3 ]]; then stage=3; shift; fi
 [[ $# -eq 5 ]] || { sed -n '2,/^set -euo/p' "${BASH_SOURCE[0]}" | sed '$d' >&2; exit 2; }
 G1="$1" M1="$2" G2="$3" M2="$4" OUT="$5"
 [[ -e "${OUT}" ]] && { echo "error: ${OUT} already exists; sim/ evidence is append-only." >&2; exit 2; }
@@ -48,11 +53,14 @@ F1_LO="$(awk -v hz="${OSC_ROW1_F_MIN_HZ}" 'BEGIN { printf "%g", hz / 1e9 }')"
 F1_HI="$(awk -v hz="${OSC_ROW1_F_MAX_HZ}" 'BEGIN { printf "%g", hz / 1e9 }')"
 P8_MW="$(awk -v w="${OSC_ROW8_P_MAX_W}" 'BEGIN { printf "%g", w * 1e3 }')"
 
-corner_of() { # SLOW|TYP|FAST -> the stage-1 corner name (mos + the cap and hbt section suffixes)
-  local mos cap hbt
-  read -r mos cap hbt <<<"$(s2_process_map "$1")"
-  echo "${mos}_${cap#cap_}_${hbt#hbt_}"
-}
+if [[ ${stage} == 3 ]]; then
+  points="${HERE}/klt-sim/supply-stage3/comparison_points.py"
+  curves="$(python3 -I "${points}" tuning "${S2_RAILS}" "${S2_TEMPS}")"
+  ladders="$(python3 -I "${points}" margin "${S2_RAILS}" "${S2_TEMPS}")"
+else
+  curves="$(s2_enumerate)"
+  ladders="$(s2_enumerate_margin)"
+fi
 
 # g_get <graded> <corner> <temp> <rail> <columns> -- space-separated fields from one grade row
 g_get() {
@@ -112,13 +120,13 @@ declare -A COUNT=()
 # every lookup succeeded: a failed one leaves no half report under a record name.
 tmp="$(mktemp "$(dirname "${OUT}")/.supply-stage2.XXXXXX")"
 trap 'rm -f "${tmp}"' EXIT
-echo "process,rail_v,temp_c,row,stage1_value,stage1_margin,stage2_value,stage2_margin,status,note" > "${tmp}"
+echo "process,rail_v,temp_c,row,stage1_value,stage1_margin,stage${stage}_value,stage${stage}_margin,status,note" > "${tmp}"
 while read -r proc rail temp mos cap hbt; do
-  c="$(corner_of "${proc}")"
+  c="${mos}_${cap#cap_}_${hbt#hbt_}"
   r="$(awk -v x="${rail}" 'BEGIN { printf "%.3f", x }')"
   # ---- row 1
   curve1="$(must "row1 stage-1 curve ${c} ${temp} ${NOM} V" g_get "${G1}" "${c}" "${temp}" "${NOM}" "4 5 6")"
-  curve2="$(must "row1 stage-2 curve ${c} ${temp} ${r} V" g_get "${G2}" "${c}" "${temp}" "${r}" "4 5 6")"
+  curve2="$(must "row1 stage-${stage} curve ${c} ${temp} ${r} V" g_get "${G2}" "${c}" "${temp}" "${r}" "4 5 6")"
   read -r full1 f1a f1b <<< "${curve1}"
   read -r full2 f2a f2b <<< "${curve2}"
   note="-"; [[ "${full1}" == True && "${full2}" == True ]] || note="incomplete Vctrl curve"
@@ -127,28 +135,28 @@ while read -r proc rail temp mos cap hbt; do
   # ---- row 7 swing
   v1="$(must "row7 swing stage-1 ${c} ${temp} ${NOM} V" g_get "${G1}" "${c}" "${temp}" "${NOM}" 17)"
   s1="$(must "row7 swing verdict stage-1 ${c} ${temp}" g_get "${G1}" "${c}" "${temp}" "${NOM}" 18)"
-  v2="$(must "row7 swing stage-2 ${c} ${temp} ${r} V" g_get "${G2}" "${c}" "${temp}" "${r}" 17)"
-  s2="$(must "row7 swing verdict stage-2 ${c} ${temp} ${r} V" g_get "${G2}" "${c}" "${temp}" "${r}" 18)"
+  v2="$(must "row7 swing stage-${stage} ${c} ${temp} ${r} V" g_get "${G2}" "${c}" "${temp}" "${r}" 17)"
+  s2="$(must "row7 swing verdict stage-${stage} ${c} ${temp} ${r} V" g_get "${G2}" "${c}" "${temp}" "${r}" 18)"
   note="-"; [[ "${s1}" != "${s2}" ]] && note="swing ${s1} -> ${s2}"
   emit "${proc}" "${rail}" "${temp}" row7_swing "vpp_min_in_W=${v1}V" "$(minus "${v1}" "${OSC_ROW7_VPP_MIN_V}")" \
        "vpp_min_in_W=${v2}V" "$(minus "${v2}" "${OSC_ROW7_VPP_MIN_V}")" "${note}"
   # ---- row 8
   p1="$(must "row8 stage-1 ${c} ${temp} ${NOM} V" g_get "${G1}" "${c}" "${temp}" "${NOM}" 24)"
-  p2="$(must "row8 stage-2 ${c} ${temp} ${r} V" g_get "${G2}" "${c}" "${temp}" "${r}" 24)"
+  p2="$(must "row8 stage-${stage} ${c} ${temp} ${r} V" g_get "${G2}" "${c}" "${temp}" "${r}" 24)"
   emit "${proc}" "${rail}" "${temp}" row8 "p_core=${p1}mW" "$(minus "${P8_MW}" "${p1}")" \
        "p_core=${p2}mW" "$(minus "${P8_MW}" "${p2}")" "-"
   # ---- rows this path does not carry
   emit "${proc}" "${rail}" "${temp}" row4 - nan - nan "not on this path: phase-noise ISF bench (issue #53)"
   emit "${proc}" "${rail}" "${temp}" row7_compliance - nan - nan "not on this path: no cycle minimum of V(TAIL)"
-done < <(s2_enumerate)
+done <<< "${curves}"
 
 while read -r proc rail temp mos cap hbt; do
   r="$(awk -v x="${rail}" 'BEGIN { printf "%.3f", x }')"
   lo1="$(must "row6 stage-1 ${proc} ${temp}" m_get "${M1}" "${mos}" "${cap}" "${hbt}" "${temp}" "${NOM}")"
-  lo2="$(must "row6 stage-2 ${proc} ${temp} ${r} V" m_get "${M2}" "${mos}" "${cap}" "${hbt}" "${temp}" "${r}")"
+  lo2="$(must "row6 stage-${stage} ${proc} ${temp} ${r} V" m_get "${M2}" "${mos}" "${cap}" "${hbt}" "${temp}" "${r}")"
   emit "${proc}" "${rail}" "${temp}" row6 "margin_lo=${lo1}" "$(minus "${lo1}" "${OSC_ROW6_MARGIN}")" \
        "margin_lo=${lo2}" "$(minus "${lo2}" "${OSC_ROW6_MARGIN}")" "lower end of the bracket on both sides"
-done < <(s2_enumerate_margin)
+done <<< "${ladders}"
 
 esc=${COUNT[ESCALATION_REQUIRED]:-0}; ins=${COUNT[INSUFFICIENT]:-0}; no=${COUNT[NO_ESCALATION]:-0}
 if (( esc > 0 )); then overall=ESCALATION_REQUIRED
