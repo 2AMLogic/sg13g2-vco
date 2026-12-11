@@ -1,0 +1,69 @@
+{
+  "schema_version": 1,
+  "status": "error",
+  "request_count": 4,
+  "max_in_flight": 4,
+  "submitted": 0,
+  "refused": 4,
+  "refused_codes": [
+    "engine_version_unmet"
+  ],
+  "requests": [
+    {
+      "index": 0,
+      "request": "request-stage3-rail2p970-tneg40p27.json",
+      "status": "error",
+      "exit_code": 1,
+      "job_id": null,
+      "job_ids": [],
+      "report": null,
+      "error": {
+        "message": "pinned simulator unavailable: request requires ngspice 47; the batch runner's report reported no ngspice version",
+        "code": "engine_version_unmet"
+      },
+      "shards": []
+    },
+    {
+      "index": 1,
+      "request": "request-stage3-rail2p970-hot125-rd.json",
+      "status": "error",
+      "exit_code": 1,
+      "job_id": null,
+      "job_ids": [],
+      "report": null,
+      "error": {
+        "message": "pinned simulator unavailable: request requires ngspice 47; the batch runner's report reported no ngspice version",
+        "code": "engine_version_unmet"
+      },
+      "shards": []
+    },
+    {
+      "index": 2,
+      "request": "request-stage3-rail3p630-tneg40p27.json",
+      "status": "error",
+      "exit_code": 1,
+      "job_id": null,
+      "job_ids": [],
+      "report": null,
+      "error": {
+        "message": "pinned simulator unavailable: request requires ngspice 47; the batch runner's report reported no ngspice version",
+        "code": "engine_version_unmet"
+      },
+      "shards": []
+    },
+    {
+      "index": 3,
+      "request": "request-stage3-rail3p630-hot125-rd.json",
+      "status": "error",
+      "exit_code": 1,
+      "job_id": null,
+      "job_ids": [],
+      "report": null,
+      "error": {
+        "message": "pinned simulator unavailable: request requires ngspice 47; the batch runner's report reported no ngspice version",
+        "code": "engine_version_unmet"
+      },
+      "shards": []
+    }
+  ]
+}
