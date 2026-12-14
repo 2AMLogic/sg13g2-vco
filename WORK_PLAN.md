@@ -6,12 +6,12 @@ See each issue for its current dependencies. The generated region changes
 only when label state changes and the Guide debounce window has elapsed.
 
 <!-- guide:plan-body:start -->
-_Generated: 2026-12-11T23:58:42Z (snapshot; compare against live labels)_
+_Generated: 2026-12-14T18:15:32Z (snapshot; compare against live labels)_
 ## Operator Attention: Merge-Risk-Hold Pileup
 
 Judge-approved PRs under a hold (`loom:blocked` or `loom:operator`) — a human merge decision, or the prerequisite shown, is missing.
 
-- **#603**: chore(loom): resync installed Loom to v0.20.125 *(held: resync waiver NOT-ELIGIBLE (renamed rows, loom#17374); kept-set hold binds)*
+- **#606**: chore(loom): resync installed Loom to v0.20.136 *(held: champion merge-risk hold)*
 
 ## Very Important
 
@@ -57,7 +57,7 @@ _None._
 
 PRs that passed review (`loom:pr`); unmarked PRs are queued for Champion auto-merge, PRs marked `*(held …)*` are not (the hold decides).
 
-- **#603**: chore(loom): resync installed Loom to v0.20.125 *(held: resync waiver NOT-ELIGIBLE (renamed rows, loom#17374); kept-set hold binds)*
+- **#606**: chore(loom): resync installed Loom to v0.20.136 *(held: champion merge-risk hold)*
 
 ## Proposed
 
@@ -70,12 +70,12 @@ Issues carrying `loom:curated`.
 - **#144**: Auditor Capability Request: simulator-free validation tools missing on audit host *(curated)* *(held)*
 - **#260**: T1 item 7 (post-layout verification): klt pex of layout/vco.gds against the ratified oscillator rows *(curated)* *(held)*
 - **#595**: Run DR-009 stage 3: the 405-point supply cross on the batch fleet *(curated)* *(held)*
-- **#600**: ci: friction-upstream ledger drift repair *(curated)*
 - **#601**: Route the DR-009 stage-3 run to a batch submit worker *(curated)* *(held)*
 
 ## Proposed (Architect / Hermit)
 
 - **#198**: sim: bounded bn=substrate varactor cell characterization per DR-006 option (b) (gated on ratification) *(architect)* *(held)*
+- **#607**: Reuse validated Stage 2 netlists in the DR-009 Stage 3 generator *(hermit)*
 
 ## Epics
 
@@ -93,7 +93,7 @@ _None._
 | Held, no other bucket | 6 |
 | PRs awaiting review | 0 |
 | Approved PRs awaiting merge | 1 |
-| Curated | 9 |
-| Architect / Hermit proposals | 1 |
+| Curated | 8 |
+| Architect / Hermit proposals | 2 |
 | Active epics | 0 |
 <!-- guide:plan-body:end -->
