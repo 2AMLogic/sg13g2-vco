@@ -3,8 +3,9 @@
 DR-009 requires the full MOS × MIM × HBT × T grid crossed with the three rails (405 model-grid points). The 3.300 V third
 is stage 1 (graded, unchanged). Of the other 270 model-grid points, the 18 stage-2 aggregate vertices already ran
 (`../supply-stage2-post79/`) and are not re-run. This directory expresses the remaining **252 model-grid points × the
-10-point `Vctrl` axis = 2520 units** as four requests. `gen.sh` writes them; the rail-edited bodies are byte-identical to
-stage 2's (checked in `gen_requests.py`), so stage 2 and stage 3 share one body per rail and one estimator.
+10-point `Vctrl` axis = 2520 units** as four requests. `gen.sh` writes them: it regenerates stage 2 first and copies its
+four rail-edited bodies and two model includes byte for byte under the same names, so stage 2 and stage 3 share one body
+per rail and one estimator, and the body edits are written only in stage 2's generator.
 
 ```bash
 sim/oscillator-core/klt-sim/supply-stage3/gen.sh

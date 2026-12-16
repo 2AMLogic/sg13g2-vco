@@ -11,14 +11,16 @@ shards them.
 
 Every request is the committed ../remeasure-nonhot-post79/request-remeasure-nonhot-post79.json with only the
 differences ../supply-stage2-post79/gen_requests.py documents (rail-edited body, 'rd' varactor at 125 C, the
-ngspice-46 operating point as options.nodeset, engine_version "47"). Bodies are byte copies of stage 2's own, which
-that generator already verified against the stage-1 body; this file re-checks them against the stage-1 body.
+ngspice-46 operating point as options.nodeset, engine_version "47"). The four bodies and the two model includes are
+byte copies of stage 2's own, kept under the same names: that generator applies the rail and varactor edits and checks
+each body by undoing them, so those body rules are written in one place only.
 Run gen.sh, not this file.
 """
-import copy, json, os, re, subprocess, sys
+import copy, json, os, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 HOT = os.path.normpath(os.path.join(HERE, "..", "pvt-grid-hot125-rd"))
+STAGE2 = os.path.normpath(os.path.join(HERE, "..", "supply-stage2-post79"))
 BASE = os.path.join(HERE, "..", "remeasure-nonhot-post79", "request-remeasure-nonhot-post79.json")
 VCTRL_10 = [0.0, 0.3, 0.6, 0.9, 1.2, 1.65, 1.8, 2.4, 3.0, 3.3]
 
@@ -38,8 +40,6 @@ assert base["analysis"] == {"kind": "tran", "args": "1p 10n 0 2p"} and len(base[
 by_name = {p["name"]: p for p in base["corners"]["process"]}
 nodeset = json.loads(subprocess.check_output([sys.executable, os.path.join(HOT, "gen_nodeset.py")]))
 hint = [{"match": {}, "values": nodeset}]
-diff_mv = float(re.search(r'^OSC_IC_DIFF_MV="([^"]*)"',
-                          open(os.path.join(HERE, "..", "..", "osc_bench.sh")).read(), re.M).group(1))
 
 script = 'source "%s/supply_stage2.sh"; s2_check_enumeration || exit 2; echo "${S2_RAILS}"; s2_enumerate' % (
     os.path.normpath(os.path.join(HERE, "..", "..")))
@@ -47,52 +47,21 @@ lines = subprocess.check_output(["bash", "-c", script], cwd=HERE).decode().split
 rails, points = lines[0].split(), [l.split() for l in lines[1:] if l.strip()]
 assert len(points) == 18 and len(rails) == 2, (len(points), rails)
 
-put("sg13g2_inductor_em.spice", open(os.path.join(HOT, "sg13g2_inductor_em.spice")).read())
-put("svar_rd125.spice", open(os.path.join(HOT, "svar_rd125.spice")).read())
-stage1 = open(os.path.join(HOT, "vco_core_body.spice")).read()
-
-stage1_ic = re.search(r"^\.ic .*$", stage1, re.M).group(0)
-inc = ".include sg13g2_inductor_em.spice\n"
-
-
-def derive(text, rail, hot):
-    """The body for one (rail, varactor): osc_render's two rail edits, then the 'rd' swap."""
-    text, n = re.subn(r"^(VSUP[ \t]+VDD[ \t]+0[ \t]+dc[ \t]+)[0-9.]+", r"\g<1>" + rail, text, count=1, flags=re.M)
-    assert n == 1, "exactly one VSUP line must be rewritten"
-    h = diff_mv * 1e-3 / 2
-    text, n = re.subn(r"^\.ic .*$", ".ic v(OUTP)=%.6g v(OUTN)=%.6g" % (float(rail) + h, float(rail) - h),
-                      text, count=1, flags=re.M)
-    assert n == 1, "exactly one .ic line must be rewritten"
-    if hot:
-        assert text.count(inc) == 1 and text.count(" sg13_hv_svaricap ") == 32
-        text = text.replace(inc, inc + ".include svar_rd125.spice\n", 1).replace(" sg13_hv_svaricap ", " svar_loc ")
-    return text
-
-
-def reverse(text, rail, hot):
-    """Undo the declared edits: the result must be the stage-1 PDK body byte for byte."""
-    if hot:
-        text = text.replace(".include svar_rd125.spice\n", "", 1).replace(" svar_loc ", " sg13_hv_svaricap ")
-    text = re.sub(r"^(VSUP[ \t]+VDD[ \t]+0[ \t]+dc[ \t]+)[0-9.]+", r"\g<1>3.3", text, count=1, flags=re.M)
-    return re.sub(r"^\.ic .*$", stage1_ic, text, count=1, flags=re.M)
-
+put("sg13g2_inductor_em.spice", open(os.path.join(STAGE2, "sg13g2_inductor_em.spice")).read())
+put("svar_rd125.spice", open(os.path.join(STAGE2, "svar_rd125.spice")).read())
 
 vertex = set()  # the stage-2 aggregate vertices' corner names: already run, not re-run
 for proc, r, t, mos, cap, hbt in points:
     vertex.add("%s_%s_%s" % (mos, cap[len("cap_"):], hbt[len("hbt_"):]))
 assert len(vertex) == 3
-stage2 = os.path.join(HERE, "..", "supply-stage2-post79")
 
 bodies, units = {}, 0
 for rail in rails:
     for hot, temps in ((False, ["-40", "27"]), (True, ["125"])):
         suffix = "rail%s%s" % (rail.replace(".", "p"), "_rd125" if hot else "")
         name = "vco_core_body_%s.spice" % suffix
-        text = derive(stage1, rail, hot)
-        assert reverse(text, rail, hot) == stage1, name
-        # the body is the very file stage 2 ran (same edits), so the two records share one body per rail
-        assert text == open(os.path.join(stage2, name)).read(), "stage-2 body differs: " + name
-        put(name, text)
+        # the body is the very file stage 2 ran, so the two records share one body per rail
+        put(name, open(os.path.join(STAGE2, name)).read())
         bodies[(rail, hot)] = name
         names = [p["name"] for p in base["corners"]["process"] if p["name"] not in vertex]
         assert len(names) == 42
