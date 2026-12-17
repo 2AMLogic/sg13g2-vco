@@ -6,12 +6,12 @@ See each issue for its current dependencies. The generated region changes
 only when label state changes and the Guide debounce window has elapsed.
 
 <!-- guide:plan-body:start -->
-_Generated: 2026-12-16T03:24:41Z (snapshot; compare against live labels)_
+_Generated: 2026-12-17T20:13:19Z (snapshot; compare against live labels)_
 ## Operator Attention: Merge-Risk-Hold Pileup
 
 Judge-approved PRs under a hold (`loom:blocked` or `loom:operator`) — a human merge decision, or the prerequisite shown, is missing.
 
-- **#606**: chore(loom): resync installed Loom to v0.20.136 *(held: champion merge-risk hold)*
+_None._
 
 ## Very Important
 
@@ -57,7 +57,7 @@ _None._
 
 PRs that passed review (`loom:pr`); unmarked PRs are queued for Champion auto-merge, PRs marked `*(held …)*` are not (the hold decides).
 
-- **#606**: chore(loom): resync installed Loom to v0.20.136 *(held: champion merge-risk hold)*
+_None._
 
 ## Proposed
 
@@ -84,14 +84,14 @@ _None._
 
 | Bucket | Count |
 |------|-------|
-| Operator merge-risk holds | 1 |
+| Operator merge-risk holds | 0 |
 | Very important | 0 |
 | Important | 5 |
 | Ready (`loom:issue`, net of holds/building/open-linked-PRs) | 0 |
 | In Progress (`loom:building`) | 0 |
 | Held, no other bucket | 6 |
 | PRs awaiting review | 0 |
-| Approved PRs awaiting merge | 1 |
+| Approved PRs awaiting merge | 0 |
 | Curated | 8 |
 | Architect / Hermit proposals | 1 |
 | Active epics | 0 |
