@@ -8,9 +8,9 @@
 # rule's three outcomes on each of rows 1, 6, 7 swing and 8 (adverse and
 # favourable moves beyond a remaining margin, equality not escalating, a move on
 # a row that had no margin); a verdict flip named in the note column; rows 4 and
-# 7 compliance INSUFFICIENT on this path; the OVERALL line; a missing stage-1 or
-# stage-2 row failing the whole report instead of skipping a point; the
-# append-only refusal.
+# 7 compliance INSUFFICIENT on this path; the OVERALL line; a missing or
+# duplicated stage-1 or stage-2 row failing the whole report instead of skipping
+# a point; empty graded fields keeping their place; the append-only refusal.
 # Usage: tests/test_supply_stage2_fleet.sh
 set -u
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -100,6 +100,12 @@ grep -v '^ff_bcs_bcs,-40,' "${W}/g1.csv" > "${W}/g1-hole.csv"
 "${EXPERIMENT_DIR}/report_supply_stage2_fleet.sh" "${W}/g1-hole.csv" "${W}/m1.csv" "${W}/g2.csv" "${W}/m2.csv" "${W}/hole.csv" > /dev/null 2> "${W}/hole.err"
 check "a missing baseline fails the report" "$?" "1"
 check "the baseline lookup is named" "$(grep -c 'error: row1 stage-1 curve ff_bcs_bcs -40 3.300 V: not exactly one matching row' "${W}/hole.err")" "1"
+# A duplicated grade row is as unusable as a missing one.
+{ cat "${W}/g1.csv"; grep '^tt_typ_typ,125,' "${W}/g1.csv"; } > "${W}/g1-dup.csv"
+"${EXPERIMENT_DIR}/report_supply_stage2_fleet.sh" "${W}/g1-dup.csv" "${W}/m1.csv" "${W}/g2.csv" "${W}/m2.csv" "${W}/hole.csv" > /dev/null 2> "${W}/hole.err"
+check "a duplicated point fails the report" "$?" "1"
+check "no partial report left behind by a duplicate" "$(ls "${W}"/hole.csv "${W}"/.supply-stage2.* 2>/dev/null | wc -l | tr -d ' ')" "0"
+check "the duplicated lookup is named" "$(grep -c 'error: row1 stage-1 curve tt_typ_typ 125 3.300 V: not exactly one matching row' "${W}/hole.err")" "1"
 # A present curve with one missing voltage is insufficient on either side.
 awk -F, '!($1 == "ff_bcs_bcs" && $2 == "3.3" && $3 == -40)' "${W}/u1.csv" > "${W}/u1-partial.csv"
 awk -F, '!($1 == "ss_wcs_wcs" && $2 == "3.3" && $3 == 125 && $9 == 2.970)' "${W}/u2.csv" > "${W}/u2-partial.csv"
@@ -111,6 +117,13 @@ check "partial curves still produce a report" "$?" "0"
 check "one missing baseline sample makes both row 1 comparisons insufficient" "$(awk -F, '$1 == "FAST" && $3 == -40 && $4 == "row1" { print $6, $9 }' "${W}/partial.csv")" $'nan INSUFFICIENT\nnan INSUFFICIENT'
 check "one missing stage-2 sample makes its row 1 comparison insufficient" "$(awk -F, '$1 == "SLOW" && $2 == 2.970 && $3 == 125 && $4 == "row1" { print $8, $9 }' "${W}/partial.csv")" "nan INSUFFICIENT"
 check "a missing window sample makes the swing comparison insufficient" "$(awk -F, '$1 == "SLOW" && $2 == 2.970 && $3 == 125 && $4 == "row7_swing" { print $8, $9 }' "${W}/partial.csv")" "nan INSUFFICIENT"
+# An empty graded field keeps its place: the fields after it are not shifted.
+awk -F, -v OFS=, 'NR > 1 && $1 == "ff_bcs_bcs" && $2 == -40 { $17 = ""; $18 = "" } { print }' "${W}/g1.csv" > "${W}/g1-empty.csv"
+awk -F, -v OFS=, 'NR > 1 && $1 == "ff_bcs_bcs" && $2 == -40 && $20 == 2.970 { $24 = "" } { print }' "${W}/g2.csv" > "${W}/g2-empty.csv"
+"${EXPERIMENT_DIR}/report_supply_stage2_fleet.sh" "${W}/g1-empty.csv" "${W}/m1.csv" "${W}/g2-empty.csv" "${W}/m2.csv" "${W}/empty.csv" > /dev/null
+check "empty graded fields still produce a report" "$?" "0"
+check "an empty swing value and verdict stay in their fields" "$(awk -F, '$1 == "FAST" && $2 == 2.970 && $3 == -40 && $4 == "row7_swing" { print $5, $6, $9, $10 }' "${W}/empty.csv")" "vpp_min_in_W=V nan INSUFFICIENT swing  -> NOT MET"
+check "the field after an empty one is not shifted" "$(awk -F, '$1 == "FAST" && $2 == 2.970 && $3 == -40 && $4 == "row8" { print $5, $7, $9 }' "${W}/empty.csv")" "p_core=1.0000mW p_core=mW INSUFFICIENT"
 
 # An unavailable bracket carries no margin, even if the engine exited cleanly.
 sed 's/^s1_FAST_-40,ff,cap_bcs,hbt_bcs,-40,.*/s1_FAST_-40,ff,cap_bcs,hbt_bcs,-40,2e-04,nan,nan,nan,nan,UNDETERMINED,3.0,rc=0,model_error=0/' "${W}/m1.csv" > "${W}/m1-partial.csv"
@@ -147,4 +160,12 @@ check "270 curves and 66 ladders with zero shift" \
 check "one comparison per mixed-process point and row" \
   "$(awk -F, '$1 == "sf_bcs_wcs" && $2 == 2.970 && $3 == 125 { print $4 }' "${W}/cross.csv" | sort)" \
   $'row1\nrow4\nrow6\nrow7_compliance\nrow7_swing\nrow8'
+# A duplicated nominal grade row fails the stage-3 report the same way (tt_typ_typ
+# at -40 C is its first comparison, so the run stops at once).
+{ cat "${g1}"; grep '^tt_typ_typ,-40,' "${g1}"; } > "${W}/g1-dup3.csv"
+"${EXPERIMENT_DIR}/report_supply_stage2_fleet.sh" --stage3 "${W}/g1-dup3.csv" "${m1}" \
+  "${W}/all-curves.csv" "${W}/all-ladders.csv" "${W}/cross-dup.csv" > /dev/null 2> "${W}/cross-dup.err"
+check "a duplicated nominal point fails the stage-3 report" "$?" "1"
+check "no partial stage-3 report left behind" "$(ls "${W}"/cross-dup.csv "${W}"/.supply-stage2.* 2>/dev/null | wc -l | tr -d ' ')" "0"
+check "the duplicated stage-3 lookup is named" "$(grep -c 'error: row1 stage-1 curve tt_typ_typ -40 3.300 V: not exactly one matching row' "${W}/cross-dup.err")" "1"
 exit "${FAIL}"
