@@ -62,16 +62,14 @@ else
   ladders="$(s2_enumerate_margin)"
 fi
 
-# g_get <graded> <corner> <temp> <rail> <columns> -- space-separated fields from one grade row
+# g_get <graded> <corner> <temp> <rail> -- six fields of that point's one grade row, comma-separated
+# in grade_fleet_grid.py's column order: full_complete, f_min_GHz, f_max_GHz (row 1), row7_vpp_min_in_W_V,
+# row7_swing (row 7), row8_p_core_mW (row 8). A comma between fields, so that a caller splitting on
+# commas keeps an empty field in its place and a verdict containing a space whole.
 g_get() {
-  awk -F, -v c="$2" -v t="$3" -v r="$4" -v cols="$5" '
-    BEGIN { nf = split(cols, fields, " ") }
-    NR > 1 && $1 == c && $2 == t && $20 == r {
-      v = $(fields[1])
-      for (i = 2; i <= nf; i++) v = v " " $(fields[i])
-      n++
-    }
-    END { if (n != 1) exit 3; print v }' "$1"
+  awk -F, -v c="$2" -v t="$3" -v r="$4" '
+    NR > 1 && $1 == c && $2 == t && $20 == r { row = $4 "," $5 "," $6 "," $17 "," $18 "," $24; n++ }
+    END { if (n != 1) exit 3; print row }' "$1"
 }
 # m_get <margin-summary> <mos> <cap> <hbt> <temp> <rail> -- one ladder's lower bound
 m_get() {
@@ -124,25 +122,19 @@ echo "process,rail_v,temp_c,row,stage1_value,stage1_margin,stage${stage}_value,s
 while read -r proc rail temp mos cap hbt; do
   c="${mos}_${cap#cap_}_${hbt#hbt_}"
   r="$(awk -v x="${rail}" 'BEGIN { printf "%.3f", x }')"
+  grade1="$(must "row1 stage-1 curve ${c} ${temp} ${NOM} V" g_get "${G1}" "${c}" "${temp}" "${NOM}")"
+  grade2="$(must "row1 stage-${stage} curve ${c} ${temp} ${r} V" g_get "${G2}" "${c}" "${temp}" "${r}")"
+  IFS=, read -r full1 f1a f1b v1 s1 p1 <<< "${grade1}"
+  IFS=, read -r full2 f2a f2b v2 s2 p2 <<< "${grade2}"
   # ---- row 1
-  curve1="$(must "row1 stage-1 curve ${c} ${temp} ${NOM} V" g_get "${G1}" "${c}" "${temp}" "${NOM}" "4 5 6")"
-  curve2="$(must "row1 stage-${stage} curve ${c} ${temp} ${r} V" g_get "${G2}" "${c}" "${temp}" "${r}" "4 5 6")"
-  read -r full1 f1a f1b <<< "${curve1}"
-  read -r full2 f2a f2b <<< "${curve2}"
   note="-"; [[ "${full1}" == True && "${full2}" == True ]] || note="incomplete Vctrl curve"
   emit "${proc}" "${rail}" "${temp}" row1 "f_min=${f1a};f_max=${f1b}GHz" "$(row1_margin "${full1}" "${f1a}" "${f1b}")" \
        "f_min=${f2a};f_max=${f2b}GHz" "$(row1_margin "${full2}" "${f2a}" "${f2b}")" "${note}"
   # ---- row 7 swing
-  v1="$(must "row7 swing stage-1 ${c} ${temp} ${NOM} V" g_get "${G1}" "${c}" "${temp}" "${NOM}" 17)"
-  s1="$(must "row7 swing verdict stage-1 ${c} ${temp}" g_get "${G1}" "${c}" "${temp}" "${NOM}" 18)"
-  v2="$(must "row7 swing stage-${stage} ${c} ${temp} ${r} V" g_get "${G2}" "${c}" "${temp}" "${r}" 17)"
-  s2="$(must "row7 swing verdict stage-${stage} ${c} ${temp} ${r} V" g_get "${G2}" "${c}" "${temp}" "${r}" 18)"
   note="-"; [[ "${s1}" != "${s2}" ]] && note="swing ${s1} -> ${s2}"
   emit "${proc}" "${rail}" "${temp}" row7_swing "vpp_min_in_W=${v1}V" "$(minus "${v1}" "${OSC_ROW7_VPP_MIN_V}")" \
        "vpp_min_in_W=${v2}V" "$(minus "${v2}" "${OSC_ROW7_VPP_MIN_V}")" "${note}"
   # ---- row 8
-  p1="$(must "row8 stage-1 ${c} ${temp} ${NOM} V" g_get "${G1}" "${c}" "${temp}" "${NOM}" 24)"
-  p2="$(must "row8 stage-${stage} ${c} ${temp} ${r} V" g_get "${G2}" "${c}" "${temp}" "${r}" 24)"
   emit "${proc}" "${rail}" "${temp}" row8 "p_core=${p1}mW" "$(minus "${P8_MW}" "${p1}")" \
        "p_core=${p2}mW" "$(minus "${P8_MW}" "${p2}")" "-"
   # ---- rows this path does not carry
