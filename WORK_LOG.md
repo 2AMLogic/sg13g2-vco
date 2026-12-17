@@ -11,6 +11,31 @@ Guide maintenance PRs are excluded.
 
 ## Entries
 
+### 2026-12-17
+
+- **PR #613**: refactor: read each graded row once in the supply fleet report
+- **PR #611**: Bump Repo Skills 0.27.8 -> 0.29.20
+- **Issue #612** (closed): Reuse graded-row lookups in the supply fleet report
+
+### 2026-12-16
+
+- **PR #610**: chore(loom): resync installed Loom to v0.20.144
+- **PR #606**: chore(loom): resync installed Loom to v0.20.136
+
+### 2026-12-14
+
+- **PR #609**: refactor: copy validated stage 2 netlists in the stage 3 generator
+- **Issue #607** (closed): Reuse validated Stage 2 netlists in the DR-009 Stage 3 generator
+
+### 2026-12-13
+
+- **PR #605**: ci(friction): mark klt-friction-ledger entry #9649 closed (#600)
+- **Issue #600** (closed): ci: friction-upstream ledger drift repair
+
+### 2026-12-12
+
+- **PR #603**: chore(loom): resync installed Loom to v0.20.125
+
 ### 2026-12-11
 
 - **PR #602**: feat(sim): prepare DR-009 margin ladders and full-cross grading
@@ -339,48 +364,4 @@ Guide maintenance PRs are excluded.
 - **PR #254**: feat(sim): manifest-forward evidence writer and offline manifest gate
 - **Issue #255** (closed): CI lint: 'dispatcher no python3' self-test fails on main (rc=2 but 'python3 not found' not matched)
 - **Issue #253** (closed): Adopt the common artifact store for sim evidence (manifests in git, bytes via klt artifact)
-
-### 2026-10-17
-
-- **PR #251**: docs(friction): record klt 0.7.0 batch runs reaching the fleet
-- **PR #249**: docs(friction): record klt 0.7.0 retirement attempts and keep six workarounds
-- **PR #247**: docs(spec,sim): classify statistical spec rows and plan the Monte Carlo yield campaign
-- **PR #246**: feat(signoff): cite T1 items 1, 9, 10 with artifact-anchored inventories
-- **PR #245**: feat(signoff): cite DRC envelope for T1 item 3 with coverage disclosure
-- **PR #241**: refactor: share one IHP-Open-PDK resolver across layout and EM extraction
-- **Issue #250** (closed): Investigate: klt sim --backend batch ran locally with no environment.remote job id (klt 0.7.0)
-- **Issue #248** (closed): Follow-on from PR #246: retire klt-friction workarounds for ledger entries now closed upstream in 0.7.0
-- **Issue #243** (closed): T1 items 1, 9 and 10: cite artifact-anchored evidence (design-source, testbench and hygiene inventories)
-- **Issue #242** (closed): T1 item 3: cite the clean IHP-native DRC report in signoff/manifest.json, with its coverage disclosed
-- **Issue #240** (closed): Consolidate the four copied IHP-Open-PDK resolution blocks (layout + EM extraction) into one sourced helper
-
-### 2026-10-16
-
-- **PR #71**: fix(netlist): pass -x to xschem so batch netlisting is headless
-
-### 2026-10-15
-
-- **PR #236**: ci: wire layout-evidence self-test into check-all.sh (fixes test-wiring on main)
-- **Issue #235** (closed): CI: test-wiring fails on main — test-check-layout-evidence.sh has no check-all.sh target or test-wiring.tsv row
-
-### 2026-10-14
-
-- **Issue #43** (closed): README: embed the fleet burndown chart (one line)
-
-### 2026-10-13
-
-- **PR #108**: ci: gate layout records' GDS digests against committed vco.gds
-- **Issue #106** (closed): ci: gate layout records' GDS digests against the committed layout/vco.gds (PDK-free)
-
-### 2026-10-11
-
-- **PR #231**: ci: fail when a shell self-test is not wired into check-all test (orphan-test guard)
-- **Issue #228** (closed): ci: fail when a self-test script is not wired into any check-all gate (orphan-test guard)
-- **Issue #218** (closed): Guard parity: clock sleep tool blocked as unknown
-- **PR #230**: ci: accept optional model-overlay role in model-inputs gate
-- **Issue #221** (closed): ci: validate retained model-overlay inputs from the current simulation writer
-- **PR #227**: sim: validate complete EM comparison inputs before publishing evidence
-- **Issue #224** (closed): sim: validate complete EM comparison inputs before publishing evidence
-- **PR #226**: sim: reserve EM comparison record ownership before opening outputs
-- **Issue #225** (closed): sim: reserve EM comparison record ownership before opening outputs
 
