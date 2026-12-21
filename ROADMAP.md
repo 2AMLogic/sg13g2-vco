@@ -83,9 +83,17 @@ the `loom:important` ones, in the order their gates could clear.
    Completion requires an append-only record grading rows 1, 6, 7 and 8
    under the `supply_stage2.sh` rule.
 2. **Measure row-4 phase noise at nominal and off-nominal rails** (#53).
-   Stage 1 needs a waveform-storage decision for 810 units across 135
-   nominal-rail corners (about 240 GB with the current save policy).
-   Record the `grade_pn_grid.py` verdict at 1 MHz and 10 MHz for the
+   Stage 1 is 810 units across 135 nominal-rail corners, and #53 asks the
+   operator for two decisions before any of them is submitted. The first is
+   waveform storage (about 240 GB with the current save policy). The second
+   is the 45 corners at 125 °C. All 450 units at 125 °C in the
+   oscillator-core grid the plan reads aborted with `timestep_too_small`, so
+   `run_pn_sweep.sh --generate` gives all 45 a 27 °C fallback carrier. No
+   record shows the phase-noise deck returning a valid result at 125 °C
+   under the #571 overlay. The operator either has the deck fixed first or
+   accepts a grid that stays `INCOMPLETE`
+   ([bench notes](sim/phase-noise/README.md#update-issue-53-the-graded-grid-machinery-and-what-it-found)).
+   Then record the `grade_pn_grid.py` verdict at 1 MHz and 10 MHz for the
    complete nominal grid. Stage 2 separately requires an append-only row-4
    record covering all 18 supply sub-corners from
    [the phase-noise driver](sim/phase-noise/run_supply_stage2.sh).
@@ -130,8 +138,11 @@ the `loom:important` ones, in the order their gates could clear.
 
 - **Stage-3 submission (#595)** needs both a batch submit worker (#601) and
   tuning and ladder requests that satisfy the graded-run model policy.
-- **Stage-1 waveform storage (#53)** awaits a decision on the nominal grid's
-  save policy. The 18-point stage-2 supply record is also outstanding.
+- **Stage-1 phase-noise run (#53)** awaits two operator decisions: the
+  nominal grid's waveform save policy, and how to handle the 45 corners at
+  125 °C that may leave the grid `INCOMPLETE`. Approving storage alone does
+  not release the 810 units. The 18-point stage-2 supply record is also
+  outstanding.
 - **Decision, #198:** DR-006 Decision 2 retired the four-geometry, 270-corner
   inventory; the operator sets any replacement. Gates #198, #362, #363.
 - **Ratification:** DR-007, DR-008, DR-009. DR-009 and the #571 model-overlay
@@ -162,7 +173,7 @@ the `loom:important` ones, in the order their gates could clear.
 ## Open direction questions
 
 1. Rows 1, 2 and 3 fail at all 135 PVT points and DR-006's screen found no qualifying varactor bank. Will the operator commission the bounded device bench of DR-006 Decision 3 (and with which designs), or is a different design route or a superseding record for rows 1 and 2 the next step?
-2. For stage 1 of row-4 phase noise (#53), should the 810 nominal-rail units retain about 240 GB of waveforms or use a reduced save policy? Stage 2 still needs its own record for 18 supply sub-corners.
+2. Stage 1 of row-4 phase noise (#53) needs two decisions before the 810 nominal-rail units are submitted. Should they retain about 240 GB of waveforms or use a reduced save policy? And for the 45 corners at 125 °C, which may leave the grid `INCOMPLETE`, should the deck be fixed first or does the operator accept an incomplete grid? Stage 2 still needs its own record for 18 supply sub-corners.
 3. Does the operator ratify DR-007, DR-008 and DR-009? Before the 405-point stage-3 submission (#595), should the tuning and row-6 ladder requests adopt the sanctioned overlay, or will the operator explicitly revise the #571 policy?
 4. For LVS (#62, #162): are upstream reports A and B to be filed, and what authorises the identity-pinned verification run that the 2026-10-19 ruling requires?
 5. Row 7's BVCEO compliance and row 6's sub-rung resolution are named as not discharged by stage 3 and have no owning issue. Should each get one, or are they deferred?
