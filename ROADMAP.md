@@ -17,8 +17,10 @@ reasoning behind each uncited item is in [`signoff/README.md`](signoff/README.md
 
 The graded report (klt 0.9.2, 11-item checklist vendored in
 [`signoff/design-evidence-tiers.md`](signoff/design-evidence-tiers.md)) reads
-**5 of 11 T1 items met**, the same count as on 2026-11-13. What changed is
-that three unmet items now fail on measured evidence, not on missing runs.
+**5 of 11 T1 items met**, the same count as on 2026-11-13. Items 6 and 8
+have measured failures. Item 11 has clean ERC, but the LVS tool refused
+the comparison before it ran. Verifying power delivery still requires a
+passing LVS comparison with the supplies paired.
 
 | Item | State | Evidence or owner |
 |---|---|---|
@@ -58,7 +60,8 @@ What the unmet items have behind them:
   geometries, a shortfall returns to design work, and row 2 stays binding.
 - **Phase noise (row 4).** The ISF estimator is known-answer checked, and the
   grid generator, per-corner reducer (#329, closed) and completeness grader
-  are committed (`sim/phase-noise/README.md`). The 135-corner grid has not run.
+  are committed (`sim/phase-noise/README.md`). The 135 nominal-rail corners
+  and the 18 stage-2 supply sub-corners still need measurements.
 - **LVS.** IHP's runset pairs 43/43 devices, 10/10 nets and 9/9 pins after
   the reviewed label-order step (#80). Its strict top-port check still logs
   three port-name findings (#162), and no `klt lvs` report exists: the
@@ -71,15 +74,22 @@ No open issue is ready for dispatch: all 14 carry `loom:blocked`. These are
 the `loom:important` ones, in the order their gates could clear.
 
 1. **Run DR-009 stage 3, the 405-point supply cross** (#595). Requests, the
-   row-6 deck generator and the full-cross grader are merged. It needs a
-   worker that can submit to the batch fleet (#601). Done when: rows 1, 6, 7
-   and 8 are reported and graded by `supply_stage2.sh`'s rule in an
-   append-only record.
-2. **Run and grade the row-4 phase-noise grid** (#53). Machinery is in place;
-   the run waits on a waveform-volume decision (about 240 GB for 810 units as
-   currently saved). Future graded runs use the `vj = 0.3357` overlay, not
-   the 125 °C one-off (`sim/README.md`, #571). Done when: `grade_pn_grid.py`
-   reports the grid complete with a row-4 verdict.
+   row-6 deck generator and the full-cross grader are merged. Both
+   `hot125-rd` tuning requests and the 125 °C row-6 ladders use
+   `svar_rd125.spice` (`tnom = 125`, `vj = 0.1`). Before the #601 worker
+   submits, the tuning and ladder requests must use the sanctioned
+   `vj = 0.3357` overlay for new measurements, unless the operator explicitly
+   changes the [graded-run model policy](sim/README.md#model-overlay-policy-svaricap-dsubw-issue-95).
+   Completion requires an append-only record grading rows 1, 6, 7 and 8
+   under the `supply_stage2.sh` rule.
+2. **Measure row-4 phase noise at nominal and off-nominal rails** (#53).
+   Stage 1 needs a waveform-storage decision for 810 units across 135
+   nominal-rail corners (about 240 GB with the current save policy).
+   Record the `grade_pn_grid.py` verdict at 1 MHz and 10 MHz for the
+   complete nominal grid. Stage 2 separately requires an append-only row-4
+   record covering all 18 supply sub-corners from
+   [the phase-noise driver](sim/phase-noise/run_supply_stage2.sh).
+   Use the #571 overlay for both stages.
 3. **LVS closure** (#62, #162). Needs a clean strict top-port result with no
    name exception, plus a native `klt lvs` report with power-connectivity
    evidence. Done when: item 4 cites a `match` report produced against the
@@ -96,10 +106,9 @@ the `loom:important` ones, in the order their gates could clear.
 - **Power delivery** (#37, item 11). The `klt erc` half is committed
   (`erc_status: clean`). Done when: item 4's LVS report carries the supply
   pairing and item 11 grades.
-- **Close or restate stale trackers.** #266 (DRC/LVS records were refreshed
-  under klt 0.8.0 in #316 and the pin is now 0.9.2) and #59 (the layout it
-  asks for is committed and item 2 is met). Done when: each one's acceptance
-  criteria are checked against `main` and it is closed or narrowed.
+- **Review the DRC/LVS refresh tracker** (#266). The records were refreshed
+  under klt 0.8.0 in #316 and the pin is now 0.9.2. Check its acceptance
+  criteria against `main` and close or narrow it accordingly.
 
 ## Later
 
@@ -119,8 +128,10 @@ the `loom:important` ones, in the order their gates could clear.
 
 ## Blocked and waiting
 
-- **Batch submit capability, #601:** gates #595.
-- **Decision, #53:** waveform volume for the grid, or a reduced save policy.
+- **Stage-3 submission (#595)** needs both a batch submit worker (#601) and
+  tuning and ladder requests that satisfy the graded-run model policy.
+- **Stage-1 waveform storage (#53)** awaits a decision on the nominal grid's
+  save policy. The 18-point stage-2 supply record is also outstanding.
 - **Decision, #198:** DR-006 Decision 2 retired the four-geometry, 270-corner
   inventory; the operator sets any replacement. Gates #198, #362, #363.
 - **Ratification:** DR-007, DR-008, DR-009. DR-009 and the #571 model-overlay
@@ -131,7 +142,9 @@ the `loom:important` ones, in the order their gates could clear.
   ([`inductor-terminal-order.md`](layout/upstream-reports/inductor-terminal-order.md))
   and B ([`inductor-port-names.md`](layout/upstream-reports/inductor-port-names.md));
   the operator decides whether to file each. The klt-side investigation,
-  2AMLogic/klayout-tools#6903, has closed. #59 and #37 wait on #62.
+  2AMLogic/klayout-tools#6903, has closed. The layout tracker #59 stays open
+  through its final phase, LVS closure and signoff refresh in #62. #37 also
+  waits on #62.
 - **PDK on dispatch hosts, #266:** `layout/drc.sh`, `layout/lvs.sh` and
   `klt netlist design/vco.sch --check` need the IHP PDK and KLayout 0.30.12.
 
@@ -149,7 +162,7 @@ the `loom:important` ones, in the order their gates could clear.
 ## Open direction questions
 
 1. Rows 1, 2 and 3 fail at all 135 PVT points and DR-006's screen found no qualifying varactor bank. Will the operator commission the bounded device bench of DR-006 Decision 3 (and with which designs), or is a different design route or a superseding record for rows 1 and 2 the next step?
-2. For the row-4 phase-noise grid (#53): is about 240 GB of waveforms for 810 units approved, or should a reduced save policy be designed first?
-3. DR-009 and the #571 overlay note were auto-selected, not operator rulings. Does the operator ratify DR-009 (and DR-007, DR-008), or overturn any of them before the 405-point stage-3 run spends fleet capacity?
+2. For stage 1 of row-4 phase noise (#53), should the 810 nominal-rail units retain about 240 GB of waveforms or use a reduced save policy? Stage 2 still needs its own record for 18 supply sub-corners.
+3. Does the operator ratify DR-007, DR-008 and DR-009? Before the 405-point stage-3 submission (#595), should the tuning and row-6 ladder requests adopt the sanctioned overlay, or will the operator explicitly revise the #571 policy?
 4. For LVS (#62, #162): are upstream reports A and B to be filed, and what authorises the identity-pinned verification run that the 2026-10-19 ruling requires?
 5. Row 7's BVCEO compliance and row 6's sub-rung resolution are named as not discharged by stage 3 and have no owning issue. Should each get one, or are they deferred?
