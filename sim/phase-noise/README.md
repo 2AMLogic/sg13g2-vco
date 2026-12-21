@@ -565,7 +565,11 @@ axes — MOS, MIM, HBT and temperature — exactly as DR-004's nominal-rail stag
 `klt-sim/gen_isf_request.py` reads it for the `--list` preview, the per-corner transient
 requests and `grid-plan.csv`, and the all-corner port-noise requests; `grade_pn_grid.py` reads
 it for the corners a table must contain. Neither script carries the literals any more, so an
-authorized revision of the grid is one edit that moves generation and grading together.
+authorized revision of the grid is one edit that moves generation and grading together. Both
+read the file through `grid_axes.py`, the one reader beside the declaration (issue #616), so
+its validation — a JSON object of four non-empty axes, bare corner names, integer
+temperatures, no repeated value — is written once too, while each script keeps its own
+diagnostic suffix (`no deck written`, `nothing graded`).
 Before this each script held its own copy, with nothing tying the two together: moving only
 the generator's hot endpoint to 124 °C still planned 135 corners, and a passing measurement
 for every one of them graded `INCOMPLETE` — 45 corners missing, 45 unexpected — because the
@@ -574,8 +578,8 @@ expected set still comes from the declaration alone, never from a run's plan or 
 table, so a missing, unexpected, duplicate or invalid row still leaves row 4 ungraded; and a
 missing or malformed declaration stops either script with a diagnostic that names it, before
 any deck or verdict is written. The fixture's own enumeration of the grid stays independent
-of the file, and the generated requests and verdicts are byte-for-byte what they were
-(`tests/test_grade_pn_grid.sh`).
+of the file, and across both changes the generated requests and verdicts are byte-for-byte
+what they were (`tests/test_grade_pn_grid.sh`).
 
 ---
 
@@ -620,8 +624,9 @@ phase-noise/
   run_method_check.sh      known-answer check of the estimator (no PDK)
   run_pn_sweep.sh          the GRADED 135-corner row-4 entry point (issue #53):
                            --list / --generate / --submit / --reduce / --grade
-  grid-axes.json           the row-10/11 grid's four ordered axes, declared ONCE (issue #584):
-                           read by grade_pn_grid.py and klt-sim/gen_isf_request.py
+  grid-axes.json           the row-10/11 grid's four ordered axes, declared ONCE (issue #584)
+  grid_axes.py             the ONE reader of that declaration (issue #616), loaded by path by
+                           grade_pn_grid.py and klt-sim/gen_isf_request.py
   grade_pn_grid.py         grades row 4 only on a complete, valid 135-corner table
   klt-sim/                 the batch-fleet route (no SPICE runs locally)
     gen_isf_request.py     the per-corner requests + grid-plan.csv
