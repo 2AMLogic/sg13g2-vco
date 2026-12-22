@@ -6,12 +6,12 @@ See each issue for its current dependencies. The generated region changes
 only when label state changes and the Guide debounce window has elapsed.
 
 <!-- guide:plan-body:start -->
-_Generated: 2026-12-22T05:28:57Z (snapshot; compare against live labels)_
+_Generated: 2026-12-22T16:04:39Z (snapshot; compare against live labels)_
 ## Operator Attention: Merge-Risk-Hold Pileup
 
 Judge-approved PRs under a hold (`loom:blocked` or `loom:operator`) — a human merge decision, or the prerequisite shown, is missing.
 
-_None._
+- **#620**: Bump Repo Skills 0.29.20 -> 0.29.29 *(held: champion merge-risk hold)*
 
 ## Very Important
 
@@ -57,7 +57,7 @@ _None._
 
 PRs that passed review (`loom:pr`); unmarked PRs are queued for Champion auto-merge, PRs marked `*(held …)*` are not (the hold decides).
 
-_None._
+- **#620**: Bump Repo Skills 0.29.20 -> 0.29.29 *(held: champion merge-risk hold)*
 
 ## Proposed
 
@@ -83,14 +83,14 @@ _None._
 
 | Bucket | Count |
 |------|-------|
-| Operator merge-risk holds | 0 |
+| Operator merge-risk holds | 1 |
 | Very important | 0 |
 | Important | 5 |
 | Ready (`loom:issue`, net of holds/building/open-linked-PRs) | 0 |
 | In Progress (`loom:building`) | 0 |
 | Held, no other bucket | 5 |
 | PRs awaiting review | 0 |
-| Approved PRs awaiting merge | 0 |
+| Approved PRs awaiting merge | 1 |
 | Curated | 7 |
 | Architect / Hermit proposals | 1 |
 | Active epics | 0 |
