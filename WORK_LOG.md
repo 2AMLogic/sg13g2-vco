@@ -11,6 +11,20 @@ Guide maintenance PRs are excluded.
 
 ## Entries
 
+### 2026-12-22
+
+- **PR #617**: refactor: share one grid-axes reader between generator and grader
+- **Issue #616** (closed): Share phase-noise grid declaration validation between generator and grader
+
+### 2026-12-21
+
+- **PR #615**: docs: refresh the roadmap to 2026-12-21
+- **Issue #144** (closed): Auditor Capability Request: simulator-free validation tools missing on audit host
+
+### 2026-12-19
+
+- **Issue #482** (closed): Ratification lane truncates review-key bodies at 4000 chars, silently dropping most findings of a long EE key
+
 ### 2026-12-17
 
 - **PR #613**: refactor: read each graded row once in the supply fleet report
