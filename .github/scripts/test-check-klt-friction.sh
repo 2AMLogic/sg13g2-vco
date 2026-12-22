@@ -12,6 +12,10 @@
 #   7. git-only enumeration: a non-git tree -> setup error; an uncited
 #                                             citation in an untracked file
 #                                             passes, in a tracked file fails
+#   8. installed Loom copies outside .loom/ (.claude/commands/loom/,
+#      .agents/skills/loom-*/) are vendored, not authored: an uncited
+#      citation there passes, the same citation in an authored sibling
+#      under .claude/ or .agents/ still fails (issue #621)
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$HERE/../.." && pwd)"
@@ -50,6 +54,21 @@ JSON
 }
 
 stage() { git -C "$1" add -A; }
+
+# run_tracked_case <name> <expect(0|1|2)> <tree> <path>...: run_case, but
+# only once git lists every <path>, so a pass cannot come from an ignored or
+# untracked file.
+run_tracked_case() {
+  local p
+  for p in "${@:4}"; do
+    if ! git -C "$3" ls-files --error-unmatch -- "$p" >/dev/null 2>&1; then
+      echo "FAIL: $1 ($p is not tracked)" >&2; fail=$((fail + 1)); return
+    fi
+  done
+  run_case "$1" "$2" "$3"
+}
+
+cite() { printf 'upstream incident %s#7882\n' "$UP" > "$1"; }
 
 mk "$TMP/clean" 0.6.0
 run_case "clean tree passes" 0 "$TMP/clean"
@@ -109,6 +128,53 @@ mk "$TMP/tracked-cited" 0.6.0
 printf 'scratch gap %s#13\n' "$UP" > "$TMP/tracked-cited/layout/scratch.md"
 stage "$TMP/tracked-cited"
 run_case "same uncited citation in tracked file fails" 1 "$TMP/tracked-cited"
+
+# Case 8: Loom installs copies of its upstream documents outside .loom/
+# (issue #621). An upstream issue they name is Loom's own cross-repo
+# reference, not a gap this block hit, so it needs no ledger entry. The skip
+# stops at those two roots, so the identical citation in an authored sibling
+# under .claude/ or .agents/ must still fail.
+VENDORED=( ".claude/commands/loom/champion-pr-merge.md"
+  ".agents/skills/loom-champion/references/champion-pr-merge-part10.md" )
+i=0
+for p in "${VENDORED[@]}"; do
+  i=$((i + 1)); d="$TMP/vendored-$i"
+  mk "$d" 0.6.0
+  mkdir -p "$d/$(dirname "$p")"; cite "$d/$p"; stage "$d"
+  run_tracked_case "uncited citation in vendored $p passes" 0 "$d" "$p"
+done
+
+AUTHORED=( ".claude/notes.md"
+  ".claude/commands/notes.md"
+  ".claude/commands/loomtools/notes.md"
+  ".agents/skills/notes.md"
+  ".agents/skills/repo-tidy/SKILL.md"
+  ".agents/skills/loomtools/SKILL.md"
+  ".agents/skills/loom-champion.md"
+  "vendor/.claude/commands/loom/notes.md" )
+i=0
+for p in "${AUTHORED[@]}"; do
+  i=$((i + 1)); d="$TMP/authored-$i"
+  mk "$d" 0.6.0
+  mkdir -p "$d/$(dirname "$p")"; cite "$d/$p"; stage "$d"
+  run_tracked_case "same citation in authored $p fails" 1 "$d" "$p"
+done
+
+mk "$TMP/vendored-mixed" 0.6.0
+for p in "${VENDORED[@]}"; do
+  mkdir -p "$TMP/vendored-mixed/$(dirname "$p")"; cite "$TMP/vendored-mixed/$p"
+done
+cite "$TMP/vendored-mixed/.claude/notes.md"
+stage "$TMP/vendored-mixed"
+err="$("$CHECKER" --root "$TMP/vendored-mixed" 2>&1 >/dev/null)"; got=$?
+vendored_grep=(-e "${VENDORED[0]}" -e "${VENDORED[1]}")
+if [ "$got" -eq 1 ] && printf '%s\n' "$err" | grep -qF '.claude/notes.md' \
+  && ! printf '%s\n' "$err" | grep -qF "${vendored_grep[@]}"; then
+  echo "PASS: authored-path failure names no vendored copy"; pass=$((pass + 1))
+else
+  echo "FAIL: authored-path failure names no vendored copy (exit $got)" >&2
+  fail=$((fail + 1))
+fi
 
 run_case "real tree passes" 0 "$ROOT"
 

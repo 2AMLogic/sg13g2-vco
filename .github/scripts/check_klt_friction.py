@@ -11,6 +11,18 @@ Reads .github/klt-friction-ledger.json and enforces:
 
 sim/**/records/ files are read for citations but never edited: historical
 evidence is append-only, so the ledger covers their citations instead.
+
+Installed Loom content is vendored, not authored, and is out of scope
+(issue #621): .loom/scripts/resync-installed.sh copies the same upstream
+documents under three roots, .loom/, .claude/commands/loom/ and
+.agents/skills/loom-*/, and an upstream issue named in that prose is a
+cross-repo reference inside Loom's own documentation, not a klt gap this
+block hit. The ledger records only gaps this design encountered, so it must
+never absorb a vendored mention to make this gate pass. The skip stops at
+those roots: authored content elsewhere under .claude/ or .agents/ (a
+sibling of .claude/commands/loom/, any .agents/skills/ entry not inside a
+loom-* directory) is still scanned.
+
 The upstream tracker is never queried; statuses are hand-maintained.
 
 Usage: check_klt_friction.py [--root DIR]
@@ -27,7 +39,9 @@ LEDGER = ".github/klt-friction-ledger.json"
 PIN = ".github/klt-version"
 STATUSES = {"open", "closed", "merged"}
 CITE = re.compile(r"klayout-tools(?:\s?#|/issues/)(\d+)")
-SKIP_PREFIXES = (".loom/", ".git/", "node_modules/")
+SKIP_PATHS = re.compile(
+    r"^(?:\.loom/|\.git/|node_modules/|\.claude/commands/loom/"
+    r"|\.agents/skills/loom-[^/]+/)")
 VERSION = re.compile(r"^\d+(\.\d+)*$")
 
 
@@ -47,7 +61,7 @@ def citations(root):
     cites = {}
     for rel in tracked_files(root):
         rel = rel.replace(os.sep, "/")
-        if rel == LEDGER or rel.startswith(SKIP_PREFIXES):
+        if rel == LEDGER or SKIP_PATHS.match(rel):
             continue
         path = os.path.join(root, rel)
         if not os.path.isfile(path):
