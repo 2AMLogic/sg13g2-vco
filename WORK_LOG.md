@@ -13,6 +13,7 @@ Guide maintenance PRs are excluded.
 
 ### 2026-12-22
 
+- **PR #622**: chore(loom): resync installed Loom to v0.20.165
 - **PR #623**: fix(friction): skip installed Loom copies outside .loom/ in the citation scan
 - **Issue #621** (closed): ci: friction gate reads vendored Loom copies outside .loom/ as this project's citations
 - **PR #617**: refactor: share one grid-axes reader between generator and grader
