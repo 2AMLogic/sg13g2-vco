@@ -29,4 +29,4 @@ quantity.
 
 **Summary:** 1 pass, 5 fail, 3 pending, 3 condition. Envelope status (derived): `fail`.
 
-**Inputs:** `spec/target-spec.md` sha256:026604d0097d, `signoff/characterization-rows.json` sha256:20fddbf89d52, `sim/record-currency.json` sha256:e3f7fe1ceba1.
+**Inputs:** `spec/target-spec.md` sha256:026604d0097d, `signoff/characterization-rows.json` sha256:20fddbf89d52, `sim/record-currency.json` sha256:56c1f0897550.

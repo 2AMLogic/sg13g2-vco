@@ -1,0 +1,8 @@
+arm,isf_units_passed,noise_tank,noise_tail,status,l_1mhz_dbc,l_10mhz_dbc,l_1mhz_sd_db,n_plateau_min,plateau_ripple_max_s,f0_hz,f0_grid_error_pct,job_id,cause
+isf-125c-overlay,6/6,pass,pass,pass,-94.7784,-114.7784,0.1320,3,3.006366e-14,4.209143e+09,1.2316,,
+isf-125c-stock,0/6,error,error,sim_error,,,,,,,,,fleet did not pass every unit: tt_typ_typ/1.650V/125C/params:dqd=0;dqt=0(error) tt_typ_typ/1.650V/125C/params:dqd=4e-15;dqt=0(error) tt_typ_typ/1.650V/125C/params:dqd=-4e-15;dqt=0(error) tt_typ_typ/1.650V/125C/params:dqd=8e-15;dqt=0(error) tt_typ_typ/1.650V/125C/params:dqd=-8e-15;dqt=0(error) tt_typ_typ/1.650V/125C/params:dqd=0;dqt=4e-15(error) [ngspice: Timestep too small]
+isf-27c-overlay,6/6,pass,pass,pass,-101.0438,-121.0438,0.1147,3,2.314081e-14,4.196756e+09,0.0011,,
+isf-27c-stock,6/6,pass,pass,pass,-101.0438,-121.0438,0.1145,3,2.313991e-14,4.196756e+09,0.0011,,
+isf-125c-overlay-savevdiff,6/6,pass,pass,pass,-94.7784,-114.7784,0.1320,3,3.006366e-14,4.209143e+09,1.2316,,
+isf-125c-pdk,0/6,error,error,sim_error,,,,,,,,,fleet did not pass every unit: tt_typ_typ/1.650V/125C/params:dqd=0;dqt=0(error) tt_typ_typ/1.650V/125C/params:dqd=4e-15;dqt=0(error) tt_typ_typ/1.650V/125C/params:dqd=-4e-15;dqt=0(error) tt_typ_typ/1.650V/125C/params:dqd=8e-15;dqt=0(error) tt_typ_typ/1.650V/125C/params:dqd=-8e-15;dqt=0(error) tt_typ_typ/1.650V/125C/params:dqd=0;dqt=4e-15(error) [ngspice: Timestep too small]
+isf-27c-pdk,6/6,pass,pass,pass,-101.0438,-121.0438,0.1145,3,2.313991e-14,4.196756e+09,0.0011,,

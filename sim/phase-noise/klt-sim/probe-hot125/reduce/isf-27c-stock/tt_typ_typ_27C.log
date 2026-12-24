@@ -1,0 +1,29 @@
+[corner] tt_typ_typ 27C  f0_nominal=4.196708e+09 Hz  nper=9  expected units=6
+[corner] report tt_typ_typ_27C/evidence/report.json
+pass	tt_typ_typ/1.650V/27C/params:dqd=0,dqt=0
+pass	tt_typ_typ/1.650V/27C/params:dqd=4e-15,dqt=0
+pass	tt_typ_typ/1.650V/27C/params:dqd=-4e-15,dqt=0
+pass	tt_typ_typ/1.650V/27C/params:dqd=8e-15,dqt=0
+pass	tt_typ_typ/1.650V/27C/params:dqd=-8e-15,dqt=0
+pass	tt_typ_typ/1.650V/27C/params:dqd=0,dqt=4e-15
+[corner] unit prefix tt_typ_typ/1.650V/27C/
+extract_vdiff: skipped _runs: no corner.cir (not a returned unit)
+('-8e-15', '0', 'dqd_-8e-15_dqt_0.dat', 12699)
+('8e-15', '0', 'dqd_8e-15_dqt_0.dat', 12699)
+('0', '4e-15', 'dqd_0_dqt_4e-15.dat', 12699)
+('0', '0', 'dqd_0_dqt_0.dat', 12701)
+('-4e-15', '0', 'dqd_-4e-15_dqt_0.dat', 12699)
+('4e-15', '0', 'dqd_4e-15_dqt_0.dat', 12699)
+
+
+[pnoise] tank median 5.57909500e-12 A/sqrt(Hz), tail 9.39611800e-12
+[ref] f_osc = 4.196756e+09 Hz, Vpp_diff = 5.918308e-01 V, 95 cycles
+[tank_r1] dq=4e-15 C  Gq_rms=1.40516484e+13 rad/C  L(1MHz)=-101.0881 dBc/Hz  (null floor 0.0000000000e+00 s, 0 unmatched)
+[tank_r2] dq=-4e-15 C  Gq_rms=1.42260216e+13 rad/C  L(1MHz)=-100.9810 dBc/Hz  (null floor 0.0000000000e+00 s, 0 unmatched)
+[tank_r3] dq=8e-15 C  Gq_rms=1.39002839e+13 rad/C  L(1MHz)=-101.1821 dBc/Hz  (null floor 0.0000000000e+00 s, 0 unmatched)
+[tank_r4] dq=-8e-15 C  Gq_rms=1.43192958e+13 rad/C  L(1MHz)=-100.9242 dBc/Hz  (null floor 0.0000000000e+00 s, 0 unmatched)
+[tail_r1] dq=4e-15 C  Gq_rms=5.01645211e+12 rad/C  L(1MHz)=-105.5070 dBc/Hz  (null floor 0.0000000000e+00 s, 0 unmatched)
+wrote /home/ubuntu/GitHub/sg13g2-vco/.loom/worktrees/issue-629/sim/build/probe-629/isf-27c-stock/reduce/tt_typ_typ_27C/tt_typ_typ_27C-pilot-summary.csv
+verdict 1 MHz (row-4 orientation only): TARGET NOT MET
+verdict 10 MHz (row-4 orientation only): TARGET NOT MET
+[corner] tt_typ_typ 27C: L(1MHz)=-101.0438 dBc/Hz sd=0.1145, L(10MHz)=-121.0438, n_plateau_min=3

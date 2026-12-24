@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "entries": [
+    {
+      "sha256": "67306c4fcfebe87219bffbafd7dad8b102fda4b8496ab53690a497d0edb03235",
+      "size": 4162522,
+      "kind": "evidence",
+      "producer": {
+        "tool": "klt",
+        "version": "0.10.11.dev1148+g77c037faabfc",
+        "loom.repo": "2AMLogic/sg13g2-vco",
+        "commit": "8d0027294e534c9b574955d97bfb49bb1d22a48e"
+      },
+      "uri": "artifact:evidence/2AMLogic__sg13g2-vco/67/67306c4fcfebe87219bffbafd7dad8b102fda4b8496ab53690a497d0edb03235",
+      "name": "sim/build/probe-629/store/traces.tar.gz",
+      "media_type": "application/x-tar"
+    },
+    {
+      "sha256": "57a3915192007342dd02b24500eca0b4e77ea54885ab85d3e2a480bee557bc29",
+      "size": 2264230,
+      "kind": "evidence",
+      "producer": {
+        "tool": "klt",
+        "version": "0.10.11.dev1148+g77c037faabfc",
+        "loom.repo": "2AMLogic/sg13g2-vco",
+        "commit": "8d0027294e534c9b574955d97bfb49bb1d22a48e"
+      },
+      "uri": "artifact:evidence/2AMLogic__sg13g2-vco/57/57a3915192007342dd02b24500eca0b4e77ea54885ab85d3e2a480bee557bc29",
+      "name": "sim/build/probe-629/store/waveforms-savevdiff.tar.gz",
+      "media_type": "application/x-tar"
+    },
+    {
+      "sha256": "387b8cced237358fc48d6e905db71d409e6acf6af1ece710c3eb6db44a59f531",
+      "size": 116240,
+      "kind": "evidence",
+      "producer": {
+        "tool": "klt",
+        "version": "0.10.11.dev1148+g77c037faabfc",
+        "loom.repo": "2AMLogic/sg13g2-vco",
+        "commit": "8d0027294e534c9b574955d97bfb49bb1d22a48e"
+      },
+      "uri": "artifact:evidence/2AMLogic__sg13g2-vco/38/387b8cced237358fc48d6e905db71d409e6acf6af1ece710c3eb6db44a59f531",
+      "name": "sim/build/probe-629/store/units.tar.gz",
+      "media_type": "application/x-tar"
+    }
+  ]
+}

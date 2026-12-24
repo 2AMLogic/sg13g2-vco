@@ -2,7 +2,7 @@
   "counts": {
     "current": 1,
     "superseded": 0,
-    "unknown": 42
+    "unknown": 43
   },
   "records": [
     {
@@ -488,6 +488,19 @@
       "path": "sim/phase-noise/records/20261111-233500-54ea69e-graded-grid-machinery.md",
       "reason": "filename-only provenance: the commit 54ea69e named in the record id proves at most the checkout the writer named, not a clean tree or the inputs consumed; its resolution in git history is live-only context (record_currency.py show), not part of the gated index.",
       "record_id": "20261111-233500-54ea69e",
+      "state": "unknown"
+    },
+    {
+      "basis": "filename-commit",
+      "design_netlist_sha256": null,
+      "family": "sim/phase-noise",
+      "file_count": 3,
+      "filename_commit": {
+        "id": "8d002729"
+      },
+      "path": "sim/phase-noise/records/20261224-130806-8d002729-hot125-overlay-probe-summary.csv",
+      "reason": "filename-only provenance: the commit 8d002729 named in the record id proves at most the checkout the writer named, not a clean tree or the inputs consumed; its resolution in git history is live-only context (record_currency.py show), not part of the gated index.",
+      "record_id": "20261224-130806-8d002729",
       "state": "unknown"
     },
     {
