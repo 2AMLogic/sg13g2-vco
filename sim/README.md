@@ -304,7 +304,11 @@ Three things are kept distinct:
    same module). It never writes `$PDK_ROOT`, refuses (fail-closed, before any
    simulation) unless each file has the v0.3.0 sha256 and the card text occurs
    exactly once, and **refuses a file that already carries the fix** instead of
-   double-patching. Provenance: the bundle's `overlay/svaricap-vj.json`
+   double-patching. A fleet deck reads `$PDK_ROOT` on the runner and cannot
+   carry a patched library, so it takes the card the same module prints inside a
+   deck-local subckt that travels with it
+   ([`oscillator-core/klt-sim/supply-stage3/`](oscillator-core/klt-sim/supply-stage3/README.md),
+   checked by its `check_decks.py`, issue #628). Provenance: the bundle's `overlay/svaricap-vj.json`
    (original and overlaid digests, upstream issue/PR/merge commit) is in the
    manifest and `-model-inputs.json`, and the record summary prints the
    pre-overlay digests. `tnom = T` is not a production workaround (one

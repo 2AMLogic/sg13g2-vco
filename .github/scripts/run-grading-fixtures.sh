@@ -2,8 +2,8 @@
 # Simulator-free grading-fixture dispatcher (issue #132). The single list of
 # the repo's PDK-free, ngspice-free grading/known-answer fixtures: the emit-
 # tuning, row-3, row-7, waveform-validity (stubbed simulator), DR-004
-# stage-2 supply (local and fleet), row-6 fleet grading (#50), phase-noise validity (#137), raw-trace gate (#157,
-# wired in by #217) and graded-grid reduction (#329) fixtures. Shared by
+# stage-2 supply (local and fleet), row-6 fleet grading (#50), DR-009 stage-3 overlay (#628), phase-noise validity (#137),
+# raw-trace gate (#157, wired in by #217) and graded-grid reduction (#329) fixtures. Shared by
 # `check-all.sh grading-fixtures` (in the
 # `test` / `ci` aggregates) and run-method-checks.sh, so the two cannot drift.
 #
@@ -126,6 +126,13 @@ need_pass_lines supply-stage2-fleet
 # layouts. The real osc_metrics and osc_margin_grade_traces; no simulator.
 run_fixture margin-fleet-grade sim/oscillator-core/tests/test_grade_margin_fleet.sh
 need_pass_lines margin-fleet-grade
+
+# DR-009 stage-3 inputs on the sanctioned varactor overlay (issue #628): supply-stage3/gen.sh regenerates the
+# tuning requests byte-identically with the overlay at all three temperatures and leaves the stage-1/2 inputs
+# untouched, the stage-3 ladder decks carry it too, the stage-1/2 ladder generator path reproduces the committed
+# decks, and check_decks.py refuses the pre-#628 bodies. Needs git and python3; no simulator, no PDK.
+run_fixture supply-stage3-overlay sim/oscillator-core/tests/test_supply_stage3.sh
+need_pass_lines supply-stage3-overlay
 
 # Phase-noise measurement validity (issue #137): pn_verdict, the gamma/noise
 # reducers and the ensemble reduction on synthetic NaN/inf/malformed/missing
