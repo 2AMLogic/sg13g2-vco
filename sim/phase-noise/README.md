@@ -581,6 +581,35 @@ any deck or verdict is written. The fixture's own enumeration of the grid stays 
 of the file, and across both changes the generated requests and verdicts are byte-for-byte
 what they were (`tests/test_grade_pn_grid.sh`).
 
+### Update (issue #629): one 125 C corner under the sanctioned varactor overlay
+
+Record [`records/20261224-130806-8d002729-hot125-overlay-probe.md`](records/20261224-130806-8d002729-hot125-overlay-probe.md).
+**Row 4 stays ungraded** and the 135-corner grid was not submitted; this is one corner
+(`tt_typ_typ`, 125 C, `Vctrl` 1.65 V) with its controls, for the second decision #53 waits on.
+
+- **The overlay is in the fleet request path.** `gen_isf_request.py --varactor overlay` puts a
+  repo-owned copy of the v0.3.0 `sg13_hv_svaricap` subcircuit in the deck (`svar_deck.spice`) with
+  only `vj = 0.1 -> 0.3357`, derived through `sim/tools/svaricap_overlay.py` from the digest-pinned
+  library, because the batch decks `.lib` the fleet image's own models and cannot be patched in
+  place. `--varactor stock` is the same file with the card unchanged: the pair differs in one line.
+  `run_pn_sweep.sh` passes it through as `PN_SWEEP_VARACTOR=overlay`. Also opt-in: `--nodeset`
+  (the retained operating-point guess and an `engine_version` 47 pin), `--save-vdiff`, `--only`,
+  and a one-corner `--noise`. With none of them every generated file is byte-identical to before
+  (`tests/test_varactor_overlay.sh`).
+- **The deck returns a valid result at 125 C under the overlay.** Six impulse-response units and
+  both port-noise units completed; the existing reducer grades the corner `pass`, `n_plateau_min` 3,
+  carrier 4.209143 GHz (+1.23 % on the `rd` carrier the plan carried), L(1 MHz) −94.78 dBc/Hz
+  against −101.04 at 27 C. Without the overlay both the matched stock card and the PDK's own card
+  abort all eight units, with the same eight log lines; the stock `noise` units reach a DC solution
+  and print `inoise = nan`, which is what separates the `dsubw` NaN from the ngspice-47
+  operating-point failure that prints the same transient lines.
+- **A reduced save list is lossless here.** `save_vectors: ["v(vdiff)"]` cuts a unit from 324.6 MB
+  to 1.28 MB (254x) and gives byte-identical traces, reducer CSVs and corner row.
+- **These are a local engine's numbers.** The fleet did not launch the jobs (its launch
+  reservations over-committed the shared vCPU budget), and the one job that got an instance was
+  refused (`engine_version_unmet`, exit 87). Every unit ran on the dispatch host's ngspice-47 as
+  its own one-unit request; the record says so, and `probe_hot125.sh submit` is the fleet re-run.
+
 ---
 
 ## The non-PDK inductor model's error bars travel with every number here
@@ -635,6 +664,10 @@ phase-noise/
     fleet_report.py        per-corner unit status / port noise / job id from a report
     reduce_isf_fleet.sh    ONE corner, with the shared pn_* estimators
     reduce_pn_grid.sh      drives it over every corner of grid-plan.csv (issue #329)
+    probe_hot125.sh        ONE corner at 125 C under the sanctioned varactor overlay and its
+                           controls (issue #629): generate, check, submit (fleet), collect, reduce
+    probe_units.py         per-unit sizes, failure lines and the comparison of a probe run
+    probe-hot125/          that probe's requests, decks, provenance, returned units and reducer output
   tests/                   simulator-free fixtures (wired into check-all.sh test)
   testbench/
     tb_vco_isf_impulse.spice.tmpl        the impulse-train bench on design/vco.sch
@@ -657,6 +690,7 @@ deleted: a re-run mints a new record ID (`sim/README.md`).
 |---|---|
 | `records/20260926-071150-7a02483*` from `run_method_check.sh` | the estimator validation: 42/42 checked quantities within their derived tolerances, including the end-to-end kernel identity against Leeson. Grades no spec row and says nothing about `design/vco.sch`. |
 | `records/20260926-071903-7a02483*` from `run_isf_pilot.sh` | the measured ISF and `L(Δf)` above, at one corner: `L(1 MHz)` = −102.28 ± 0.30 dBc/Hz, **row-4 target NOT MET by 2.7 dB at this corner**. **Grades no spec row** — one process corner at one temperature is not row 10's PVT set. |
+| [`records/20261224-130806-8d002729-hot125-overlay-probe.md`](records/20261224-130806-8d002729-hot125-overlay-probe.md) | one corner at 125 C under the sanctioned varactor overlay (issue #629): 6/6 ISF units and 2/2 noise units complete, reducer `pass`, L(1 MHz) = −94.78 dBc/Hz; the stock and PDK cards abort every unit; 27 C controls and a reduced save list that is byte-identical. A local engine's numbers (the fleet did not launch them). **Grades no spec row; row 4 stays ungraded.** |
 
 ---
 

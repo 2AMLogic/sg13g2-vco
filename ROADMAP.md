@@ -88,9 +88,11 @@ the `loom:important` ones, in the order their gates could clear.
    waveform storage (about 240 GB with the current save policy). The second
    is the 45 corners at 125 °C. All 450 units at 125 °C in the
    oscillator-core grid the plan reads aborted with `timestep_too_small`, so
-   `run_pn_sweep.sh --generate` gives all 45 a 27 °C fallback carrier. No
-   record shows the phase-noise deck returning a valid result at 125 °C
-   under the #571 overlay. The operator either has the deck fixed first or
+   `run_pn_sweep.sh --generate` gives all 45 a 27 °C fallback carrier. A
+   one-corner probe (record `20261224-130806-8d002729`, #629) now shows the
+   deck returning a valid result at 125 °C under the #571 overlay on a local
+   engine, with both stock cards aborting every unit; no fleet run of it
+   exists. The operator either has the deck fixed first or
    accepts a grid that stays `INCOMPLETE`
    ([bench notes](sim/phase-noise/README.md#update-issue-53-the-graded-grid-machinery-and-what-it-found)).
    Then record the `grade_pn_grid.py` verdict at 1 MHz and 10 MHz for the

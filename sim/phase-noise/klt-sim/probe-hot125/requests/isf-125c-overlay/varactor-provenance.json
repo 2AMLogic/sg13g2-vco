@@ -1,0 +1,24 @@
+{
+ "schema": "sg13g2-vco/model-overlay/1",
+ "overlay": "svaricap-dsubw-vj",
+ "change": "dsubw vj = 0.1 -> vj = 0.3357 (nothing else)",
+ "pdk_pin": "IHP-Open-PDK v0.3.0 (sim/pdk.json)",
+ "upstream_issue": "IHP-GmbH/IHP-Open-PDK#1098",
+ "upstream_pull_request": "IHP-GmbH/IHP-Open-PDK#1102",
+ "upstream_merge_commit": "0243d867c6b7493526b141d2e4d74afa027e5b8e",
+ "files": [
+  {
+   "name": "sg13g2_svaricaphv_mod.lib",
+   "original_sha256": "1462f67e80da7f5fa6f6b51efb0eb0e4dc7ef2da28d8bfde95a19ce2a780580a",
+   "overlaid_sha256": "4f705887ad716a10ca66400f02bbe8834aabae4a3caa6c6f0e77aa09b54b6467"
+  }
+ ],
+ "varactor": {
+  "variant": "overlay",
+  "subckt": "svar_deck",
+  "mosvar_model": "svar_deck_mod",
+  "deck_file": "svar_deck.spice",
+  "deck_sha256": "d9ecc2e9c9cda12d7ceae24a4c5a19a89a625a60ed4d318c086d74dafd3045d3",
+  "source_library": "/home/ubuntu/share/pdk/ihp-sg13g2/libs.tech/ngspice/models/sg13g2_svaricaphv_mod.lib"
+ }
+}
