@@ -169,6 +169,17 @@ if ! grep -q '^all cases passed$' "${LOGS}/pn-sweep-submit.log"; then
   fail "pn-sweep-submit: no 'all cases passed' line in ${LOGS}/pn-sweep-submit.log"
 fi
 
+# Deck-local varactor for the phase-noise fleet requests (issue #629): the sanctioned
+# vj = 0.3357 overlay and its matched stock control as a deck-local copy of the v0.3.0
+# subcircuit (one line apart), the fail-closed library pin, --nodeset, --save-vdiff,
+# --only, the one-corner --noise and the PN_SWEEP_VARACTOR passthrough. Fixture library
+# pinned by --svaricap-spec; no simulator, no PDK. Needs python3.
+run_fixture pn-varactor-overlay sim/phase-noise/tests/test_varactor_overlay.sh
+need_pass_lines pn-varactor-overlay
+if ! grep -q '^all cases passed$' "${LOGS}/pn-varactor-overlay.log"; then
+  fail "pn-varactor-overlay: no 'all cases passed' line in ${LOGS}/pn-varactor-overlay.log"
+fi
+
 if [[ ${FAILS} -gt 0 ]]; then
   echo "grading-fixtures: ${FAILS} failure(s)" >&2
   exit 1

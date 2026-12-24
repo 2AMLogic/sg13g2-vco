@@ -51,9 +51,19 @@ GEN="${HERE}/klt-sim/gen_isf_request.py"
 READ_PLAN="${HERE}/klt-sim/read_plan.py"
 UNITS_CSV="${PN_SWEEP_F0_UNITS:-${SIM_DIR}/oscillator-core/records/20261105-152054-a6be03f-pvt-grid-units.csv}"
 NPER="${PN_SWEEP_NPER:-9}"   # 9 => plateau 0.35*9.1 = 3.2 periods => n_plateau >= 3 (README)
+# PN_SWEEP_VARACTOR=overlay puts the sanctioned varactor card in every generated deck (issue
+# #629; the sim/README.md "Model overlay policy" route, gen_isf_request.py --varactor overlay),
+# `stock` the matched v0.3.0 control. Unset: the PDK's own subcircuit, as before. The overlay
+# needs the pinned PDK library to derive from (PDK_ROOT, sim/env.sh).
+GEN_VARACTOR=()
+case "${PN_SWEEP_VARACTOR:-}" in
+  "") ;;
+  overlay | stock) GEN_VARACTOR=(--varactor "${PN_SWEEP_VARACTOR}") ;;
+  *) echo "error: PN_SWEEP_VARACTOR='${PN_SWEEP_VARACTOR}' is not 'overlay' or 'stock'; nothing generated" >&2; exit 2 ;;
+esac
 
 plan() {  # print the declared grid + derived cost; $1 = dir to generate into
-  python3 "${GEN}" --grid "${UNITS_CSV}" "$1" --nper "${NPER}"
+  python3 "${GEN}" --grid "${UNITS_CSV}" "$1" --nper "${NPER}" ${GEN_VARACTOR[@]+"${GEN_VARACTOR[@]}"}
 }
 # plan_rows <dir> <column>...: grid-plan.csv's rows, each with the named columns in the
 # order asked for. Fails with the reader's reason on stderr when a column is missing.
