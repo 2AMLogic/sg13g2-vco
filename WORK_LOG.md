@@ -373,12 +373,3 @@ Guide maintenance PRs are excluded.
 - **PR #262**: feat(signoff): generate and gate the T1 item 8 characterization report
 - **Issue #261** (closed): T1 item 8 (characterization report): aggregate the 12 ratified rows into one current characterization record
 
-### 2026-10-23
-
-- **PR #258**: feat(sim): store tank A/B outputs as per-unit archives and commit live manifest
-- **PR #257**: feat(sim): store tank A/B raw outputs via the artifact writer
-- **PR #256**: test: build no-python3 stub dir without readlink -f
-- **PR #254**: feat(sim): manifest-forward evidence writer and offline manifest gate
-- **Issue #255** (closed): CI lint: 'dispatcher no python3' self-test fails on main (rc=2 but 'python3 not found' not matched)
-- **Issue #253** (closed): Adopt the common artifact store for sim evidence (manifests in git, bytes via klt artifact)
-

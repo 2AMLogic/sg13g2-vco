@@ -6,7 +6,7 @@ See each issue for its current dependencies. The generated region changes
 only when label state changes and the Guide debounce window has elapsed.
 
 <!-- guide:plan-body:start -->
-_Generated: 2026-12-23T21:04:47Z (snapshot; compare against live labels)_
+_Generated: 2026-12-24T13:01:08Z (snapshot; compare against live labels)_
 ## Operator Attention: Merge-Risk-Hold Pileup
 
 Judge-approved PRs under a hold (`loom:blocked` or `loom:operator`) — a human merge decision, or the prerequisite shown, is missing.
@@ -45,7 +45,7 @@ _None._
 
 Issues currently being built (`loom:building`).
 
-_None._
+- **#629**: Probe the phase-noise deck at 125 °C with the sanctioned varactor overlay at one corner
 
 ## PRs Awaiting Review
 
@@ -57,7 +57,7 @@ _None._
 
 PRs that passed review (`loom:pr`); unmarked PRs are queued for Champion auto-merge, PRs marked `*(held …)*` are not (the hold decides).
 
-- **#620**: Bump Repo Skills 0.29.20 -> 0.29.29
+_None._
 
 ## Proposed
 
@@ -70,6 +70,7 @@ Issues carrying `loom:curated`.
 - **#260**: T1 item 7 (post-layout verification): klt pex of layout/vco.gds against the ratified oscillator rows *(curated)* *(held)*
 - **#595**: Run DR-009 stage 3: the 405-point supply cross on the batch fleet *(curated)* *(held)*
 - **#601**: Route the DR-009 stage-3 run to a batch submit worker *(curated)* *(held)*
+- **#629**: Probe the phase-noise deck at 125 °C with the sanctioned varactor overlay at one corner *(curated)*
 
 ## Proposed (Architect / Hermit)
 
@@ -87,11 +88,11 @@ _None._
 | Very important | 0 |
 | Important | 5 |
 | Ready (`loom:issue`, net of holds/building/open-linked-PRs) | 0 |
-| In Progress (`loom:building`) | 0 |
+| In Progress (`loom:building`) | 1 |
 | Held, no other bucket | 5 |
 | PRs awaiting review | 0 |
-| Approved PRs awaiting merge | 1 |
-| Curated | 7 |
+| Approved PRs awaiting merge | 0 |
+| Curated | 8 |
 | Architect / Hermit proposals | 1 |
 | Active epics | 0 |
 <!-- guide:plan-body:end -->

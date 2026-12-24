@@ -2,6 +2,15 @@
 
 Sections moved byte-for-byte from [WORK_LOG.md](../WORK_LOG.md) by `loom-daemon work-docs archive`.
 
+### 2026-10-23
+
+- **PR #258**: feat(sim): store tank A/B outputs as per-unit archives and commit live manifest
+- **PR #257**: feat(sim): store tank A/B raw outputs via the artifact writer
+- **PR #256**: test: build no-python3 stub dir without readlink -f
+- **PR #254**: feat(sim): manifest-forward evidence writer and offline manifest gate
+- **Issue #255** (closed): CI lint: 'dispatcher no python3' self-test fails on main (rc=2 but 'python3 not found' not matched)
+- **Issue #253** (closed): Adopt the common artifact store for sim evidence (manifests in git, bytes via klt artifact)
+
 ### 2026-10-17
 
 - **PR #251**: docs(friction): record klt 0.7.0 batch runs reaching the fleet
