@@ -11,6 +11,18 @@ Guide maintenance PRs are excluded.
 
 ## Entries
 
+### 2026-12-24
+
+- **PR #632**: Probe the phase-noise deck at 125 °C with the sanctioned varactor overlay at one corner (#629)
+- **PR #630**: fix(sim): move the DR-009 stage-3 decks to the sanctioned varactor overlay (#628)
+- **PR #627**: chore(loom): resync installed Loom to v0.20.176
+- **Issue #629** (closed): Probe the phase-noise deck at 125 °C with the sanctioned varactor overlay at one corner
+- **Issue #628** (closed): Move the DR-009 stage-3 requests and row-6 ladders to the sanctioned varactor overlay before they are submitted
+
+### 2026-12-23
+
+- **PR #620**: Bump Repo Skills 0.29.20 -> 0.29.29
+
 ### 2026-12-22
 
 - **PR #622**: chore(loom): resync installed Loom to v0.20.165
