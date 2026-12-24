@@ -18,10 +18,16 @@ re-stated here.
 - **Decks**: `../../netlist-snapshots/<record-id>/mg_<corner>.spice`, with
   their `model-inputs/` beside them. Three things differ from a local render,
   each because the deck leaves the host: model paths are `$PDK_ROOT/…`; at
-  125 °C the varactor instances are on `svar_loc` (the ruled `rd` variant);
-  and every deck carries the ngspice-46 operating point as a `.nodeset` — the
-  fleet's ngspice-47 cannot start this deck without it
-  (`../pvt-grid-hot125-rd/README.md` "The engine").
+  125 °C the varactor instances are on `svar_loc` (the ruled `rd` variant,
+  `model-inputs/svar_rd125.spice`), and at −40 and 27 °C they stay on the
+  PDK's `sg13_hv_svaricap`; and every deck carries the ngspice-46 operating
+  point as a `.nodeset` — the fleet's ngspice-47 cannot start this deck
+  without it (`../pvt-grid-hot125-rd/README.md` "The engine").
+- **Stage 3** (`gen_decks.py --stage3`, issue #595): the other 58 ladders,
+  every temperature on `model-inputs/svar_overlay.spice`, the sanctioned
+  `vj = 0.3357` overlay ([`../supply-stage3/README.md`](../supply-stage3/README.md),
+  issue #628). Its `manifest.tsv` reads `overlay` in the `varactor` column.
+  Nothing here changes for stage 1 and stage 2.
 - **Logs**: `../../corners/<record-id>/mg_<corner>.log`, the engine's raw
   output per ladder (`collect_logs.py`). None of the 41 shows a homotopy or
   NaN line: each `op` converges directly.

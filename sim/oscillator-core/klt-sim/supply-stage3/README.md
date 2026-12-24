@@ -3,19 +3,111 @@
 DR-009 requires the full MOS × MIM × HBT × T grid crossed with the three rails (405 model-grid points). The 3.300 V third
 is stage 1 (graded, unchanged). Of the other 270 model-grid points, the 18 stage-2 aggregate vertices already ran
 (`../supply-stage2-post79/`) and are not re-run. This directory expresses the remaining **252 model-grid points × the
-10-point `Vctrl` axis = 2520 units** as four requests. `gen.sh` writes them: it regenerates stage 2 first and copies its
-four rail-edited bodies and two model includes byte for byte under the same names, so stage 2 and stage 3 share one body
-per rail and one estimator, and the body edits are written only in stage 2's generator.
+10-point `Vctrl` axis = 2520 units** as four requests. `gen.sh` writes them: it regenerates stage 2 first, derives
+stage 3's inputs from stage 2's, and ends in `check_decks.py`, which fails unless every request's deck carries the
+sanctioned varactor overlay and nothing else.
 
 ```bash
 sim/oscillator-core/klt-sim/supply-stage3/gen.sh
 uvx --from "klayout-tools==0.9.2" klt sim --batch-set \
-    request-stage3-rail2p970-tneg40p27.json request-stage3-rail2p970-hot125-rd.json \
-    request-stage3-rail3p630-tneg40p27.json request-stage3-rail3p630-hot125-rd.json \
-    --wait-for-capacity 600 --max-units-per-job 55 -o evidence --format json
+    request-stage3-rail2p970-tneg40p27.json request-stage3-rail2p970-hot125.json \
+    request-stage3-rail3p630-tneg40p27.json request-stage3-rail3p630-hot125.json \
+    --wait-for-capacity 600 --max-units-per-job 55 -o evidence-overlay --format json
 ```
 
-## Status: submitted 2026-12-10, **0 of 2520 units measured**
+| Request | Body | Units |
+|---|---|---|
+| `request-stage3-rail2p970-tneg40p27.json` | `vco_core_body_rail2p970.spice` | 840 |
+| `request-stage3-rail2p970-hot125.json` | `vco_core_body_rail2p970.spice` | 420 |
+| `request-stage3-rail3p630-tneg40p27.json` | `vco_core_body_rail3p630.spice` | 840 |
+| `request-stage3-rail3p630-hot125.json` | `vco_core_body_rail3p630.spice` | 420 |
+
+`evidence-overlay/` does not exist yet: it is the new output directory of the next submit (see "The old shard maps
+no longer match" below). Every request is the committed stage-1 re-measure request with only the differences
+`../supply-stage2-post79/gen_requests.py` documents: the rail-edited body, the ngspice-46 operating point as
+`options.nodeset`, and `engine_version "47"`.
+
+## The varactor card (issue #628)
+
+| | −40 °C | 27 °C | 125 °C |
+|---|---|---|---|
+| stage 1, stage 2 (measured, unchanged) | PDK stock card: `vj = 0.1`, read from `$PDK_ROOT` through `sg13_hv_svaricap` | the same | `svar_rd125.spice`: `tnom = 125`, `vj = 0.1` (the ruled `rd` variant) |
+| **stage 3 (these requests)** | `svar_overlay.spice`: `vj = 0.3357`, no `tnom` | the same | the same |
+
+[`sim/README.md`, "Model overlay policy"](../../../README.md#model-overlay-policy-svaricap-dsubw-issue-95) makes
+the `vj = 0.3357` overlay (IHP-Open-PDK PR #1102) the card of every future graded run, at every temperature, and
+rules out `tnom = T` as a production route. The overlay patches a private copy of the PDK libraries, but a fleet deck
+reads `$PDK_ROOT` on the runner, so the overlaid subckt travels with the deck, as `svar_loc` already did at 125 °C:
+
+- `svar_overlay.spice` is stage 2's `svar_rd125.spice` with its one `dsubw` card line replaced. The replacement is
+  printed by `sim/tools/svaricap_overlay.py` (`overlaid_card()`); `gen_requests.py` restates no card text. So the file
+  differs from the model stage 2 ran at 125 °C by exactly `tnom = 125` removed and `vj = 0.1` → `vj = 0.3357`.
+- Each `vco_core_body_rail<R>.spice` is stage 2's `_rd125` body with the include renamed to `svar_overlay.spice`, and
+  equally stage 2's PDK body with that include added and the 32 varactor instances moved to `svar_loc`. The generator
+  checks both by undoing the edits to stage 2's bytes. One body per rail serves both temperature families.
+- `check_decks.py` takes decks or requests and fails unless, in the deck's include closure: no line names
+  `sg13_hv_svaricap` (which reads the stock card on the fleet image); every diode card is exactly the line
+  `svaricap_overlay.py` prints; and the deck instantiates a subckt the closure defines once and that holds that card.
+  `tests/test_supply_stage3.sh` proves it on the generated requests and ladders, and on the two pre-#628 bodies.
+
+Stage 1 and stage 2 are untouched: their requests, decks, records and thresholds keep the bytes and the cards they
+ran with.
+
+## The old shard maps no longer match
+
+`evidence/` is the record of the 2026-12-10 submit, made with the decks this directory carried before #628: the
+varactors on the PDK's stock card at −40/27 °C and on `svar_rd125.spice` (`tnom = 125`, `vj = 0.1`) at 125 °C. Its four
+`batch-shards.json` files (`fingerprint`, and `units_sha256` per shard) were made for those requests and their deck
+closures. All four decks have changed since, and the two 125 °C requests were renamed (`…-hot125-rd.json` →
+`…-hot125.json`), so those maps describe nothing that can be submitted now.
+
+- Do not `--resume` into `evidence/`. The command at the top submits fresh into `evidence-overlay/`.
+- The reproduction commands in `retry-20261211/README.md` name the old requests and resume the old directory. The
+  commands in this file replace them; its merge and grade procedure otherwise stands.
+- `evidence/` and `retry-20261211/` stay as they are.
+
+## The card shift, and how the escalation comparison handles it
+
+Stage 1 and stage 2 measured the older cards, so a stage-3 margin on the overlay is compared with a stage-1 margin on
+another card. [`overlay-shift-probe/`](overlay-shift-probe/README.md) measured what the card alone moves: the same 54
+points with both cards, on the fleet's own ngspice 47 build, reproducing the stage-2 fleet numbers exactly.
+
+- **At −40 °C and 27 °C the two cards do not move this bench** (36 points: no printed digit of frequency or supply
+  current differs, swing by at most 0.015 mV). The comparison is like for like there.
+- **At 125 °C the overlay reads higher than the ruled card**: frequency by 36–53 MHz (0.96–1.26 %) and swing by
+  12–23 mV; supply current and core power do not move. On row 7 at 2.970 V the swing minimum is 0.3804 / 0.3856 /
+  0.3877 V (SLOW / TYP / FAST) against 0.3683 / 0.3735 / 0.3759 V on the ruled card: still under the 0.40 V floor.
+
+`report_supply_stage2_fleet.sh --stage3` is unchanged: it still evaluates `s2_status` on the two margins as measured,
+and no bound moves. The shift is handled at the 125 °C comparisons of rows 1 and 7 swing (on every probed point it
+is the lower band edge and the swing floor that bind, so there it points the same way as an improvement):
+
+1. Read each as printed.
+2. Read it again with the stage-3 margin moved back by the probe's shift envelope for its rail (2.970 V: 51.5 MHz,
+   18.1 mV; 3.630 V: 53.2 MHz, 23.3 mV), which is roughly the ruled-card reading of the same point.
+3. If the two readings give the same status, that is the result. If they differ, report `ESCALATION_REQUIRED` and
+   name the point card-shift-sensitive: the comparison cannot separate the rail's movement from the card's, and the
+   point goes to the operator with the probe.
+
+Rows 4 and 7 BVCEO compliance stay `INSUFFICIENT` on this path, as before. Row 8 is unaffected (shift ≤ 0.0003 mW).
+**Row 6 carries the same caveat without a measured bound**: the probe ran the tuning bench, not the margin ladder, so
+its 125 °C ladder comparisons are neither corrected nor bounded here.
+
+The 18 stage-2 vertices are merged into the stage-3 grid as measured (DR-009 Decision 2: valid evidence, not re-run).
+At 125 °C they are ruled-card numbers among overlay numbers, 36–53 MHz and 12–23 mV below what the overlay reads at
+the same point, which is the conservative side of rows 1 and 7 at both rails. The grading record should say so.
+Putting the whole 405-point grid on one card, and removing the card term from the 125 °C comparison itself, are
+measurements for #595 to decide (the 18 vertices at 180 units; the nominal-rail 125 °C reference at 450), not part
+of #628.
+
+## Stage-3 margin ladders (row 6)
+
+`../margin-decks/gen_decks.py --stage3` renders the 58 off-nominal ladders (the 33 stage-1 margin corners at both
+rails, less the 8 measured in stage 2), and since #628 stages `svar_overlay.spice` and puts every temperature on it:
+its `manifest.tsv` reads `overlay` throughout. Its decks pass the same `check_decks.py`. The ladder commands in
+`retry-20261211/README.md` stand as written.
+
+## Status: 2026-12-10 submit, **0 of 2520 units measured** (pre-#628 decks)
 
 The submit made **48 shards**: 46 launched and failed, and **2 never launched** (`klt-sim-7984b23f98cf`, request
 `request-stage3-rail2p970-hot125-rd`; `klt-sim-a88a58943798`, request `request-stage3-rail3p630-tneg40p27`). Both stayed
@@ -33,10 +125,11 @@ For the other 43 launched shards the same cause is inferred, not observed (none 
 family was attached). The `engine_version: "47"` pin (required: the fleet's ngspice-47 cannot start this deck without the
 ngspice-46 operating-point hint, see `../pvt-grid-hot125-rd/README.md`) fails closed when the runner reports no engine.
 The batch-set summary calls the launched shards `not_launched` and exited 4 with `refused: 4` for all four requests. Filed as
-[klayout-tools#9649](https://github.com/2AMLogic/klayout-tools/issues/9649). Nothing was run locally and the pin was not
+[klayout-tools#9649](https://github.com/2AMLogic/klayout-tools/issues/9649). That submit ran nothing locally and the pin was not
 relaxed. `evidence/` holds the submit log, the batch-set summary and the 46 failed receipts (job ids are in
-them). The 2 unlaunched shards have no receipt; they appear only in `batch-shards.json`.
+them). The 2 unlaunched shards have no receipt; they appear only in `batch-shards.json`. The 2026-12-11 retry is in
+`retry-20261211/`.
 
-Still owed once the runner reports its engine: re-submit, and launch the two unlaunched shards named above, which a plain
-re-submit does not pick up: `klt sim --batch-set … --resume` with the same outdir `evidence`
-(the tool's own instruction), the stage-3 margin ladders (row 6, the 33 + 8 corners' stage-3 analogue), `grade_fleet_grid.py`, and the stage-3 escalation/grade report.
+Still owed, all on the decks in this directory: the submit into a fresh output directory (blocked on the runner
+reporting its engine, #601), the stage-3 margin ladders, `grade_fleet_grid.py`, and the stage-3 escalation report
+with the 125 °C reading above.

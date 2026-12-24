@@ -74,12 +74,16 @@ No open issue is ready for dispatch: all 14 carry `loom:blocked`. These are
 the `loom:important` ones, in the order their gates could clear.
 
 1. **Run DR-009 stage 3, the 405-point supply cross** (#595). Requests, the
-   row-6 deck generator and the full-cross grader are merged. Both
-   `hot125-rd` tuning requests and the 125 °C row-6 ladders use
-   `svar_rd125.spice` (`tnom = 125`, `vj = 0.1`). Before the #601 worker
-   submits, the tuning and ladder requests must use the sanctioned
-   `vj = 0.3357` overlay for new measurements, unless the operator explicitly
-   changes the [graded-run model policy](sim/README.md#model-overlay-policy-svaricap-dsubw-issue-95).
+   row-6 deck generator and the full-cross grader are merged. Since #628 the
+   four tuning requests and the 58 stage-3 ladders carry the sanctioned
+   `vj = 0.3357` overlay at all three temperatures
+   ([graded-run model policy](sim/README.md#model-overlay-policy-svaricap-dsubw-issue-95)),
+   so the submit goes into a fresh output directory: the 2026-12-10 shard maps
+   were made for other decks. The overlay does not move the bench at -40 and
+   27 °C, and at 125 °C reads 36-53 MHz higher in frequency and 12-23 mV
+   higher in swing than the card stage 1 and stage 2 ran, so the escalation
+   report reads its 125 °C comparisons of rows 1 and 7 twice
+   ([probe](sim/oscillator-core/klt-sim/supply-stage3/overlay-shift-probe/README.md)).
    Completion requires an append-only record grading rows 1, 6, 7 and 8
    under the `supply_stage2.sh` rule.
 2. **Measure row-4 phase noise at nominal and off-nominal rails** (#53).
@@ -136,8 +140,8 @@ the `loom:important` ones, in the order their gates could clear.
 
 ## Blocked and waiting
 
-- **Stage-3 submission (#595)** needs both a batch submit worker (#601) and
-  tuning and ladder requests that satisfy the graded-run model policy.
+- **Stage-3 submission (#595)** needs a batch submit worker (#601). Its
+  tuning and ladder requests satisfy the graded-run model policy since #628.
 - **Stage-1 phase-noise run (#53)** awaits two operator decisions: the
   nominal grid's waveform save policy, and how to handle the 45 corners at
   125 °C that may leave the grid `INCOMPLETE`. Approving storage alone does
@@ -174,6 +178,6 @@ the `loom:important` ones, in the order their gates could clear.
 
 1. Rows 1, 2 and 3 fail at all 135 PVT points and DR-006's screen found no qualifying varactor bank. Will the operator commission the bounded device bench of DR-006 Decision 3 (and with which designs), or is a different design route or a superseding record for rows 1 and 2 the next step?
 2. Stage 1 of row-4 phase noise (#53) needs two decisions before the 810 nominal-rail units are submitted. Should they retain about 240 GB of waveforms or use a reduced save policy? And for the 45 corners at 125 °C, which may leave the grid `INCOMPLETE`, should the deck be fixed first or does the operator accept an incomplete grid? Stage 2 still needs its own record for 18 supply sub-corners.
-3. Does the operator ratify DR-007, DR-008 and DR-009? Before the 405-point stage-3 submission (#595), should the tuning and row-6 ladder requests adopt the sanctioned overlay, or will the operator explicitly revise the #571 policy?
+3. Does the operator ratify DR-007, DR-008 and DR-009? The stage-3 requests carry the sanctioned overlay since #628, with the #571 policy unchanged. Before the escalation report is read, should the 18 stage-2 vertices and the nominal-rail 125 °C reference also be measured on it, so that the 405-point grid sits on one card and the 125 °C comparison is like for like?
 4. For LVS (#62, #162): are upstream reports A and B to be filed, and what authorises the identity-pinned verification run that the 2026-10-19 ruling requires?
 5. Row 7's BVCEO compliance and row 6's sub-rung resolution are named as not discharged by stage 3 and have no owning issue. Should each get one, or are they deferred?

@@ -9,9 +9,13 @@ local render, each because the deck leaves the host:
 
   * model paths are `$PDK_ROOT/...` (the runner resolves them) and the repo-owned inductor model is
     `.include`d from `model-inputs/` beside the deck (klt stages it);
-  * at 125 C the device section's 32 varactor instances are on `svar_loc`, the local copy of the PDK
-    subckt whose only change is `dsubw tnom = 125` (the ruled 'rd' variant, operator ruling on #50
-    2026-12-06), `.include`d from `model-inputs/svar_rd125.spice`;
+  * the varactor model is staged in `model-inputs/` and the device section's 32 varactor instances are on
+    `svar_loc`, the local copy of the PDK subckt. Stage 1 and stage 2 keep the cards they ran with (unchanged):
+    at 125 C `svar_rd125.spice`, whose only change is `dsubw tnom = 125` (the ruled 'rd' variant, operator
+    ruling on #50 2026-12-06); at -40 and 27 C nothing local, the instances stay on the PDK's `sg13_hv_svaricap`.
+    Under --stage3 every temperature, 125 C included, is on `svar_overlay.spice`, the same subckt on the
+    sanctioned `vj = 0.3357` card (issue #628; ../supply-stage3/README.md), because a varactor left on the
+    PDK subckt reads the stock `vj = 0.1` card on the fleet image at every temperature;
   * every deck carries the `.nodeset` of the retained ngspice-46 operating point (issue #50: the
     runner's ngspice-47 cannot start this deck's transient operating point without it; a pure initial
     guess -- see ../pvt-grid-hot125-rd/README.md).
@@ -24,7 +28,7 @@ from those two committed files, never restated here.
 Usage: gen_decks.py --decks DIR --requests DIR --record-id ID [--only BASE ...]
                       [--decks-per-request N] [--timeout-s S] [--stage3]
 With --stage3, render the stage-1 margin set at both off-nominal rails, skipping the eight ladders
-already measured in stage 2. Use fresh output directories for this run.
+already measured in stage 2, all on the overlaid varactor. Use fresh output directories for this run.
 Writes DIR/<corner-id>.spice + DIR/model-inputs/* (the decks: an append-only netlist-snapshots/<id>/) and,
 under --requests, manifest.tsv and request-margin-<k>.request.json. The requests name each deck relative
 to themselves, so klt stages the deck's own include closure (model-inputs/). The job ceiling admits at
@@ -38,6 +42,7 @@ REPO = os.path.normpath(os.path.join(EXP, "..", ".."))
 TEMPLATE = os.path.join(EXP, "testbench", "tb_vco_core_margin.spice.tmpl")
 BENCH = os.path.join(EXP, "osc_bench.sh")
 HOT_DIR = os.path.join(HERE, "..", "pvt-grid-hot125-rd")
+STAGE3_DIR = os.path.join(HERE, "..", "supply-stage3")
 MARKER = "**** begin user architecture code"
 VSUP_LINE = r"^VSUP[ \t]+VDD[ \t]+0[ \t]+dc[ \t]+[-+0-9.eE]+"
 PDK_REL = "$PDK_ROOT/ihp-sg13g2/libs.tech/ngspice"
@@ -124,10 +129,13 @@ def rail_ic(rail):
     return ["%.6g" % (float(rail) + h), "%.6g" % (float(rail) - h)]
 
 
-def render(record_id, section, corner):
+def render(record_id, section, corner, overlay=False):
+    """One ladder deck. With overlay (stage 3) the varactor is the overlaid local copy at every temperature."""
     base, mos, cap, hbt, temp, rail = corner
     corner_id = prefix = "mg_" + base
     hot = temp == "125"
+    local, varactor = overlay or hot, "overlay" if overlay else ("rd125" if hot else "pdk")
+    svar = "svar_overlay.spice" if overlay else "svar_rd125.spice"
     off_nominal = abs(float(rail) - float(bench_const("OSC_VDD_NOM"))) >= 1e-9
     ladder = " ".join("%d" % (r_ohm(section, "RREF") * float(s)) for s in bench_const("OSC_MARGIN_SCALES").split())
     ic_outp, ic_outn = rail_ic(rail)
@@ -154,15 +162,15 @@ def render(record_id, section, corner):
             if off_nominal and re.match(VSUP_LINE, bl):
                 bl, n = re.subn(r"dc[ \t]+[-+0-9.eE]+", "dc " + rail, bl, count=1)
                 spliced += n
-            if hot:
+            if local:
                 bl = bl.replace(" sg13_hv_svaricap ", " svar_loc ")
             lines.append(bl)
     deck = "\n".join(lines) + "\n"
     ind = ".include model-inputs/sg13g2_inductor_em.spice\n"
-    if hot:
+    if local:
         if deck.count(ind) != 1 or deck.count(" svar_loc ") != 32:
-            sys.exit("gen_decks.py: %s: the rd body did not come out as 32 instances on svar_loc" % corner_id)
-        deck = deck.replace(ind, ind + ".include model-inputs/svar_rd125.spice\n", 1)
+            sys.exit("gen_decks.py: %s: the body did not come out as 32 instances on svar_loc" % corner_id)
+        deck = deck.replace(ind, ind + ".include model-inputs/" + svar + "\n", 1)
     if off_nominal and spliced != 1:
         sys.exit("gen_decks.py: could not rewrite exactly one VSUP line for rail %s in %s" % (rail, corner_id))
     nodeset = json.loads(subprocess.check_output([sys.executable, os.path.join(HOT_DIR, "gen_nodeset.py")]))
@@ -174,7 +182,7 @@ def render(record_id, section, corner):
         sys.exit("gen_decks.py: unsubstituted token left in %s" % corner_id)
     outputs = ["%s_%s_%s" % (prefix, sig, rr) for rr in ladder.split() for sig in ("vdiff", "vte", "vtail")]
     row = {"corner": corner_id, "base": base, "mos": mos, "cap": cap, "hbt": hbt, "temp": temp, "rail": rail,
-           "varactor": "rd125" if hot else "pdk", "ladder": ladder, "prefix": prefix}
+           "varactor": varactor, "ladder": ladder, "prefix": prefix}
     return {"id": corner_id, "deck": corner_id + ".spice", "outputs": outputs}, deck, row
 
 
@@ -193,8 +201,10 @@ def main():
         sys.exit("gen_decks.py: stage 3 needs fresh deck and request directories")
     os.makedirs(os.path.join(decks, "model-inputs"), exist_ok=True)
     os.makedirs(reqs, exist_ok=True)
+    # the varactor staged with the decks: the card each stage ran, or (stage 3) the sanctioned overlay
+    svar_src = os.path.join(STAGE3_DIR, "svar_overlay.spice") if a.stage3 else os.path.join(HOT_DIR, "svar_rd125.spice")
     for src, dst in ((os.path.join(REPO, "sim", "inductor-model", "sg13g2_inductor_em.spice"), "sg13g2_inductor_em.spice"),
-                     (os.path.join(HOT_DIR, "svar_rd125.spice"), "svar_rd125.spice")):
+                     (svar_src, os.path.basename(svar_src))):
         open(os.path.join(decks, "model-inputs", dst), "w").write(open(src).read())
     section = device_section()
     nominal, measured = stage1_corners(), stage2_corners()
@@ -210,7 +220,7 @@ def main():
     for stage, c in corners:
         if a.only and c[0] not in a.only:
             continue
-        unit, deck, row = render(a.record_id, section, c)
+        unit, deck, row = render(a.record_id, section, c, a.stage3)
         unit["timeout_s"] = a.timeout_s
         if os.path.exists(os.path.join(decks, unit["deck"])) and open(os.path.join(decks, unit["deck"])).read() != deck:
             sys.exit("gen_decks.py: %s already exists with other bytes; netlist-snapshots/ is append-only" % unit["deck"])
