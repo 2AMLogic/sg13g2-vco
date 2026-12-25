@@ -128,4 +128,78 @@ refused "missing constant"      OSC_ROW1_F_MIN_HZ  '/^OSC_ROW1_F_MIN_HZ=/d'
 # shellcheck disable=SC2016  # the ${R} must reach the bench copy unexpanded
 refused "expansion, not literal" OSC_ROW2_RATIO     's/^OSC_ROW2_RATIO=.*/OSC_ROW2_RATIO="${R}"/'
 refused "not a number"          OSC_ROW7_VPP_MIN_V 's/^OSC_ROW7_VPP_MIN_V=.*/OSC_ROW7_VPP_MIN_V="swing"/'
+
+# ---- row 7 BVCEO compliance from the tail cycle minimum (issue #634) ----------------------------
+# Flat 5 GHz, Vpp_diff 0.5 V, tail 1.3..1.5 V except where a curve says otherwise, rail 3.3 V:
+#   VCE = 3.3 + 0.5/4 - 1.3 = 2.125 V
+#   diff error = 0.5*2*sin^2(pi*5e9*2e-12/2) = 0.000246727 V; tail error = 0.1*2*sin^2(pi*1e10*2e-12/2) = 0.000197327 V
+#   upper = 2.125 + 0.000246727/4 + 0.000197327 = 2.125259 V
+# Every "bad point" sits at Vctrl 0.0, outside W: compliance covers the full axis.
+# tmin 1.225 -> VCE 2.2000 is at the limit and its upper value is over it: WITHIN SAMPLING BOUND.
+AXIS="0.0 0.3 0.6 0.9 1.2 1.65 1.8 2.4 3.0 3.3"
+HEAD="process,vct_V,temp_C,status,t_10_periods_s,f_osc_GHz_from_10_periods,vdiff_pp_V,diagnostic_codes,vsup_v,isup_avg_A"
+curve() {  # curve <name> <tmin at 0.0> <tmax at 0.0> [status at 0.0, or "skip"/"dup"]
+  local v lo hi st
+  for v in ${AXIS}; do
+    lo=1.3; hi=1.5; st=pass
+    if [[ "$v" == 0.0 ]]; then lo="$2"; hi="$3"; st="${4:-pass}"; fi
+    if [[ "${st}" == skip ]]; then continue; fi
+    if [[ "${st}" == error ]]; then echo "$1,${v},27,error,,,,measurement,3.300,,,"; continue; fi
+    if [[ "${st}" == dup ]]; then st=pass; echo "$1,${v},27,pass,2e-9,5.0,0.5,,3.300,,${lo},${hi}"; fi
+    echo "$1,${v},27,${st},2e-9,5.0,0.5,,3.300,,${lo},${hi}"
+  done
+}
+{
+  echo "${HEAD},vtail_min_V,vtail_max_V"
+  curve ok 1.3 1.5
+  curve over 1.2249 1.4249             # VCE 2.2001: just above the limit
+  curve bound 1.2251 1.4251            # VCE 2.1999, upper 2.20016
+  curve missing 1.3 1.5 skip
+  curve errored 1.3 1.5 error
+  curve blankmin "" 1.5
+  curve blankmax 1.3 ""
+  curve dup 1.3 1.5 dup
+  curve overhole 1.0 1.2 | grep -v '^overhole,3.0,'    # over the limit on a partial curve: still NOT MET
+  curve novalue "" "" | sed 's/,1\.3,1\.5$/,,/'        # a stage-2 vertex in a mixed merge: no tail value
+} > "${W}/t.csv"
+python3 -I "${HERE}/../grade_fleet_grid.py" "${W}/t.csv" "${W}/tg.csv" > "${W}/tsum.txt"
+t() { awk -F, -v p="$1" -v c="$2" 'NR>1 && $1==p { print $c }' "${W}/tg.csv"; }
+check "tail: header"                    "$(head -1 "${W}/tg.csv" | cut -d, -f19,28,29)" "row7_bvceo_compliance,row7_vce_max_V,row7_vce_max_upper_V"
+check "tail: hand-computed VCE"         "$(t ok 19) $(t ok 28) $(t ok 29)" "MET 2.125000 2.125259"
+check "tail: just above 2.2 V"          "$(t over 19) $(t over 28)" "NOT MET 2.200100"
+check "tail: under, upper over"         "$(t bound 19) $(t bound 28)" "WITHIN SAMPLING BOUND 2.199900"
+for c in missing errored blankmin blankmax dup; do
+  check "tail: ${c} point is not a pass" "$(t ${c} 19) $(t ${c} 29)" "INCOMPLETE nan"
+done
+check "tail: W complete beside a point missing outside it" "$(t errored 11) $(t errored 18)" "True MET"
+check "tail: over the limit on a partial curve" "$(t overhole 19) $(t overhole 4)" "NOT MET False"
+check "tail: curve with no values"      "$(t novalue 19) $(t novalue 28) $(t novalue 29)" "NOT GRADED nan nan"
+check "tail: summary counts"            "$(grep -c 'row7_bvceo_compliance=INCOMPLETE : 5 corners' "${W}/tsum.txt")" "1"
+# the same values as osc_bench.sh's own osc_row7_point (tail frequency 2 * f_osc)
+check "tail: upper value agrees with osc_row7_point" \
+  "$(bash -c 'source "$1"; osc_row7_point 0.5 5e9 2e-12 0.2 "" 2e-12 1.3 3.3' _ "${HERE}/../osc_bench.sh" | awk '{ printf "%.6f %.6f", $3, $4 }')" \
+  "$(t ok 28) $(t ok 29)"
+check "no tail columns: nothing appended" "$(head -1 "${W}/g.csv" | awk -F, '{ print NF, $NF }')" "27 row2_floor_pct"
+# the bound is the bench's own
+cp "${W}/t.csv" "${W}/u.csv"
+rung 's/^OSC_ROW7_BVCEO_MIN_V="[^"]*"/OSC_ROW7_BVCEO_MIN_V="2.1"/'
+check "bench BVCEO edit reaches the verdict" "$(tcol ok 19)" "NOT MET"
+
+# ---- merge_fleet_units.py carries the two values as appended columns ----------------------------
+python3 -I - "${W}" <<'PY'
+import json, sys
+def unit(proc, tail):
+    m = {"t_10_periods": 2e-9, "vdiff_max": 0.25, "vdiff_min": -0.25}
+    m.update(tail)
+    return {"process": proc, "supply_v": {"vct": 0.0}, "temperature_c": 27, "status": "pass", "diagnostics": [],
+            "measurements": [{"name": k, "value": v} for k, v in m.items()]}
+for name, corners in (("old", [unit("a", {})]), ("new", [unit("b", {"vtail_min": 1.3, "vtail_max": 1.5})])):
+    json.dump({"corners": corners}, open("%s/%s.json" % (sys.argv[1], name), "w"))
+PY
+merge() { python3 -I "${HERE}/../merge_fleet_units.py" EMPTY "$@" > /dev/null; }
+merge "${W}/m-old.csv" "${W}/old.json:o:47:5-10"
+merge "${W}/m-mix.csv" "${W}/old.json:o:47:5-10" "${W}/new.json:n:47:5-10:2.970"
+check "merge: old report alone keeps the old columns" "$(head -1 "${W}/m-old.csv" | awk -F, '{ print NF, $NF }')" "15 source"
+check "merge: mixed header"      "$(head -1 "${W}/m-mix.csv" | cut -d, -f15-)" "source,vtail_min_V,vtail_max_V"
+check "merge: mixed values"      "$(tail -n +2 "${W}/m-mix.csv" | cut -d, -f1,15- | tr '\n' ' ')" "a,o,, b,n,1.3,1.5 "
 exit "${FAIL}"

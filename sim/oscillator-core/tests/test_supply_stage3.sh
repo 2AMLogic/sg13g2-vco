@@ -98,6 +98,16 @@ request-stage3-rail3p630-hot125.json vco_core_body_rail3p630.spice 42 x 10 x [12
 request-stage3-rail3p630-tneg40p27.json vco_core_body_rail3p630.spice 42 x 10 x [-40, 27]
 2520"
 
+check "the requests: the base measurements unchanged, plus the tail extrema row 7 compliance needs (issue #634)" "$(python3 -I - "${S3}" "${KLT_SIM}/remeasure-nonhot-post79/request-remeasure-nonhot-post79.json" <<'PY'
+import glob, json, os, sys
+base = json.load(open(sys.argv[2]))["measurements"]
+want = base + [{"name": "vtail_%s" % k, "unit": "V",
+                "spice": ".meas tran vtail_%s %s v(tail) FROM=5n TO=10n" % (k, k.upper())} for k in ("min", "max")]
+paths = glob.glob(os.path.join(sys.argv[1], "request-stage3-*.json"))
+print(len(paths), sum(json.load(open(p))["measurements"] == want for p in paths))
+PY
+)" "4 4"
+
 # ------------------------------------------------------- 3. the stage-3 ladder decks likewise
 ID="issue-628-fixture"
 DECKS="${W}/s3/netlist-snapshots/${ID}"

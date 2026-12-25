@@ -11,6 +11,11 @@ columns ARE merge_remeasure.py's layout and number formatting, so a row carried 
 to it; the columns appended after them (rail, common-mode swing, supply current, tail average, engine,
 window, source) are filled only where a retained report carries them.
 
+The tail cycle minimum and maximum (vtail_min_V, vtail_max_V; issue #634, row 7 compliance) are two further
+columns after `source`. They are written only when at least one row carries a value, so a merge of reports
+made without those measurements reproduces its earlier CSV byte for byte; in a mixed merge the rows without
+them are blank.
+
   TAG      short provenance token written to the row's `source` column
   ENGINE   engine identity token written to `engine` (e.g. "46", "47+nodeset")
   WINDOW   amplitude/current measurement window of that report, e.g. "5-10" (ns)
@@ -44,7 +49,7 @@ def row_from_report(c, rail):
             repr(m["vdiff_max"] - m["vdiff_min"]) if ok else "",
             ";".join(d.get("code", "") for d in c["diagnostics"]), "%.3f" % rail,
             repr(m["vcm_max"] - m["vcm_min"]) if ok and m.get("vcm_max") is not None else "",
-            v("isup_avg"), v("vtail_avg")], t if ok else None
+            v("isup_avg"), v("vtail_avg")], [v("vtail_min"), v("vtail_max")], t if ok else None
 
 
 def main(argv):
@@ -66,11 +71,12 @@ def main(argv):
     cols = ["process", "vct_V", "temp_C", "status", "t_10_periods_s", "f_osc_GHz_from_10_periods",
             "vdiff_pp_V", "diagnostic_codes", "vsup_v", "vcm_pp_V", "isup_avg_A", "vtail_avg_V",
             "engine", "window_ns", "source"]
-    rows, order = {}, []
+    rows, tail, order = {}, {}, []
     if base_path != "EMPTY":
         for r in csv.DictReader(open(base_path)):
             k = (r["process"], vkey(r["vct_V"]), r["temp_C"], "3.300")
             rows[k] = [r[h] for h in cols[:8]] + ["3.300", "", "", "", base_tag[1], base_tag[2], base_tag[0]]
+            tail[k] = [r.get("vtail_min_V") or "", r.get("vtail_max_V") or ""]
             order.append(k)
     n_base = len(order)
     stats = []
@@ -83,7 +89,7 @@ def main(argv):
         rep, rep_n, fixed, maxrel = load(path), 0, 0, 0.0
         for c in rep["corners"]:
             k = (c["process"], vkey(c["supply_v"]["vct"]), str(c["temperature_c"]), "%.3f" % rail)
-            new, t = row_from_report(c, rail)
+            new, new_tail, t = row_from_report(c, rail)
             new += [engine, window, tag]
             old = rows.get(k)
             if old is not None and old[3] == "pass" and t:
@@ -92,16 +98,17 @@ def main(argv):
                 fixed += 1
             if k not in rows:
                 order.append(k)
-            rows[k] = new
+            rows[k], tail[k] = new, new_tail
             rep_n += 1
         still = sum(1 for c in rep["corners"] if c["status"] != "pass")
         stats.append("%s: units=%d fixed_by_remeasure=%d still_error=%d max_rel_t_change_on_prev_pass=%.3g"
                      % (tag, rep_n, fixed, still, maxrel))
     with open(out_path, "w") as f:
         w = csv.writer(f, lineterminator="\n")
-        w.writerow(cols)
+        has_tail = any(any(tail[k]) for k in order)
+        w.writerow(cols + (["vtail_min_V", "vtail_max_V"] if has_tail else []))
         for k in order:
-            w.writerow(rows[k])
+            w.writerow(rows[k] + (tail[k] if has_tail else []))
     print("base rows=%d out rows=%d" % (n_base, len(order)))
     for s in stats:
         print(s)

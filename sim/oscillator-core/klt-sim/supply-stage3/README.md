@@ -24,8 +24,22 @@ uvx --from "klayout-tools==0.9.2" klt sim --batch-set \
 
 `evidence-overlay/` does not exist yet: it is the new output directory of the next submit (see "The old shard maps
 no longer match" below). Every request is the committed stage-1 re-measure request with only the differences
-`../supply-stage2-post79/gen_requests.py` documents: the rail-edited body, the ngspice-46 operating point as
-`options.nodeset`, and `engine_version "47"`.
+`../supply-stage2-post79/gen_requests.py` documents (the rail-edited body, the ngspice-46 operating point as
+`options.nodeset`, and `engine_version "47"`) and one of its own: the appended measurements `vtail_min` and
+`vtail_max` (issue #634, below).
+
+## Row 7 BVCEO compliance (issue #634)
+
+The condition is `(VDD + Vpp_diff/4) − V(TAIL)_min ≤ 2.2 V`. The four requests measure the minimum and maximum of
+`v(tail)` over 5-10 ns. `merge_fleet_units.py` appends them as `vtail_min_V` and `vtail_max_V`, and
+`grade_fleet_grid.py` grades the condition over the full 10-point `Vctrl` axis with `osc_bench.sh`'s bound and
+sampling bound (tail frequency taken as `2·f_osc`). `report_supply_stage2_fleet.sh --stage3` shows each off-nominal
+point's verdict and margin and counts them in its `OVERALL` line.
+
+**Coverage limit.** At most 252 of the 270 off-nominal curves can be graded. The 18 stage-2 vertices are merged as
+measured, without a tail minimum, and read `NOT GRADED`; re-measuring them is a decision for #595. The nominal rail
+has none either, so the stage-to-stage comparison stays `INSUFFICIENT`. A verdict on the graded curves does not cover
+the whole grid.
 
 ## The varactor card (issue #628)
 
@@ -89,7 +103,7 @@ is the lower band edge and the swing floor that bind, so there it points the sam
    name the point card-shift-sensitive: the comparison cannot separate the rail's movement from the card's, and the
    point goes to the operator with the probe.
 
-Rows 4 and 7 BVCEO compliance stay `INSUFFICIENT` on this path, as before. Row 8 is unaffected (shift ≤ 0.0003 mW).
+Row 4, and the stage-to-stage comparison of row 7 BVCEO compliance, stay `INSUFFICIENT` on this path. Row 8 is unaffected (shift ≤ 0.0003 mW).
 **Row 6 carries the same caveat without a measured bound**: the probe ran the tuning bench, not the margin ladder, so
 its 125 °C ladder comparisons are neither corrected nor bounded here.
 

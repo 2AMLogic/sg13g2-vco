@@ -73,6 +73,8 @@ def main():
                     f.write(libs + text)
                 req = copy.deepcopy(stage3)
                 req["netlist"] = "body-%s.spice" % name
+                # the probe ran the seven measurements the stage-3 requests had before issue #634 added the tail extrema
+                req["measurements"] = [m for m in req["measurements"] if m["name"] not in ("vtail_min", "vtail_max")]
                 req["corners"] = {"supply_v": {"vct": [float(v) for v in VCTRL]}, "temperature_c": temps}
                 req["options"]["threads_per_worker"] = 1     # one single-threaded ngspice per worker on a shared host
                 with open(os.path.join(a.out, "request-%s.json" % name), "w") as f:
