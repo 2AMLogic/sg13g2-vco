@@ -31,20 +31,19 @@ class GenRequestsTests(unittest.TestCase):
         with open(os.path.join(ROOT, BENCH, name)) as f:
             return f.read()
 
-    def request(self, connection):
-        return json.loads(self.read("request-%s.json" % connection))
+    def request(self, name):
+        return json.loads(self.read("request-%s.json" % name))
 
     def test_committed_files_are_what_the_generator_writes(self):
         proc = run_script(GEN, "--check")
         self.assertEqual(proc.returncode, 0, proc.stderr)
-        self.assertIn("PASS 5 files", proc.stdout)
+        self.assertIn("PASS 6 files", proc.stdout)
 
     def test_generator_refuses_a_drifted_file(self):
         with tempfile.TemporaryDirectory() as tmp:
             for name in self.gen.outputs():
                 shutil.copy(os.path.join(ROOT, BENCH, name), tmp)
-            path = os.path.join(tmp, "body-tied.spice")
-            with open(path, "a") as f:
+            with open(os.path.join(tmp, "body-tied.spice"), "a") as f:
                 f.write("* a hand edit\n")
             proc = run_script(GEN, "--out", tmp, "--check")
             self.assertEqual(proc.returncode, 1)
@@ -78,14 +77,17 @@ class GenRequestsTests(unittest.TestCase):
 
     def test_requests(self):
         grid = self.gen.ac_grid()
-        for connection in self.gen.CONNECTIONS:
-            req = self.request(connection)
+        swept = {c: [] for c in self.gen.CONNECTIONS}
+        for name, connection, biases in self.gen.REQUESTS:
+            req = self.request(name)
+            swept[connection] += biases
             self.assertEqual(req["netlist"], "body-%s.spice" % connection)
-            self.assertEqual(req["corners"]["supply_v"], {"vct": self.gen.BIASES})
+            self.assertEqual(req["corners"]["supply_v"], {"vct": biases})
             self.assertEqual(req["corners"]["temperature_c"], [27])
             self.assertEqual([p["name"] for p in req["corners"]["process"]], ["mos_tt"])
             self.assertEqual(req["analysis"], {"kind": "ac", "args": self.gen.AC_ARGS})
             self.assertNotIn("engine_version", req)
+            self.assertNotIn("nodeset", req["options"])   # an exact operating point as a hint did not help
             self.assertEqual(req["options"]["osdi_preload"], ["$PDK_ROOT/ihp-sg13g2/libs.tech/ngspice/osdi/mosvar.osdi"])
             names = [m["name"] for m in req["measurements"]]
             self.assertEqual(len(names), len(set(names)))
@@ -95,20 +97,56 @@ class GenRequestsTests(unittest.TestCase):
                 self.assertTrue(m["spice"].startswith(".meas ac %s FIND v" % m["name"]))
                 self.assertIn(at, grid, m["spice"])
                 self.assertEqual(m["unit"], "ohm")
-            for f in self.gen.FREQS_HZ:
-                self.assertIn(f, grid)
+        self.assertEqual(swept["tied"], self.gen.BIASES)
+        self.assertEqual(sorted(swept["substrate"]), self.gen.BIASES)
+        self.assertEqual(len(swept["substrate"]), len(set(swept["substrate"])))   # the two requests do not overlap
         # the bias set is the committed nine points made symmetric about 1.65 V, so J pairs at every bias
         committed = [0.0, 0.3, 0.6, 0.9, 1.2, 1.8, 2.4, 3.0, 3.3]
         self.assertTrue(set(committed) <= set(self.gen.BIASES))
         self.assertEqual(sorted(round(RAIL - v, 6) for v in self.gen.BIASES), self.gen.BIASES)
         self.assertIn(1.65, self.gen.BIASES)     # the band centre: the one bias at which a unit per connection pairs
 
-    def test_corner_timeout_covers_the_substrate_operating_point(self):
-        # the substrate-connected DC solve needs source stepping: two to four minutes a unit on ngspice-47
+    def test_every_job_fits_the_fleet_ceiling(self):
+        # klt bounds a job by timeout_s x units + 120 s and the fleet kills a job at 3600 s; the substrate
+        # corner timeout is more than twice the longest observed solve (211 s) and the tied one 120 s
+        for name, connection, biases in self.gen.REQUESTS:
+            bound = self.gen.job_bound_s(name, connection, biases)
+            self.assertLessEqual(bound, self.gen.FLEET_JOB_CEILING_S, name)
+            self.assertGreaterEqual(self.gen.TIMEOUT_S[connection], 2 * 211 if connection == "substrate" else 30)
+        self.assertGreater(self.gen.TIMEOUT_S["substrate"] * len(self.gen.BIASES) + 120, self.gen.FLEET_JOB_CEILING_S)
+
+    def test_bodies_wire_the_two_connections(self):
+        cards = []
+        on = False
+        with open(os.path.join(ROOT, REF_NETWORK)) as f:
+            for line in f:
+                line = line.rstrip("\n")
+                if line == "* @@ref-network:cards@@":
+                    on = True
+                    continue
+                if on and line.startswith("* @@ref-network:"):
+                    break
+                if on and line.strip() and not line.startswith("*"):
+                    cards.append(line)
         for connection in self.gen.CONNECTIONS:
-            options = self.request(connection)["options"]
-            self.assertEqual(options["timeout_s"], 900)
-            self.assertNotIn("nodeset", options)        # the exact operating point as a hint did not avoid it
+            text = self.read("body-%s.spice" % connection)
+            self.assertEqual(text.count(".include svar_overlay.spice"), 1)
+            self.assertEqual(text.count("Vct vct 0 dc 0 ac 0"), 1)
+            self.assertEqual(text.split("\n")[-5:-1], cards)
+            self.assertEqual(text.count("\nIin_"), len(self.gen.CELLS))
+            self.assertEqual(text.count("\nLh_"), len(self.gen.CELLS))
+            self.assertEqual((text.count("Vwbias wbias 0 dc 3.3 ac 0") == 1), connection == "substrate")
+            for key, w, l, nx, _ in self.gen.CELLS:
+                inst = [x for x in text.split("\n") if x.startswith("Xdut_%s " % key)]
+                self.assertEqual(len(inst), 1)
+                pins = inst[0].split()[1:5]
+                tail = inst[0].split()[5:]
+                if connection == "substrate":   # gates on vct, well on the hot node, bn on the substrate
+                    self.assertEqual(pins, ["vct", "h_" + key, "vct", "0"])
+                else:                           # gates on the hot node, well and bn on the source
+                    self.assertEqual(pins, ["h_" + key, "vct", "h_" + key, "vct"])
+                self.assertEqual(tail, ["svar_loc", "w=%se-6" % ("%g" % (w * 1e6)), "l=%se-6" % ("%g" % (l * 1e6)), "Nx=%d" % nx])
+                self.assertIn("\nIin_%s 0 h_%s dc 0 ac 1\n" % (key, key), text)
 
 
 class ReduceBenchTests(unittest.TestCase):
@@ -140,9 +178,9 @@ class ReduceBenchTests(unittest.TestCase):
         y = self.core_y(key, vctrl, f)
         return y + self.junction_y(key, f) if connection == "substrate" else y
 
-    def report(self, connection, deck_sha, overlay_sha):
+    def report(self, name, connection, sources, deck_sha, overlay_sha):
         corners = []
-        for source in self.gen.BIASES:
+        for source in sources:
             measurements = []
             for key in [c[0] for c in self.gen.CELLS] + [self.reduce.REF]:
                 for f in self.gen.FREQS_HZ:
@@ -154,27 +192,40 @@ class ReduceBenchTests(unittest.TestCase):
                             "supply_v": {"vct": source}, "temperature_c": 27, "measurements": measurements})
         return {"status": "pass", "corner_count": len(corners), "passed": len(corners), "failed": 0, "errored": 0,
                 "environment": {"netlist_sha256": deck_sha, "netlist_closure": [
-                    {"path": "body-%s.spice" % connection, "sha256": deck_sha},
-                    {"path": "svar_overlay.spice", "sha256": overlay_sha}]},
+                    {"path": name, "sha256": deck_sha}, {"path": "svar_overlay.spice", "sha256": overlay_sha}]},
                 "corners": corners}
 
-    def record(self, tmp, mutate=None):
+    def connection_of(self, name):
+        return next(c for n, c, _ in self.gen.REQUESTS if n == name)
+
+    def record(self, tmp, mutate=None, probe=None, label=""):
         """A synthetic record dir: the bench's decks, and the designed reports unless `mutate` changes them."""
-        record = os.path.join(tmp, self.id().rsplit(".", 1)[1])
+        record = os.path.join(tmp, self.id().rsplit(".", 1)[1] + label)
         decks, reports_dir = os.path.join(record, "decks"), os.path.join(record, "reports")
         os.makedirs(decks)
         os.makedirs(reports_dir)
-        for connection in self.gen.CONNECTIONS:
-            shutil.copy(os.path.join(ROOT, BENCH, "body-%s.spice" % connection), os.path.join(decks, "%s.spice" % connection))
         shutil.copy(os.path.join(ROOT, BENCH, "svar_overlay.spice"), decks)
         overlay_sha = self.reduce.sha256(os.path.join(decks, "svar_overlay.spice"))
-        reports = {c: self.report(c, self.reduce.sha256(os.path.join(decks, "%s.spice" % c)), overlay_sha)
-                   for c in self.gen.CONNECTIONS}
+        reports = {}
+        for name, connection, biases in self.gen.REQUESTS:
+            shutil.copy(os.path.join(ROOT, BENCH, "body-%s.spice" % connection), os.path.join(decks, name + ".spice"))
+            deck_sha = self.reduce.sha256(os.path.join(decks, name + ".spice"))
+            reports[name] = self.report(name, connection, biases, deck_sha, overlay_sha)
         if mutate:
             mutate(reports)
-        for connection, rep in reports.items():
+        for name, rep in reports.items():
             if rep is not None:
-                with open(os.path.join(reports_dir, connection + ".json"), "w") as f:
+                with open(os.path.join(reports_dir, name + ".json"), "w") as f:
+                    json.dump(rep, f)
+        if probe:
+            probe_dir = os.path.join(record, self.reduce.PROBE)
+            os.makedirs(probe_dir)
+            for name in probe:
+                connection = self.connection_of(name)
+                rep = self.report(name, connection, [1.65], "0" * 64, overlay_sha)
+                rep["environment"].update(engine_host="local", engine_version="47", backend={"resolved": "local"},
+                                          osdi_preload=[{"sha256": "1" * 64}])
+                with open(os.path.join(probe_dir, name + ".json"), "w") as f:
                     json.dump(rep, f)
         return record
 
@@ -192,11 +243,10 @@ class ReduceBenchTests(unittest.TestCase):
                 key, vctrl = row["cell"], float(row["vctrl_v"])
                 _, _, _, r, j = self.cells[key]
                 w = 2 * math.pi * self.reduce.F_EVAL_HZ
-                j_eff = (1 / (r + 1 / (1j * w * j))).imag / w        # the series R-J branch the measurement sees
-                self.assertAlmostEqual(float(row["j_f"]) / j_eff, 1.0, places=9)
-                self.assertAlmostEqual(float(row["g_j_s"]), (1 / (r + 1 / (1j * w * j))).real, delta=1e-18)
-                self.assertAlmostEqual(float(row["q_j"]), (1 / (r + 1 / (1j * w * j))).imag
-                                       / (1 / (r + 1 / (1j * w * j))).real, places=9)
+                yj = 1 / (r + 1 / (1j * w * j))          # the series R-J branch the measurement sees
+                self.assertAlmostEqual(float(row["j_f"]) / (yj.imag / w), 1.0, places=9)
+                self.assertAlmostEqual(float(row["g_j_s"]), yj.real, delta=1e-18)
+                self.assertAlmostEqual(float(row["q_j"]), yj.imag / yj.real, places=9)
                 self.assertAlmostEqual(float(row["c_sub_f"]), (self.core_y(key, vctrl, self.reduce.F_EVAL_HZ)
                                                                 + self.junction_y(key, self.reduce.F_EVAL_HZ)).imag / w, delta=1e-20)
                 self.assertAlmostEqual(float(row["c_tied_f"]), self.core_y(key, RAIL - float(row["tied_source_v"]),
@@ -217,12 +267,15 @@ class ReduceBenchTests(unittest.TestCase):
                 self.assertAlmostEqual(float(row["q_sub_3p3"]), w * (cmax + j_eff) / g, places=9)
             self.assertEqual(self.rows(record, "missing.csv"), [])
             known = self.rows(record, "known-answer.csv")
-            self.assertEqual(len(known), 2 * len(self.gen.BIASES) * len(self.gen.FREQS_HZ))
+            self.assertEqual(len(known), len(self.gen.BIASES) * 2 * len(self.gen.FREQS_HZ))
             self.assertTrue(all(float(k["g_err_pct_of_y"]) < 1e-6 and float(k["b_err_pct_of_y"]) < 1e-6 for k in known))
             integrity = self.rows(record, "report-integrity.csv")
-            self.assertEqual([i["check"] for i in integrity], ["match"] * 4)
+            self.assertEqual([i["check"] for i in integrity], ["match"] * 2 * len(self.gen.REQUESTS))
+            self.assertNotIn("local-probe", os.listdir(record))
             with open(os.path.join(record, "summary.md")) as f:
-                self.assertIn("Missing or failed points: 0.", f.read())
+                text = f.read()
+            self.assertIn("Missing or failed points: 0.", text)
+            self.assertNotIn("Local pre-flight probe", text)
 
     def test_threshold_is_the_directed_ratio_at_1_427(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -237,8 +290,8 @@ class ReduceBenchTests(unittest.TestCase):
                 self.assertLess(float(row["r_eff"]), float(row["r_int"]))
 
     def missing_unit(self, reports):
-        reports["tied"]["corners"] = [c for c in reports["tied"]["corners"] if abs(c["supply_v"]["vct"] - 1.2) > 1e-9]
-        bad = next(m for m in reports["substrate"]["corners"][0]["measurements"] if m["name"] == "zim_p3_5g")
+        reports["substrate-b"]["corners"] = [c for c in reports["substrate-b"]["corners"] if abs(c["supply_v"]["vct"] - 1.8) > 1e-9]
+        bad = next(m for m in reports["substrate-a"]["corners"][0]["measurements"] if m["name"] == "zim_p3_5g")
         bad.update(status="failed", value=float("nan"))
 
     def test_a_missing_point_is_listed_and_its_cells_stay_open(self):
@@ -246,12 +299,12 @@ class ReduceBenchTests(unittest.TestCase):
             record = self.record(tmp, self.missing_unit)
             self.assertEqual(self.reduce.main(record), 1)
             missing = self.rows(record, "missing.csv")
-            # one row for the dropped unit and one for the failed scalar, each naming its point
-            self.assertEqual(sorted((m["connection"], m["source_v"], m["f_ghz"], m["reason"]) for m in missing),
-                             sorted([("tied", "1.2", "", "unit not in the report"),
-                                     ("substrate", "0.0", "5.00", "measurement zim_p3_5g failed")]))
+            # one row for the dropped unit and one for the failed scalar, each naming its request and point
+            self.assertEqual(sorted((m["request"], m["source_v"], m["f_ghz"], m["reason"]) for m in missing),
+                             sorted([("substrate-b", "1.8", "", "unit not in the report"),
+                                     ("substrate-a", "0.0", "5.00", "measurement zim_p3_5g failed")]))
             verdicts = {r["cell"]: (r["verdict"], r["missing_points"]) for r in self.rows(record, "endpoints.csv")}
-            # J pairs every cell with the dropped tied unit, so every cell is open; p3 also has the failed scalar
+            # J pairs every cell with the dropped unit, so every cell is open; p3 also has the failed scalar
             self.assertEqual(verdicts["small"], ("open", "1"))
             self.assertEqual(verdicts["p3"], ("open", "2"))
             self.assertTrue(all(v[0] == "open" for v in verdicts.values()))
@@ -260,13 +313,14 @@ class ReduceBenchTests(unittest.TestCase):
 
     def test_no_report_leaves_every_cell_open(self):
         with tempfile.TemporaryDirectory() as tmp:
-            record = self.record(tmp, lambda reports: reports.__setitem__("substrate", None))
+            record = self.record(tmp, lambda reports: reports.__setitem__("substrate-a", None))
             self.assertEqual(self.reduce.main(record), 1)
             missing = self.rows(record, "missing.csv")
             self.assertEqual(len(missing), 1)
-            self.assertEqual(missing[0]["reason"], "report missing: no reports/substrate.json")
+            self.assertEqual(missing[0]["reason"], "report missing: no reports/substrate-a.json")
             self.assertTrue(all(r["verdict"] == "open" and r["r_eff"] == "" for r in self.rows(record, "endpoints.csv")))
-            self.assertEqual(self.rows(record, "report-integrity.csv")[0]["check"], "no report")
+            checks = [i["check"] for i in self.rows(record, "report-integrity.csv")]
+            self.assertEqual(checks, ["no report", "match", "match", "match", "match"])
 
     def test_wrong_reference_fails_the_known_answer(self):
         def perturb(reports):
@@ -283,8 +337,8 @@ class ReduceBenchTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             record = self.record(tmp, lambda reports: reports["tied"]["environment"].__setitem__("netlist_sha256", "0" * 64))
             self.reduce.main(record)
-            checks = self.rows(record, "report-integrity.csv")
-            self.assertEqual([c["check"] for c in checks], ["match", "match", "MISMATCH", "MISMATCH"])
+            checks = [i["check"] for i in self.rows(record, "report-integrity.csv")]
+            self.assertEqual(checks, ["match", "match", "match", "match", "MISMATCH", "MISMATCH"])
 
     def test_deck_pair_must_agree(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -293,6 +347,27 @@ class ReduceBenchTests(unittest.TestCase):
                 f.write("Xdut_extra h vct h vct svar_loc w=3.74e-6 l=0.3e-6 Nx=1\n")
             with self.assertRaises(SystemExit):
                 self.reduce.main(record)
+
+    def test_local_probe_is_tabulated_apart_and_changes_no_verdict(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            plain = self.record(tmp)
+            self.assertEqual(self.reduce.main(plain), 0)
+            probed = self.record(tmp, probe=["substrate-a", "tied"], label="-probe")
+            self.assertEqual(self.reduce.main(probed), 0)
+            for name in ("endpoints.csv", "junction.csv", "admittance.csv", "missing.csv"):
+                self.assertEqual(self.rows(plain, name), self.rows(probed, name), name)
+            junction = self.rows(probed, os.path.join(self.reduce.PROBE, "junction.csv"))
+            self.assertEqual(sorted(j["cell"] for j in junction), sorted(c[0] for c in self.gen.CELLS))
+            for row in junction:
+                _, _, _, r, j = self.cells[row["cell"]]
+                w = 2 * math.pi * self.reduce.F_EVAL_HZ
+                self.assertAlmostEqual(float(row["j_f"]) / ((1 / (r + 1 / (1j * w * j))).imag / w), 1.0, places=9)
+            provenance = self.rows(probed, os.path.join(self.reduce.PROBE, "provenance.csv"))
+            self.assertEqual([p["engine_host"] for p in provenance], ["local", "local"])
+            with open(os.path.join(probed, "summary.md")) as f:
+                self.assertIn("## Local pre-flight probe (this host's engine; not fleet evidence; nothing above uses it)", f.read())
+            with self.assertRaises(AssertionError):
+                self.assertIn("Local pre-flight probe", open(os.path.join(plain, "summary.md")).read())
 
 
 if __name__ == "__main__":

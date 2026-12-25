@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
-"""Reduce the DR-006 device bench (issue #637): the two klt reports of a record to CSV tables and a summary.
+"""Reduce the DR-006 device bench (issue #637): the klt reports of a record to CSV tables and a summary.
 
     reduce_bench.py RECORD_DIR
 
 writes admittance.csv, junction.csv, endpoints.csv, known-answer.csv, missing.csv, control-comparison.csv,
-report-integrity.csv and summary.md into RECORD_DIR, the directory run_bench.sh collected: reports/{substrate,
-tied}.json (one klt report per connection, as returned), decks/{substrate,tied}.spice (the netlists the reports
-name, by sha256) and decks/svar_overlay.spice (the deck-local varactor). Every number is read from those files;
-the only restated things are algebra and the two committed references named below.
+report-integrity.csv and summary.md into RECORD_DIR, the directory run_bench.sh collected: reports/<request>.json
+for each request (substrate-a and substrate-b, the substrate-connected deck's bias axis in two jobs; tied), as the
+fleet returned them; decks/<request>.spice, the netlists the reports name, by sha256; and
+decks/svar_overlay.spice, the deck-local varactor. Every number is read from those files; the only restated
+things are algebra and the two committed references named below.
 
 Admittance. Each unit drove 1 A AC into h_<cell>, so Z = vr + j vi (two `.meas` scalars), Y = 1 / Z,
 G = Re Y, B = Im Y, C = B / (2 pi f), Q = |B| / G: sim/varactor-characterization's impedance method.
@@ -84,6 +85,8 @@ CELLS = [c[0] for c in GEN.CELLS]
 FREQS = GEN.FREQS_HZ
 TAG = {f: GEN.ftag(f) for f in FREQS}
 CONNECTIONS = tuple(GEN.CONNECTIONS)
+REQUESTS = tuple(GEN.REQUESTS)            # (request name, connection, its biases): the substrate axis is two requests
+NAMES = [r[0] for r in REQUESTS]
 SUBSTRATE, TIED = CONNECTIONS
 
 
@@ -138,13 +141,20 @@ def sha256(path):
 
 
 def read_decks(record):
+    """The record's deck files by request name (each substrate request carries the same deck), plus the overlay."""
     decks = {}
-    for name in CONNECTIONS + ("svar_overlay",):
+    for name in NAMES + ["svar_overlay"]:
         path = os.path.join(record, "decks", name + ".spice")
         if not os.path.isfile(path):
             sys.exit("reduce_bench.py: %s is missing from the record" % path)
         decks[name] = read(path)
+    if decks["substrate-a"] != decks["substrate-b"]:
+        sys.exit("reduce_bench.py: the two substrate-connected requests did not run the same deck")
     return decks
+
+
+def deck_of(decks, connection):
+    return decks[next(n for n, c, _ in REQUESTS if c == connection)]
 
 
 def instances(deck):
@@ -186,9 +196,9 @@ def vctrl_of(connection, source):
     return source if connection == SUBSTRATE else round(RAIL_V - source, 6)
 
 
-def read_report(record, connection, where="reports"):
-    """One connection's klt report (the fleet's under reports/, a local probe's under local-probe/), or None."""
-    path = os.path.join(record, where, connection + ".json")
+def read_report(record, name, where="reports"):
+    """One request's klt report (the fleet's under reports/, a local probe's under local-probe/), or None."""
+    path = os.path.join(record, where, name + ".json")
     if not os.path.isfile(path):
         return None
     with open(path) as f:
@@ -198,19 +208,19 @@ def read_report(record, connection, where="reports"):
 def integrity_rows(record, reports):
     """What each report says it ran, against the record's own deck files."""
     rows = []
-    for connection in CONNECTIONS:
-        report = reports[connection]
+    for name, connection, _ in REQUESTS:
+        report = reports[name]
         if report is None:
-            rows.append([connection, "", "", "", "no report", "", "", "", "", ""])
+            rows.append([name, connection, "", "", "", "no report", "", "", "", "", ""])
             continue
         env = report.get("environment", {})
         body = env.get("netlist_sha256")
         closure = [m.get("sha256") for m in env.get("netlist_closure", [])]
         others = [s for s in closure if s != body]
         overlay = others[0] if len(others) == 1 else None
-        for name, in_report in (("body-%s.spice" % connection, body), ("svar_overlay.spice", overlay)):
-            on_disk = sha256(os.path.join(record, "decks", name.replace("body-", "")))
-            rows.append([connection, name, in_report or "", on_disk, "match" if in_report == on_disk else "MISMATCH",
+        for file, in_report in (("%s.spice" % name, body), ("svar_overlay.spice", overlay)):
+            on_disk = sha256(os.path.join(record, "decks", file))
+            rows.append([name, connection, file, in_report or "", on_disk, "match" if in_report == on_disk else "MISMATCH",
                          report.get("status", ""), report.get("passed", ""), report.get("failed", ""),
                          report.get("errored", ""), report.get("corner_count", "")])
     return rows
@@ -223,18 +233,18 @@ def geometries(deck):
 def collect(decks, reports, where="reports", biases=None):
     """The admittance of every present point, the known-answer rows and the list of missing points."""
     points, known, missing = {}, [], []
-    for connection in CONNECTIONS:
-        report = reports[connection]
+    for name, connection, sweep in REQUESTS:
+        report = reports[name]
         if report is None:
-            missing.append([connection, "", "", "", "", "report missing: no %s/%s.json" % (where, connection)])
+            missing.append([name, "", "", "", "", "report missing: no %s/%s.json" % (where, name)])
             continue
-        R, L, C = reference_network(decks[connection])
+        R, L, C = reference_network(decks[name])
         corners = {round(float(c["supply_v"]["vct"]), 6): c for c in report.get("corners", [])}
-        for source in GEN.BIASES if biases is None else biases:
+        for source in sweep if biases is None else [b for b in biases if b in sweep]:
             vctrl = vctrl_of(connection, source)
             corner = corners.get(round(source, 6))
             if corner is None:
-                missing.append([connection, "", source, vctrl, "", "unit not in the report"])
+                missing.append([name, "", source, vctrl, "", "unit not in the report"])
                 continue
             values = {}
             for m in corner.get("measurements", []):
@@ -249,7 +259,7 @@ def collect(decks, reports, where="reports", biases=None):
                     (zre, why_re), (zim, why_im) = (values.get("z%s_%s_%s" % (p, key, TAG[f]), (None, "not returned"))
                                                     for p in ("re", "im"))
                     if zre is None or zim is None:
-                        missing.append([connection, key, source, vctrl, ghz(f),
+                        missing.append([name, key, source, vctrl, ghz(f),
                                         "; ".join(w for w in (why_re, why_im) if w)])
                         continue
                     y = 1 / complex(zre, zim)
@@ -338,12 +348,12 @@ def write_tables(record, points, junction, endpoints, known, missing, control, i
               ["cell", "c_sub_3p3_f", "c_sub_0_f", "r_eff", "c_tied_3p3_f", "c_tied_0_f", "r_int", "q_sub_3p3",
                "q_sub_0", "g_sub_3p3_s", "g_sub_0_s", "verdict", "missing_points"], endpoints)
     write_csv(os.path.join(record, "known-answer.csv"), KNOWN_HEADER, known)
-    write_csv(os.path.join(record, "missing.csv"), ["connection", "cell", "source_v", "vctrl_v", "f_ghz", "reason"], missing)
+    write_csv(os.path.join(record, "missing.csv"), ["request", "cell", "source_v", "vctrl_v", "f_ghz", "reason"], missing)
     write_csv(os.path.join(record, "control-comparison.csv"),
               ["what", "f_ghz", "c_this_f", "c_ref_f", "c_diff_pct", "q_this", "q_ref", "q_diff_pct", "reference"], control)
     write_csv(os.path.join(record, "report-integrity.csv"),
-              ["connection", "file", "sha256_in_report", "sha256_of_file", "check", "status", "passed", "failed",
-               "errored", "corner_count"], integrity)
+              ["request", "connection", "file", "sha256_in_report", "sha256_of_file", "check", "status", "passed",
+               "failed", "errored", "corner_count"], integrity)
     with open(os.path.join(record, "summary.md"), "w") as f:
         f.write("| Cell | C_sub, 3.3 V (fF) | C_sub, 0 V (fF) | r_eff | Q_sub, 3.3 V | Q_sub, 0 V | G_sub, 3.3 V (uS) | "
                 "G_sub, 0 V (uS) | Against r_eff >= %s |\n|---|---:|---:|---:|---:|---:|---:|---:|---|\n" % clear)
@@ -387,7 +397,7 @@ def probe(decks, record, inst, card):
     """Tables for the local pre-flight probe (local-probe/*.json), if the record carries one: two one-unit
     requests run on this host's engine before a fleet submit, evidence that the deck runs on the real model and
     never an input to the verdict tables. Returns the summary's section for it."""
-    reports = {c: read_report(record, c, PROBE) for c in CONNECTIONS}
+    reports = {n: read_report(record, n, PROBE) for n in NAMES}
     if not any(reports.values()):
         return ""
     biases = sorted({round(float(c["supply_v"]["vct"]), 6) for r in reports.values() if r for c in r["corners"]})
@@ -399,15 +409,17 @@ def probe(decks, record, inst, card):
     write_csv(os.path.join(out, "known-answer.csv"), KNOWN_HEADER, known)
     write_csv(os.path.join(out, "junction.csv"), JUNCTION_HEADER, junction)
     env = []
-    for connection, report in reports.items():
-        e = report.get("environment", {}) if report else {}
+    for name, report in reports.items():
+        if report is None:
+            continue
+        e = report.get("environment", {})
         build = e.get("engine_build") or {}
-        env.append([connection, (e.get("backend") or {}).get("resolved"), e.get("engine_host"), e.get("engine_version"),
+        env.append([name, (e.get("backend") or {}).get("resolved"), e.get("engine_host"), e.get("engine_version"),
                     build.get("binary_sha256"), e.get("netlist_sha256"),
                     "/".join(o.get("sha256") or "?" for o in e.get("osdi_preload", [])),
                     (report.get("provenance") or {}).get("klt_version")])
     write_csv(os.path.join(out, "provenance.csv"),
-              ["connection", "backend", "engine_host", "engine_version", "ngspice_binary_sha256", "netlist_sha256",
+              ["request", "backend", "engine_host", "engine_version", "ngspice_binary_sha256", "netlist_sha256",
                "mosvar_osdi_sha256", "klt_version"], env)
     text = PROBE_TEXT.format(sources=", ".join("%g" % b for b in biases),
                              vctrls=", ".join("%g" % vctrl_of(SUBSTRATE, b) for b in biases),
@@ -421,11 +433,11 @@ def probe(decks, record, inst, card):
 def main(record):
     clear = r_clear()
     decks = read_decks(record)
-    inst = instances(decks[SUBSTRATE])
-    if sorted(inst) != sorted(CELLS) or geometries(decks[TIED]) != geometries(decks[SUBSTRATE]):
+    inst = instances(deck_of(decks, SUBSTRATE))
+    if sorted(inst) != sorted(CELLS) or geometries(deck_of(decks, TIED)) != geometries(deck_of(decks, SUBSTRATE)):
         sys.exit("reduce_bench.py: the two decks do not instantiate the same six cells")
     card = re.search(r"(?m)^\.model dsubw d .*$", decks["svar_overlay"]).group(0)
-    reports = {c: read_report(record, c) for c in CONNECTIONS}
+    reports = {n: read_report(record, n) for n in NAMES}
     points, known, missing = collect(decks, reports)
     junction = junction_table(points, inst, card)
     endpoints = endpoints_table(points, junction, missing, clear)

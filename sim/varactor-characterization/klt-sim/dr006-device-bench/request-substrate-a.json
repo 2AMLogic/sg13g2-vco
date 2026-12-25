@@ -25,13 +25,7 @@
     0.9,
     1.2,
     1.5,
-    1.65,
-    1.8,
-    2.1,
-    2.4,
-    2.7,
-    3.0,
-    3.3
+    1.65
    ]
   },
   "temperature_c": [
@@ -1025,7 +1019,7 @@
   }
  ],
  "options": {
-  "timeout_s": 900,
+  "timeout_s": 480,
   "keep_artifacts": true,
   "osdi_preload": [
    "$PDK_ROOT/ihp-sg13g2/libs.tech/ngspice/osdi/mosvar.osdi"

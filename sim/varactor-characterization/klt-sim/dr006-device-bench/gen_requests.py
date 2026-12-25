@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Write the DR-006 device bench (issue #637): two deck bodies, the overlaid varactor and two `klt sim` requests.
+"""Write the DR-006 device bench (issue #637): two deck bodies, the overlaid varactor and three `klt sim` requests.
 
 DR-006 "Decision (amended)" item 3 permits a bounded device bench before any campaign admission: probes P1-P5 with
 `mos_small` as the control, well-tied and substrate-connected, admittance against frequency and bias at TT / +27 C,
@@ -15,9 +15,12 @@ measurement list in one place:
   body-tied.spice          the committed testbench's wiring (tb_mos_varactor_vscan.spice.tmpl): G1 and G2 tied at the
                            hot node (0 V DC through the choke), W and bn tied to the source `vct`.
                            Oscillator Vctrl = 3.3 - the `vct` value.
-  request-{substrate,tied}.json   one `klt sim` request per connection: mos_tt, 27 C, `vct` over BIASES, one AC sweep,
-                           the `.meas` cards that return Re and Im of Z at the hot node of every cell and of the
-                           reference network at FREQS, and the corner timeout.
+  request-tied.json        the well-tied deck over BIASES: mos_tt, 27 C, one AC sweep, the `.meas` cards that return
+                           Re and Im of Z at the hot node of every cell and of the reference network at FREQS, and
+                           the corner timeout.
+  request-substrate-a.json the substrate-connected deck over the first seven biases (0 to 1.65 V), and
+  request-substrate-b.json over the last six (1.8 to 3.3 V): the same deck and the same measurements, the bias
+                           axis split in two so that each job's bound fits the fleet's whole-job ceiling (below).
 
 What is measured. A 1 A AC current source drives each cell's hot node, so Z(f) = v(h_<cell>) and
 Y = 1/Z: G = Re Y, B = Im Y, C = B / (2 pi f), Q = |B| / G, the impedance method of sim/varactor-characterization.
@@ -37,9 +40,14 @@ Operating point. The substrate-connected deck's DC solve does not converge by di
 ngspice-47 it falls through dynamic and true gmin stepping to source stepping, which completes, and that takes
 two to four minutes per unit on this engine (the reverse-biased `dsubw` junction is what makes it hard: with
 that one card removed from a scratch copy the same deck solves in about a second). The well-tied deck solves in
-under a second. No solver option is set and the deck is not altered for it; the corner timeout is TIMEOUT_S, four
-times the longest observed solve. Giving every corner its exact operating point as an `options.nodeset` hint was
-tried and did not help (still source stepping), so the requests carry no hint.
+under a second. No solver option is set and the deck is not altered for it; the corner timeout is TIMEOUT_S, more
+than twice the longest observed solve. Giving every corner its exact operating point as an `options.nodeset` hint
+was tried and did not help (still source stepping), so the requests carry no hint.
+
+Job bound. klt bounds a batch job by timeout_s x units + 120 s, a fully serial upper bound, and the fleet kills a
+job at its whole-job ceiling of 3600 s. Thirteen substrate-connected units at 480 s would exceed it, so that
+connection's bias axis is split in two; the well-tied request, at 120 s a corner, fits whole. verify() checks every
+request's bound against FLEET_JOB_CEILING_S.
 
 Frequency axis. The AC sweep is linear, 201 points from 0.1 to 20.1 GHz in 0.1 GHz steps, and every FREQS entry is
 on that grid, so each `AT=` lands on a simulated point rather than between two.
@@ -77,11 +85,16 @@ RAIL_V = 3.3
 AC_ARGS = "lin 201 1e8 2.01e10"
 FREQS_HZ = [0.5e9, 1e9, 2e9, 3e9, 4e9, 4.5e9, 5e9, 5.5e9, 6e9, 7e9, 8e9, 10e9, 15e9, 20e9]
 TEMPERATURE_C = [27]
-TIMEOUT_S = 900
 LIB = "libs.tech/ngspice/models/cornerMOShv.lib"
 OSDI = "$PDK_ROOT/ihp-sg13g2/libs.tech/ngspice/osdi/mosvar.osdi"
 SUBSTRATE, TIED = "substrate", "tied"
 CONNECTIONS = (SUBSTRATE, TIED)
+TIMEOUT_S = {SUBSTRATE: 480, TIED: 120}
+FLEET_JOB_CEILING_S = 3600   # the batch fleet's max_job_seconds: a job still running there is killed
+JOB_OVERHEAD_S = 120         # klt's job bound is timeout_s x units + this
+SPLIT = 7                   # biases per substrate-connected request: the first seven, then the rest
+REQUESTS = (("substrate-a", SUBSTRATE, BIASES[:SPLIT]), ("substrate-b", SUBSTRATE, BIASES[SPLIT:]),
+            ("tied", TIED, BIASES))
 REF_NODE = "ref"
 
 HEAD = {
@@ -125,16 +138,14 @@ def load_module(name, path):
 def ref_cards():
     """The `cards` section of sim/testbench-common/ref-network.inc: its non-comment lines, verbatim."""
     out, on = [], False
-    with open(REF_NETWORK) as f:
-        for line in f:
-            text = line.rstrip("\n")
-            if text == "* @@ref-network:cards@@":
-                on = True
-                continue
-            if on and text.startswith("* @@ref-network:"):
-                break
-            if on and text.strip() and not text.startswith("*"):
-                out.append(text)
+    for line in read(REF_NETWORK).split("\n"):
+        if line == "* @@ref-network:cards@@":
+            on = True
+            continue
+        if on and line.startswith("* @@ref-network:"):
+            break
+        if on and line.strip() and not line.startswith("*"):
+            out.append(line)
     if len(out) != 4:
         sys.exit("gen_requests.py: expected four cards in %s's cards section, found %d" % (REF_NETWORK, len(out)))
     return out
@@ -226,35 +237,45 @@ def body(connection):
     return "\n".join(lines + TAIL + ref_cards()) + "\n"
 
 
-def request(connection):
+def request(name, connection, biases):
     return {
         "netlist": "body-%s.spice" % connection,
         "engine": "ngspice",
         "models": {"pdk": "ihp-sg13g2", "lib": LIB},
         "corners": {
             "process": [{"name": "mos_tt", "sections": [{"section": "mos_tt", "lib": LIB}]}],
-            "supply_v": {"vct": BIASES},
+            "supply_v": {"vct": biases},
             "temperature_c": TEMPERATURE_C,
         },
         "analysis": {"kind": "ac", "args": AC_ARGS},
         "measurements": measurements(),
-        "options": {"timeout_s": TIMEOUT_S, "keep_artifacts": True, "osdi_preload": [OSDI]},
+        "options": {"timeout_s": TIMEOUT_S[connection], "keep_artifacts": True, "osdi_preload": [OSDI]},
     }
+
+
+def job_bound_s(name, connection, biases):
+    return TIMEOUT_S[connection] * len(biases) * len(TEMPERATURE_C) + JOB_OVERHEAD_S
 
 
 def outputs():
-    return {
-        "svar_overlay.spice": read(OVERLAY_SRC),
-        "body-%s.spice" % SUBSTRATE: body(SUBSTRATE),
-        "body-%s.spice" % TIED: body(TIED),
-        "request-%s.json" % SUBSTRATE: json.dumps(request(SUBSTRATE), indent=1) + "\n",
-        "request-%s.json" % TIED: json.dumps(request(TIED), indent=1) + "\n",
-    }
+    out = {"svar_overlay.spice": read(OVERLAY_SRC),
+           "body-%s.spice" % SUBSTRATE: body(SUBSTRATE),
+           "body-%s.spice" % TIED: body(TIED)}
+    for name, connection, biases in REQUESTS:
+        out["request-%s.json" % name] = json.dumps(request(name, connection, biases), indent=1) + "\n"
+    return out
 
 
 def verify(outdir):
     """Fail unless what is on disk is the bench this file describes. Called after every write and by --check."""
     cross_check_cells()
+    covered = {c: sorted(x for _, d, biases in REQUESTS if d == c for x in biases) for c in CONNECTIONS}
+    if any(covered[c] != BIASES for c in CONNECTIONS) or len(set(covered[SUBSTRATE])) != len(BIASES):
+        sys.exit("gen_requests.py: REQUESTS must cover BIASES exactly once, per connection")
+    for name, connection, biases in REQUESTS:
+        if job_bound_s(name, connection, biases) > FLEET_JOB_CEILING_S:
+            sys.exit("gen_requests.py: request-%s.json's job bound %d s exceeds the fleet's %d s ceiling"
+                     % (name, job_bound_s(name, connection, biases), FLEET_JOB_CEILING_S))
     card = load_module("svaricap_overlay", os.path.join(SIM, "tools", "svaricap_overlay.py")).overlaid_card()
     check = load_module("check_decks", CHECK_DECKS)
     for connection in CONNECTIONS:
@@ -273,30 +294,31 @@ def verify(outdir):
     names = [m["name"] for m in meas]
     if len(set(names)) != len(names) or len(meas) != 2 * len(FREQS_HZ) * (len(CELLS) + 1):
         sys.exit("gen_requests.py: measurement names are not unique or not complete")
-    for connection in CONNECTIONS:
-        with open(os.path.join(outdir, "request-%s.json" % connection)) as f:
+    for name, connection, biases in REQUESTS:
+        with open(os.path.join(outdir, "request-%s.json" % name)) as f:
             req = json.load(f)
-        want = request(connection)
+        want = request(name, connection, biases)
         want["measurements"] = meas
         if req != want:
-            sys.exit("gen_requests.py: request-%s.json is not what this file writes" % connection)
-        text = read(os.path.join(outdir, req["netlist"]))
+            sys.exit("gen_requests.py: request-%s.json is not what this file writes" % name)
+    for connection in CONNECTIONS:
+        text = read(os.path.join(outdir, "body-%s.spice" % connection))
         for key, w, l, nx, _ in CELLS:
             inst = [x for x in text.split("\n") if x.startswith("Xdut_%s " % key)]
             pins = ["vct", "h_" + key, "vct", "0"] if connection == SUBSTRATE else ["h_" + key, "vct", "h_" + key, "vct"]
             if len(inst) != 1 or inst[0].split()[1:] != pins + ["svar_loc", "w=" + um(w), "l=" + um(l), "Nx=%d" % nx]:
-                sys.exit("gen_requests.py: %s: cell %s is not instantiated once, as designed" % (req["netlist"], key))
+                sys.exit("gen_requests.py: body-%s.spice: cell %s is not instantiated once, as designed" % (connection, key))
         for m in meas:
             if not m["spice"].startswith(".meas ac %s FIND " % m["name"]) or " AT=" not in m["spice"]:
                 sys.exit("gen_requests.py: measurement %s is not a FIND card at one frequency" % m["name"])
         if ".meas" in text:
-            sys.exit("gen_requests.py: %s carries a .meas card; the request owns them" % req["netlist"])
+            sys.exit("gen_requests.py: body-%s.spice carries a .meas card; the requests own them" % connection)
         if text.count(SOURCE) != 1 or text.count(INCLUDE) != 1 or text.count("sg13_hv_svaricap") != 0:
-            sys.exit("gen_requests.py: %s: source, overlay include or stock-subckt count is wrong" % req["netlist"])
+            sys.exit("gen_requests.py: body-%s.spice: source, overlay include or stock-subckt count is wrong" % connection)
         if (text.count(WELL_BIAS) == 1) != (connection == SUBSTRATE) or text.count("\nIref 0 ref dc 0 ac 1\n") != 1:
-            sys.exit("gen_requests.py: %s: the well bias or the reference network is not as designed" % req["netlist"])
+            sys.exit("gen_requests.py: body-%s.spice: the well bias or the reference network is not as designed" % connection)
         if len(text.split("\nIin_")) - 1 != len(CELLS) or len(text.split("\nLh_")) - 1 != len(CELLS):
-            sys.exit("gen_requests.py: %s: one drive and one choke per cell expected" % req["netlist"])
+            sys.exit("gen_requests.py: body-%s.spice: one drive and one choke per cell expected" % connection)
 
 
 def main(argv):
@@ -318,8 +340,8 @@ def main(argv):
         with open(os.path.join(a.out, name), "w") as f:
             f.write(text)
     verify(a.out)
-    units = len(BIASES) * len(TEMPERATURE_C) * len(CONNECTIONS)
-    print("wrote svar_overlay.spice, body-{substrate,tied}.spice and request-{substrate,tied}.json "
+    units = sum(len(biases) for _, _, biases in REQUESTS) * len(TEMPERATURE_C)
+    print("wrote svar_overlay.spice, body-{substrate,tied}.spice and request-{substrate-a,substrate-b,tied}.json "
           "(%d cells, %d measurements per unit, %d units)" % (len(CELLS), len(measurements()), units))
     return 0
 
