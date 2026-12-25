@@ -1,0 +1,324 @@
+"""Known-answer tests for the DR-006 device bench (issue #637): the decks and requests
+sim/varactor-characterization/klt-sim/dr006-device-bench/gen_requests.py writes, and
+reduce_bench.py's arithmetic on synthetic reports. No simulator, PDK, klt or network.
+"""
+import csv
+import json
+import math
+import os
+import shutil
+import tempfile
+import unittest
+
+from _loader import ROOT, load_module, run_script
+
+BENCH = "sim/varactor-characterization/klt-sim/dr006-device-bench"
+GEN = BENCH + "/gen_requests.py"
+REDUCE = BENCH + "/reduce_bench.py"
+STAGE3_OVERLAY = "sim/oscillator-core/klt-sim/supply-stage3/svar_overlay.spice"
+REF_NETWORK = "sim/testbench-common/ref-network.inc"
+RAIL = 3.3
+
+
+class GenRequestsTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.gen = load_module("dr006_gen_requests", GEN)
+        cls.overlay = load_module("svaricap_overlay", "sim/tools/svaricap_overlay.py")
+        cls.check = load_module("stage3_check_decks", "sim/oscillator-core/klt-sim/supply-stage3/check_decks.py")
+
+    def read(self, name):
+        with open(os.path.join(ROOT, BENCH, name)) as f:
+            return f.read()
+
+    def request(self, connection):
+        return json.loads(self.read("request-%s.json" % connection))
+
+    def test_committed_files_are_what_the_generator_writes(self):
+        proc = run_script(GEN, "--check")
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertIn("PASS 5 files", proc.stdout)
+
+    def test_generator_refuses_a_drifted_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for name in self.gen.outputs():
+                shutil.copy(os.path.join(ROOT, BENCH, name), tmp)
+            path = os.path.join(tmp, "body-tied.spice")
+            with open(path, "a") as f:
+                f.write("* a hand edit\n")
+            proc = run_script(GEN, "--out", tmp, "--check")
+            self.assertEqual(proc.returncode, 1)
+            self.assertIn("FAIL body-tied.spice", proc.stdout)
+
+    def test_overlay_is_stage3_file_on_the_sanctioned_card(self):
+        self.assertEqual(self.read("svar_overlay.spice"), open(os.path.join(ROOT, STAGE3_OVERLAY)).read())
+        cards = [l for l in self.read("svar_overlay.spice").split("\n") if l.startswith(".model dsubw")]
+        self.assertEqual(cards, [self.overlay.overlaid_card()])
+        self.assertIn("vj = 0.3357", cards[0])
+        self.assertNotIn("tnom", cards[0])
+
+    def test_both_decks_pass_the_stage3_overlay_check(self):
+        for connection in self.gen.CONNECTIONS:
+            ok, reasons, summary = self.check.check(os.path.join(ROOT, BENCH, "body-%s.spice" % connection),
+                                                    self.overlay.overlaid_card())
+            self.assertTrue(ok, reasons)
+            self.assertEqual(summary, "6 on svar_loc")
+            self.assertNotIn("sg13_hv_svaricap", self.read("body-%s.spice" % connection))
+
+    def test_cells_are_the_dr006_screen_tables(self):
+        screen = load_module("dr006_screen_tables", "sim/tank-screen/dr006_screen.py")
+        want = {"small": screen.GEOM["mos_small"]}
+        want.update((k.lower(), v) for k, v in screen.PROBES.items())
+        names = [c[0] for c in self.gen.CELLS]
+        self.assertEqual(names[0], "small")
+        self.assertEqual(sorted(names[1:]), sorted(k for k in want if k != "small"))
+        for key, w, l, nx, ny in self.gen.CELLS:
+            g = want[key]
+            self.assertEqual((w, l, nx, ny), (g["w"], g["l"], g["Nx"], g["Ny"]), key)
+
+    def test_requests(self):
+        grid = self.gen.ac_grid()
+        for connection in self.gen.CONNECTIONS:
+            req = self.request(connection)
+            self.assertEqual(req["netlist"], "body-%s.spice" % connection)
+            self.assertEqual(req["corners"]["supply_v"], {"vct": self.gen.BIASES})
+            self.assertEqual(req["corners"]["temperature_c"], [27])
+            self.assertEqual([p["name"] for p in req["corners"]["process"]], ["mos_tt"])
+            self.assertEqual(req["analysis"], {"kind": "ac", "args": self.gen.AC_ARGS})
+            self.assertNotIn("engine_version", req)
+            self.assertEqual(req["options"]["osdi_preload"], ["$PDK_ROOT/ihp-sg13g2/libs.tech/ngspice/osdi/mosvar.osdi"])
+            names = [m["name"] for m in req["measurements"]]
+            self.assertEqual(len(names), len(set(names)))
+            self.assertEqual(len(names), 2 * len(self.gen.FREQS_HZ) * (len(self.gen.CELLS) + 1))
+            for m in req["measurements"]:
+                at = float(m["spice"].split("AT=")[1])
+                self.assertTrue(m["spice"].startswith(".meas ac %s FIND v" % m["name"]))
+                self.assertIn(at, grid, m["spice"])
+                self.assertEqual(m["unit"], "ohm")
+            for f in self.gen.FREQS_HZ:
+                self.assertIn(f, grid)
+        # the bias set is the committed nine points made symmetric about 1.65 V, so J pairs at every bias
+        committed = [0.0, 0.3, 0.6, 0.9, 1.2, 1.8, 2.4, 3.0, 3.3]
+        self.assertTrue(set(committed) <= set(self.gen.BIASES))
+        self.assertEqual(sorted(round(RAIL - v, 6) for v in self.gen.BIASES), self.gen.BIASES)
+
+    def test_bodies_wire_the_two_connections(self):
+        cards = []
+        on = False
+        with open(os.path.join(ROOT, REF_NETWORK)) as f:
+            for line in f:
+                line = line.rstrip("\n")
+                if line == "* @@ref-network:cards@@":
+                    on = True
+                    continue
+                if on and line.startswith("* @@ref-network:"):
+                    break
+                if on and line.strip() and not line.startswith("*"):
+                    cards.append(line)
+        for connection in self.gen.CONNECTIONS:
+            text = self.read("body-%s.spice" % connection)
+            self.assertEqual(text.count(".include svar_overlay.spice"), 1)
+            self.assertEqual(text.count("Vct vct 0 dc 0 ac 0"), 1)
+            self.assertEqual(text.split("\n")[-5:-1], cards)
+            self.assertEqual(text.count("\nIin_"), len(self.gen.CELLS))
+            self.assertEqual(text.count("\nLh_"), len(self.gen.CELLS))
+            self.assertEqual((text.count("Vwbias wbias 0 dc 3.3 ac 0") == 1), connection == "substrate")
+            for key, w, l, nx, _ in self.gen.CELLS:
+                inst = [x for x in text.split("\n") if x.startswith("Xdut_%s " % key)]
+                self.assertEqual(len(inst), 1)
+                pins = inst[0].split()[1:5]
+                tail = inst[0].split()[5:]
+                if connection == "substrate":   # gates on vct, well on the hot node, bn on the substrate
+                    self.assertEqual(pins, ["vct", "h_" + key, "vct", "0"])
+                else:                           # gates on the hot node, well and bn on the source
+                    self.assertEqual(pins, ["h_" + key, "vct", "h_" + key, "vct"])
+                self.assertEqual(tail, ["svar_loc", "w=%se-6" % ("%g" % (w * 1e6)), "l=%se-6" % ("%g" % (l * 1e6)), "Nx=%d" % nx])
+                self.assertIn("\nIin_%s 0 h_%s dc 0 ac 1\n" % (key, key), text)
+
+
+class ReduceBenchTests(unittest.TestCase):
+    """A complete synthetic record whose admittances are designed, so every reduced quantity has a closed form."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.gen = load_module("dr006_gen_requests_reduce", GEN)
+        cls.reduce = load_module("dr006_reduce_bench", REDUCE)
+        cls.reduce.log = lambda message: None
+        # per cell: C_min, C_max of the core (oscillator 0 V and 3.3 V), its conductance, and a series R-J branch.
+        # Chosen so that small and p1 clear 1.427 with their junction and p2-p5 do not.
+        cls.cells = {key: ((10 + 2 * i) * 1e-15, (18 + 3 * i) * 1e-15, 1e-6 * (i + 1), 300.0 / (i + 1), (8 + i) * 1e-15)
+                     for i, key in enumerate(c[0] for c in cls.gen.CELLS)}
+
+    def core_y(self, key, vctrl, f):
+        cmin, cmax, g, _, _ = self.cells[key]
+        c = cmin + (cmax - cmin) * vctrl / RAIL
+        return complex(g, 2 * math.pi * f * c)
+
+    def junction_y(self, key, f):
+        _, _, _, r, j = self.cells[key]
+        return 1 / (r + 1 / (1j * 2 * math.pi * f * j))
+
+    def y(self, connection, key, source, f):
+        if key == self.reduce.REF:
+            return 1 / self.reduce.z_reference(f, 2.0, 1e-9, 100e-15)
+        vctrl = source if connection == "substrate" else RAIL - source
+        y = self.core_y(key, vctrl, f)
+        return y + self.junction_y(key, f) if connection == "substrate" else y
+
+    def report(self, connection, deck_sha, overlay_sha):
+        corners = []
+        for source in self.gen.BIASES:
+            measurements = []
+            for key in [c[0] for c in self.gen.CELLS] + [self.reduce.REF]:
+                for f in self.gen.FREQS_HZ:
+                    z = 1 / self.y(connection, key, source, f)
+                    for part, value in (("re", z.real), ("im", z.imag)):
+                        measurements.append({"name": "z%s_%s_%s" % (part, key, self.gen.ftag(f)), "unit": "ohm",
+                                             "value": value, "status": "pass"})
+            corners.append({"corner_id": "mos_tt/%.3fV/27C" % source, "status": "pass",
+                            "supply_v": {"vct": source}, "temperature_c": 27, "measurements": measurements})
+        return {"status": "pass", "corner_count": len(corners), "passed": len(corners), "failed": 0, "errored": 0,
+                "environment": {"netlist_sha256": deck_sha, "netlist_closure": [
+                    {"path": "body-%s.spice" % connection, "sha256": deck_sha},
+                    {"path": "svar_overlay.spice", "sha256": overlay_sha}]},
+                "corners": corners}
+
+    def record(self, tmp, mutate=None):
+        """A synthetic record dir: the bench's decks, and the designed reports unless `mutate` changes them."""
+        record = os.path.join(tmp, self.id().rsplit(".", 1)[1])
+        decks, reports_dir = os.path.join(record, "decks"), os.path.join(record, "reports")
+        os.makedirs(decks)
+        os.makedirs(reports_dir)
+        for connection in self.gen.CONNECTIONS:
+            shutil.copy(os.path.join(ROOT, BENCH, "body-%s.spice" % connection), os.path.join(decks, "%s.spice" % connection))
+        shutil.copy(os.path.join(ROOT, BENCH, "svar_overlay.spice"), decks)
+        overlay_sha = self.reduce.sha256(os.path.join(decks, "svar_overlay.spice"))
+        reports = {c: self.report(c, self.reduce.sha256(os.path.join(decks, "%s.spice" % c)), overlay_sha)
+                   for c in self.gen.CONNECTIONS}
+        if mutate:
+            mutate(reports)
+        for connection, rep in reports.items():
+            if rep is not None:
+                with open(os.path.join(reports_dir, connection + ".json"), "w") as f:
+                    json.dump(rep, f)
+        return record
+
+    def rows(self, record, name):
+        with open(os.path.join(record, name)) as f:
+            return list(csv.DictReader(f))
+
+    def test_complete_record_reduces_to_the_designed_quantities(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            record = self.record(tmp)
+            self.assertEqual(self.reduce.main(record), 0)
+            junction, endpoints = self.rows(record, "junction.csv"), self.rows(record, "endpoints.csv")
+            self.assertEqual(len(junction), len(self.gen.CELLS) * len(self.gen.BIASES))
+            for row in junction:
+                key, vctrl = row["cell"], float(row["vctrl_v"])
+                _, _, _, r, j = self.cells[key]
+                w = 2 * math.pi * self.reduce.F_EVAL_HZ
+                j_eff = (1 / (r + 1 / (1j * w * j))).imag / w        # the series R-J branch the measurement sees
+                self.assertAlmostEqual(float(row["j_f"]) / j_eff, 1.0, places=9)
+                self.assertAlmostEqual(float(row["g_j_s"]), (1 / (r + 1 / (1j * w * j))).real, delta=1e-18)
+                self.assertAlmostEqual(float(row["q_j"]), (1 / (r + 1 / (1j * w * j))).imag
+                                       / (1 / (r + 1 / (1j * w * j))).real, places=9)
+                self.assertAlmostEqual(float(row["c_sub_f"]), (self.core_y(key, vctrl, self.reduce.F_EVAL_HZ)
+                                                                + self.junction_y(key, self.reduce.F_EVAL_HZ)).imag / w, delta=1e-20)
+                self.assertAlmostEqual(float(row["c_tied_f"]), self.core_y(key, RAIL - float(row["tied_source_v"]),
+                                                                         self.reduce.F_EVAL_HZ).imag / w, delta=1e-20)
+            for row in endpoints:
+                key = row["cell"]
+                cmin, cmax, _, r, j = self.cells[key]
+                w = 2 * math.pi * self.reduce.F_EVAL_HZ
+                j_eff = (1 / (r + 1 / (1j * w * j))).imag / w
+                self.assertAlmostEqual(float(row["c_sub_3p3_f"]), cmax + j_eff, delta=1e-20)
+                self.assertAlmostEqual(float(row["c_sub_0_f"]), cmin + j_eff, delta=1e-20)
+                self.assertAlmostEqual(float(row["r_eff"]), (cmax + j_eff) / (cmin + j_eff), places=12)
+                self.assertAlmostEqual(float(row["r_int"]), cmax / cmin, places=12)
+                want = "meets" if (cmax + j_eff) / (cmin + j_eff) >= 1.427 else "misses"
+                self.assertEqual(row["verdict"], want)
+                self.assertEqual(row["missing_points"], "0")
+                g = self.cells[key][2] + (1 / (r + 1 / (1j * w * j))).real
+                self.assertAlmostEqual(float(row["q_sub_3p3"]), w * (cmax + j_eff) / g, places=9)
+            self.assertEqual(self.rows(record, "missing.csv"), [])
+            known = self.rows(record, "known-answer.csv")
+            self.assertEqual(len(known), 2 * len(self.gen.BIASES) * len(self.gen.FREQS_HZ))
+            self.assertTrue(all(float(k["g_err_pct_of_y"]) < 1e-6 and float(k["b_err_pct_of_y"]) < 1e-6 for k in known))
+            integrity = self.rows(record, "report-integrity.csv")
+            self.assertEqual([i["check"] for i in integrity], ["match"] * 4)
+            with open(os.path.join(record, "summary.md")) as f:
+                self.assertIn("Missing or failed points: 0.", f.read())
+
+    def test_threshold_is_the_directed_ratio_at_1_427(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            record = self.record(tmp)
+            self.reduce.main(record)
+            verdicts = {r["cell"]: r["verdict"] for r in self.rows(record, "endpoints.csv")}
+            # the junction dilutes every core ratio: r_eff < r_int, so a cell with r_int above 1.427 can still miss
+            self.assertEqual(verdicts["small"], "meets")
+            self.assertEqual(verdicts["p1"], "meets")
+            self.assertEqual({verdicts[k] for k in ("p2", "p3", "p4", "p5")}, {"misses"})
+            for row in self.rows(record, "endpoints.csv"):
+                self.assertLess(float(row["r_eff"]), float(row["r_int"]))
+
+    def missing_unit(self, reports):
+        reports["tied"]["corners"] = [c for c in reports["tied"]["corners"] if abs(c["supply_v"]["vct"] - 1.2) > 1e-9]
+        bad = next(m for m in reports["substrate"]["corners"][0]["measurements"] if m["name"] == "zim_p3_5g")
+        bad.update(status="failed", value=float("nan"))
+
+    def test_a_missing_point_is_listed_and_its_cells_stay_open(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            record = self.record(tmp, self.missing_unit)
+            self.assertEqual(self.reduce.main(record), 1)
+            missing = self.rows(record, "missing.csv")
+            # one row for the dropped unit and one for the failed scalar, each naming its point
+            self.assertEqual(sorted((m["connection"], m["source_v"], m["f_ghz"], m["reason"]) for m in missing),
+                             sorted([("tied", "1.2", "", "unit not in the report"),
+                                     ("substrate", "0.0", "5.00", "measurement zim_p3_5g failed")]))
+            verdicts = {r["cell"]: (r["verdict"], r["missing_points"]) for r in self.rows(record, "endpoints.csv")}
+            # J pairs every cell with the dropped tied unit, so every cell is open; p3 also has the failed scalar
+            self.assertEqual(verdicts["small"], ("open", "1"))
+            self.assertEqual(verdicts["p3"], ("open", "2"))
+            self.assertTrue(all(v[0] == "open" for v in verdicts.values()))
+            with open(os.path.join(record, "summary.md")) as f:
+                self.assertIn("Missing or failed points: 2.", f.read())
+
+    def test_no_report_leaves_every_cell_open(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            record = self.record(tmp, lambda reports: reports.__setitem__("substrate", None))
+            self.assertEqual(self.reduce.main(record), 1)
+            missing = self.rows(record, "missing.csv")
+            self.assertEqual(len(missing), 1)
+            self.assertEqual(missing[0]["reason"], "report missing: no reports/substrate.json")
+            self.assertTrue(all(r["verdict"] == "open" and r["r_eff"] == "" for r in self.rows(record, "endpoints.csv")))
+            self.assertEqual(self.rows(record, "report-integrity.csv")[0]["check"], "no report")
+
+    def test_wrong_reference_fails_the_known_answer(self):
+        def perturb(reports):
+            m = next(m for m in reports["tied"]["corners"][3]["measurements"] if m["name"] == "zre_ref_5g")
+            m["value"] *= 1.05          # Re Z is a small part of |Z| at 5 GHz: 1 % of it would stay inside 0.1 %
+        with tempfile.TemporaryDirectory() as tmp:
+            record = self.record(tmp, perturb)
+            self.assertEqual(self.reduce.main(record), 1)
+            bad = [k for k in self.rows(record, "known-answer.csv") if float(k["g_err_pct_of_y"]) > 0.1]
+            self.assertEqual([(k["connection"], k["source_v"], k["f_ghz"]) for k in bad], [("tied", "0.9", "5.00")])
+            self.assertEqual(self.rows(record, "missing.csv"), [])   # the data is all there; the check failed
+
+    def test_report_of_another_deck_is_a_mismatch(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            record = self.record(tmp, lambda reports: reports["tied"]["environment"].__setitem__("netlist_sha256", "0" * 64))
+            self.reduce.main(record)
+            checks = self.rows(record, "report-integrity.csv")
+            self.assertEqual([c["check"] for c in checks], ["match", "match", "MISMATCH", "MISMATCH"])
+
+    def test_deck_pair_must_agree(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            record = self.record(tmp)
+            with open(os.path.join(record, "decks", "tied.spice"), "a") as f:
+                f.write("Xdut_extra h vct h vct svar_loc w=3.74e-6 l=0.3e-6 Nx=1\n")
+            with self.assertRaises(SystemExit):
+                self.reduce.main(record)
+
+
+if __name__ == "__main__":
+    unittest.main()
