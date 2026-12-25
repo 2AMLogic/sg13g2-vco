@@ -168,4 +168,34 @@ check "one comparison per mixed-process point and row" \
 check "a duplicated nominal point fails the stage-3 report" "$?" "1"
 check "no partial stage-3 report left behind" "$(ls "${W}"/cross-dup.csv "${W}"/.supply-stage2.* 2>/dev/null | wc -l | tr -d ' ')" "0"
 check "the duplicated stage-3 lookup is named" "$(grep -c 'error: row1 stage-1 curve tt_typ_typ -40 3.300 V: not exactly one matching row' "${W}/cross-dup.err")" "1"
+
+# Stage 3 with the tail extrema (issue #634): the same known-answer units at both rails, a tail
+# minimum added to every unit of every sub-corner curve but one (tt_typ_typ at -40 C, 2.970 V,
+# as a stage-2 vertex arrives). Sub-corner units: Vpp 0.35 V at 2.970 V, 0.62 V at 3.630 V;
+# tail 1.3..1.5 V, so VCE is 1.7575 V at 2.970 V and 2.485 V at 3.630 V. Every other curve of the
+# cross is the nominal copy with no tail value, hence NOT GRADED.
+awk -F, -v OFS=, 'NR == 1 { print $0, "vtail_min_V", "vtail_max_V"; next }
+  $1 == "tt_typ_typ" && $3 == -40 && $9 == 2.970 { print $0, "", ""; next }
+  { print $0, "1.3", "1.5" }' "${W}/u2.csv" > "${W}/u3.csv"
+python3 -I "${EXPERIMENT_DIR}/grade_fleet_grid.py" "${W}/u3.csv" "${W}/g3.csv" > /dev/null
+# every point the stage-3 report looks up: the synthetic sub-corner curves, and nominal copies for the rest
+awk -F, 'FNR == 1 { if (NR == 1) print; next }
+  NR == FNR { have[$1 FS $2 FS $20] = 1; print; next }
+  !(($1 FS $2 FS $20) in have) { print $0 ",nan,nan" }' "${W}/g3.csv" "${W}/all-curves.csv" > "${W}/all-tail.csv"
+"${EXPERIMENT_DIR}/report_supply_stage2_fleet.sh" --stage3 "${g1}" "${m1}" \
+  "${W}/all-tail.csv" "${W}/all-ladders.csv" "${W}/tail.csv" > "${W}/tail.out"
+check "stage-3 report with tail extrema" "$?" "0"
+check "OVERALL counts the off-nominal verdicts" \
+  "$(sed 's/.*(row 4/(row 4/' "${W}/tail.out")" \
+  "(row 4 is not carried by the fleet path; row 7 compliance has no stage-to-stage comparison, the nominal rail having no cycle minimum of V(TAIL); off-nominal curves: MET=8 NOT MET=9 WITHIN SAMPLING BOUND=0 INCOMPLETE=0 NOT GRADED=253)"
+rc() { awk -F, -v p="$1" -v r="$2" -v t="$3" '$1 == p && $2 == r && $3 == t && $4 == "row7_compliance" { print }' "${W}/tail.csv"; }
+check "margin of a compliant point" "$(rc tt_typ_typ 2.970 27 | cut -d, -f5,6,9,10 ; rc tt_typ_typ 2.970 27 | awk -F, '{ print ($8 > 0.44 && $8 < 0.4426) }')" \
+  $'-,nan,INSUFFICIENT,off-nominal MET; no nominal-rail cycle minimum of V(TAIL) to compare\n1'
+check "margin of a point over the limit" "$(rc tt_typ_typ 3.630 27 | awk -F, '{ print ($8 < -0.285 && $8 > -0.287), $9, $10 }')" \
+  "1 INSUFFICIENT off-nominal NOT MET; no nominal-rail cycle minimum of V(TAIL) to compare"
+check "a vertex without the measurement" "$(rc tt_typ_typ 2.970 -40 | cut -d, -f7,8,10)" \
+  "-,nan,off-nominal NOT GRADED; no nominal-rail cycle minimum of V(TAIL) to compare"
+"${EXPERIMENT_DIR}/report_supply_stage2_fleet.sh" "${W}/g1.csv" "${W}/m1.csv" "${W}/g3.csv" "${W}/m2.csv" "${W}/tail-s2.csv" > "${W}/tail-s2.out"
+check "stage-2 report is unaffected by the tail columns" \
+  "$(cat "${W}/tail-s2.out"; cmp -s "${W}/out.csv" "${W}/tail-s2.csv" && echo same)" "$(cat "${W}/out.txt")"$'\nsame'
 exit "${FAIL}"

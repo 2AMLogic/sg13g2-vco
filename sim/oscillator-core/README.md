@@ -262,8 +262,11 @@ Row 7 is ratified by DR-004 (d)/(e) and graded by `osc_emit_row7` /
 - **Fleet path (issue #50).** The graded record's swing comes from `.meas`
   maxima and minima over the settled window: MET at all 135 stage-1 points,
   **NOT MET at 2.970 V / 125 °C** in stage 2 (0.368–0.376 V). The compliance
-  half is **not graded there** — the fleet report carries no cycle minimum of
-  `V(TAIL)` — and stays owed to a run that keeps its traces.
+  half is **not graded in the committed records** — their requests measured no
+  cycle minimum of `V(TAIL)`. The stage-3 requests carry it since issue #634,
+  and `grade_fleet_grid.py` grades compliance where it is present: at most 252
+  of the 270 off-nominal curves, since the 18 stage-2 vertices and the nominal
+  rail were measured without it.
 - **Rail identity** (issue #119): `osc_emit_row7` takes an optional rail (7th
   argument), exactly like `osc_emit_tuning`. A points CSV with a `vsup_v`
   column requires it and only that rail's rows are graded; a rail-less CSV
@@ -656,7 +659,7 @@ measured bounds in
   an operator ruling.
 
 Grading tools: `merge_fleet_units.py` (per-unit table from fleet reports),
-`grade_fleet_grid.py` (rows 1/2/3/7 swing/8; known-answer check
+`grade_fleet_grid.py` (rows 1/2/3/7/8, row 7 compliance only where the tail extrema were measured; known-answer check
 `tests/test_grade_fleet_grid.sh`), `grade_margin_fleet.sh` (row 6 from the
 returned traces), `report_supply_stage2_fleet.sh` (DR-004 escalation on the
 fleet CSVs, with the same `s2_status`).
@@ -759,7 +762,7 @@ vertices *aggregate* (SLOW = `ss`/`hbt_wcs`/`cap_wcs`, TYP =
 | `run_supply_stage2.sh` | rows 1/6/7/8 driver (`--list`/`--check` need no PDK; a real run is a ~27 CPU-hour fleet job -- **not for a shared dispatch host**) |
 | `../phase-noise/run_supply_stage2.sh` | row 4: the existing ISF pilot per sub-corner via `PILOT_*` overrides (~14 CPU-hours) |
 | `report_supply_stage2.sh` | PDK-free report: per-point row results, comparison with the matching stage-1 margin, `ESCALATION_REQUIRED` / `NO_ESCALATION` / `INSUFFICIENT`; row 7 as two separate comparisons (swing, compliance) |
-| `report_supply_stage2_fleet.sh` | the same rule (`s2_status`) on the CSVs of a fleet run — rows 1, 6, 7 swing and 8 only, since the fleet report carries neither row 4 nor `V(TAIL)`'s cycle minimum; it can read `ESCALATION_REQUIRED` or `INSUFFICIENT_EVIDENCE`, never `NO_ESCALATION` |
+| `report_supply_stage2_fleet.sh` | the same rule (`s2_status`) on the CSVs of a fleet run — compares rows 1, 6, 7 swing and 8; row 4 is not carried, and row 7 compliance has no stage-to-stage comparison (no nominal-rail cycle minimum of `V(TAIL)`), though `--stage3` shows the off-nominal margin where measured (issue #634); it can read `ESCALATION_REQUIRED` or `INSUFFICIENT_EVIDENCE`, never `NO_ESCALATION` |
 | `tests/test_supply_stage2.sh` | CI check (`method-check.yml`): enumeration, rails in decks, nominal reproducibility, rail identity, fixtures |
 
 **Rail parameterization.** `osc_bench.sh`'s `OSC_VSUP_V` (empty = nominal

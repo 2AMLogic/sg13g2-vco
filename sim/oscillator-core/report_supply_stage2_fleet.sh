@@ -21,11 +21,15 @@
 #                  both sides (the 8 margin corners only)
 #   row 7 swing    min complete-window Vpp_diff - 0.40 V (V)
 #   row 8          10 mW - large-signal core power at the band-centre Vctrl (mW)
-#   row 4, row 7 compliance   INSUFFICIENT: neither is carried by this path (row 4 is the
-#                  phase-noise ISF bench, issue #53; the fleet report has no cycle minimum of
-#                  V(TAIL)). The OVERALL line therefore reads ESCALATION_REQUIRED if any compared
-#                  (row, point) escalates, and INSUFFICIENT_EVIDENCE otherwise: from these inputs
-#                  alone it can never read NO_ESCALATION.
+#   row 4          INSUFFICIENT: not carried by this path (the phase-noise ISF bench, issue #53)
+#   row 7 compliance   INSUFFICIENT: there is no stage-to-stage comparison, because the nominal-rail
+#                  stage-1 reports have no cycle minimum of V(TAIL). With --stage3 and an
+#                  off-nominal graded CSV that carries it (issue #634), each point still shows its
+#                  off-nominal verdict and margin, 2.2 V - VCE_max upper value (V), and the OVERALL
+#                  line counts the verdicts. Points without the measurement (the stage-2 vertices)
+#                  are NOT GRADED. The OVERALL line therefore reads ESCALATION_REQUIRED if any
+#                  compared (row, point) escalates, and INSUFFICIENT_EVIDENCE otherwise: from these
+#                  inputs alone it can never read NO_ESCALATION.
 #
 # The bounds are osc_bench.sh's own (OSC_ROW*), read, never restated. Status
 # tokens are s2_status's own. A present but incomplete curve or a ladder with
@@ -114,6 +118,17 @@ minus() {
 }
 
 declare -A COUNT=()
+# Row 7 compliance is shown only on the stage-3 path, and only if its graded CSV measured it.
+tail_graded=0
+[[ ${stage} == 3 ]] && head -1 "${G2}" | tr ',' '\n' | grep -qx row7_vce_max_upper_V && tail_graded=1
+declare -A R7C=()
+# c_get <graded> <corner> <temp> <rail> -- "verdict,vce_max_upper" of that point, by column name
+c_get() {
+  awk -F, -v c="$2" -v t="$3" -v r="$4" '
+    NR == 1 { for (i = 1; i <= NF; i++) col[$i] = i; next }
+    $1 == c && $2 == t && $col["vsup_v"] == r { row = $col["row7_bvceo_compliance"] "," $col["row7_vce_max_upper_V"]; n++ }
+    END { if (n != 1) exit 3; print row }' "$1"
+}
 # The report is assembled beside its destination and moved into place only when
 # every lookup succeeded: a failed one leaves no half report under a record name.
 tmp="$(mktemp "$(dirname "${OUT}")/.supply-stage2.XXXXXX")"
@@ -139,7 +154,16 @@ while read -r proc rail temp mos cap hbt; do
        "p_core=${p2}mW" "$(minus "${P8_MW}" "${p2}")" "-"
   # ---- rows this path does not carry
   emit "${proc}" "${rail}" "${temp}" row4 - nan - nan "not on this path: phase-noise ISF bench (issue #53)"
-  emit "${proc}" "${rail}" "${temp}" row7_compliance - nan - nan "not on this path: no cycle minimum of V(TAIL)"
+  if (( tail_graded )); then
+    comp="$(must "row7 compliance stage-3 curve ${c} ${temp} ${r} V" c_get "${G2}" "${c}" "${temp}" "${r}")"
+    IFS=, read -r verdict vup <<< "${comp}"
+    R7C[${verdict}]=$(( ${R7C[${verdict}]:-0} + 1 ))
+    value=-; [[ "${vup}" != nan ]] && value="vce_max_upper=${vup}V"
+    emit "${proc}" "${rail}" "${temp}" row7_compliance - nan "${value}" "$(minus "${OSC_ROW7_BVCEO_MIN_V}" "${vup}")" \
+         "off-nominal ${verdict}; no nominal-rail cycle minimum of V(TAIL) to compare"
+  else
+    emit "${proc}" "${rail}" "${temp}" row7_compliance - nan - nan "not on this path: no cycle minimum of V(TAIL)"
+  fi
 done <<< "${curves}"
 
 while read -r proc rail temp mos cap hbt; do
@@ -156,4 +180,8 @@ elif (( ins > 0 )); then overall=INSUFFICIENT_EVIDENCE
 else overall=NO_ESCALATION; fi
 mv "${tmp}" "${OUT}"
 trap - EXIT
-echo "OVERALL ${overall}: ESCALATION_REQUIRED=${esc} NO_ESCALATION=${no} INSUFFICIENT=${ins} (row 4 and row 7 compliance are not carried by the fleet path)"
+carried="row 4 and row 7 compliance are not carried by the fleet path"
+if (( tail_graded )); then
+  carried="row 4 is not carried by the fleet path; row 7 compliance has no stage-to-stage comparison, the nominal rail having no cycle minimum of V(TAIL); off-nominal curves: MET=${R7C[MET]:-0} NOT MET=${R7C[NOT MET]:-0} WITHIN SAMPLING BOUND=${R7C[WITHIN SAMPLING BOUND]:-0} INCOMPLETE=${R7C[INCOMPLETE]:-0} NOT GRADED=${R7C[NOT GRADED]:-0}"
+fi
+echo "OVERALL ${overall}: ESCALATION_REQUIRED=${esc} NO_ESCALATION=${no} INSUFFICIENT=${ins} (${carried})"

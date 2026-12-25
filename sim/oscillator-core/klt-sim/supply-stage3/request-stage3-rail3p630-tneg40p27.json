@@ -780,6 +780,16 @@
    "name": "vtail_avg",
    "unit": "V",
    "spice": ".meas tran vtail_avg AVG v(tail) FROM=5n TO=10n"
+  },
+  {
+   "name": "vtail_min",
+   "unit": "V",
+   "spice": ".meas tran vtail_min MIN v(tail) FROM=5n TO=10n"
+  },
+  {
+   "name": "vtail_max",
+   "unit": "V",
+   "spice": ".meas tran vtail_max MAX v(tail) FROM=5n TO=10n"
   }
  ],
  "options": {

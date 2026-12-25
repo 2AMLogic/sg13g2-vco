@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Grade rows 1/2/3/7 (partial) and 8 from a fleet per-unit CSV (issues #94, #50).
+"""Grade rows 1/2/3/7 and 8 from a fleet per-unit CSV (issues #94, #50).
 
 Reads a records/*-units.csv (columns: process,vct_V,temp_C,status,
 t_10_periods_s,f_osc_GHz_from_10_periods,vdiff_pp_V,diagnostic_codes[,vsup_v,
@@ -7,9 +7,17 @@ isup_avg_A]) and applies the SAME bounds as osc_bench.sh (spec/target-spec.md
 rows 1,2,3,7,8), read from that file's OSC_ROW* literals -- the one copy
 .github/scripts/check-grader-spec-agreement.py checks against the spec -- and
 never restated here (issue #577). A curve is graded only when COMPLETE; anything else
-is INCOMPLETE, never graded on a partial curve. Row 7's BVCEO compliance needs
-the cycle minimum of V(TAIL), which the fleet report does not carry: NOT graded
-here.
+is INCOMPLETE, never graded on a partial curve.
+
+Row 7's BVCEO compliance, (VDD + Vpp_diff/4) - V(TAIL)_min <= OSC_ROW7_BVCEO_MIN_V,
+is graded when the CSV has vtail_min_V and vtail_max_V (issue #634), over the FULL
+Vctrl axis, not only W (DR-004 (e)). The sampling bound is osc_bench.sh's
+osc_row7_point with the tail frequency taken as 2 * f_osc (the fleet measures none):
+MET needs the upper value at or under the limit; a measured value under it whose
+upper value is not is WITHIN SAMPLING BOUND; a measured value over it is NOT MET,
+even on a partial curve; a missing, errored, duplicated or unexpected point, or a
+blank value, is otherwise INCOMPLETE. A curve with no tail value at all, and every
+curve of a CSV without the columns, is NOT GRADED.
 
 Columns 1-19 are issue #94's graded layout, unchanged. Columns 20-26 are
 appended (issue #50): vsup_v, the rail identity (a CSV without the column, or an
@@ -25,9 +33,14 @@ and carries the rule osc_emit_tuning applies: `row2` / `row2_stretch` read
 WITHIN QUANTIZATION FLOOR OF BOUND for a ratio inside the floor of its bound,
 never a bare pass or a clean miss there.
 
+Columns 28-29, row7_vce_max_V / row7_vce_max_upper_V (the measured VCE maximum and
+the one with the sampling bound), are written only when the input has the tail
+columns, so older CSVs re-grade byte for byte. Both are nan unless compliance was
+graded; on a NOT MET partial curve they cover the points that have values.
+
 Usage: grade_fleet_grid.py UNITS.csv OUT.csv
 """
-import csv, sys, collections, os, importlib.util
+import csv, math, sys, collections, os, importlib.util
 from fractions import Fraction
 
 # Loaded by path: this grader runs under python3 -I (isolated mode).
@@ -50,6 +63,7 @@ try:
     INL = bench_literal.bench_float(OSC_BENCH, "OSC_ROW3_CHORD_INL_PCT")
     VPP = bench_literal.bench_float(OSC_BENCH, "OSC_ROW7_VPP_MIN_V")
     P8 = bench_literal.bench_float(OSC_BENCH, "OSC_ROW8_P_MAX_W", 1000)  # W -> mW
+    BV = bench_literal.bench_float(OSC_BENCH, "OSC_ROW7_BVCEO_MIN_V")
 except bench_literal.BenchLiteralError as exc:
     sys.exit("error: %s" % exc)
 P8S = 5.0                  # row 8 core power stretch, mW: the one bound with no gated constant
@@ -70,24 +84,73 @@ def row2_verdict(ratio, bound, floor_pct):
     if ratio >= bound * (1 - floor_pct / 100.0):
         return "WITHIN QUANTIZATION FLOOR OF BOUND"
     return "NOT MET"
+
+
+def sample_err(half_pp, f_hz):
+    """osc_bench.sh r7_sample_err at the tran card's timestep ceiling: A*(1-cos(pi*f*dt))."""
+    return half_pp * 2.0 * math.sin(math.pi * f_hz * DT_MAX_S / 2.0) ** 2
+
+
+def vce_point(x, vdd):
+    """-> (vce, vce_upper) for one unit, as osc_row7_point; None where a value it needs is absent."""
+    def num(key):
+        try:
+            v = float(x.get(key) or "")
+        except ValueError:
+            return None
+        return v if math.isfinite(v) else None
+    vpp, vtmin, vtmax, f = (num(k) for k in ("vdiff_pp_V", "vtail_min_V", "vtail_max_V",
+                                             "f_osc_GHz_from_10_periods"))
+    if x["status"] != "pass" or vpp is None or vtmin is None:
+        return None, None
+    vce = vdd + vpp / 4.0 - vtmin
+    if vtmax is None or vtmax < vtmin or f is None or f <= 0:
+        return vce, None
+    f_hz = f * 1e9
+    ev = sample_err(vpp, f_hz)                                  # one extreme each way, A = vpp/2
+    et = sample_err((vtmax - vtmin) / 2.0, 2.0 * f_hz)
+    return vce, vdd + (vpp + ev) / 4.0 - (vtmin - et)
+
+
+def compliance(curve, vdd):
+    """-> (verdict, vce_max, vce_max_upper) over every row of one curve."""
+    if not any(x.get("vtail_min_V") or x.get("vtail_max_V") for x in curve):
+        return "NOT GRADED", None, None
+    vals = [vce_point(x, vdd) for x in curve]
+    vce = max((a for a, _ in vals if a is not None), default=None)
+    vup = max((b for _, b in vals if b is not None), default=None)
+    if vce is not None and vce > BV:
+        return "NOT MET", vce, vup
+    if sorted(x["vct_V"] for x in curve) != sorted(FULL) or any(b is None for _, b in vals):
+        return "INCOMPLETE", None, None
+    return ("MET" if vup <= BV else "WITHIN SAMPLING BOUND"), vce, vup
+
+
 pts = collections.defaultdict(dict)
-for r in csv.DictReader(open(sys.argv[1])):
-    pts[(r["process"], r["temp_C"], "%.3f" % float(r.get("vsup_v") or 3.3))][r["vct_V"]] = r
+curves = collections.defaultdict(list)   # every row, so a duplicate cannot hide one for compliance
+reader = csv.DictReader(open(sys.argv[1]))
+has_tail = {"vtail_min_V", "vtail_max_V"} <= set(reader.fieldnames or [])
+for r in reader:
+    key = (r["process"], r["temp_C"], "%.3f" % float(r.get("vsup_v") or 3.3))
+    pts[key][r["vct_V"]] = r
+    curves[key].append(r)
 out = csv.writer(open(sys.argv[2], "w"), lineterminator="\n")
 out.writerow(["process", "temp_C", "n_pass", "full_complete", "f_min_GHz", "f_max_GHz",
               "row1", "row2_ratio", "row2", "row2_stretch", "W_complete", "row3_single_signed",
               "row3_coverage", "row3_kvco_mean_MHz_per_V", "row3_chord_inl_pct", "row3",
               "row7_vpp_min_in_W_V", "row7_swing", "row7_bvceo_compliance",
               "vsup_v", "f_centre_GHz", "row1_at_centre", "isup_centre_A", "row8_p_core_mW", "row8", "row8_stretch",
-              "row2_floor_pct"])
+              "row2_floor_pct"] + (["row7_vce_max_V", "row7_vce_max_upper_V"] if has_tail else []))
 tally = collections.Counter()
 p8 = collections.defaultdict(list)
+row7c = collections.Counter()
 for (proc, temp, rail), d in sorted(pts.items()):
     ok = {v: x for v, x in d.items() if x["status"] == "pass"}
     f = {v: float(x["f_osc_GHz_from_10_periods"]) for v, x in ok.items()}
     full = all(v in ok for v in FULL); wc = all(v in ok for v in W)
     row = [proc, temp, len(ok), full]
     row += ["%.4f" % min(f.values()), "%.4f" % max(f.values())] if f else ["nan", "nan"]
+    bvceo, vce, vup = compliance(curves[(proc, temp, rail)], float(rail))
     floor_pct = 100.0 * DT_MAX_S * (min(f.values()) + max(f.values())) * 1e9 / PERIODS if f else float("nan")
     if not full:
         row += ["INCOMPLETE", "nan", "INCOMPLETE", "INCOMPLETE"]
@@ -97,7 +160,7 @@ for (proc, temp, rail), d in sorted(pts.items()):
         row += ["BOTH ENDPOINTS INSIDE" if inside else "AN ENDPOINT OUTSIDE", "%.5f" % ratio,
                 row2_verdict(ratio, R2, floor_pct), row2_verdict(ratio, R2S, floor_pct)]
     if not wc:
-        row += [wc, "nan", "nan", "nan", "nan", "INCOMPLETE", "nan", "INCOMPLETE", "NOT GRADED"]
+        row += [wc, "nan", "nan", "nan", "nan", "INCOMPLETE", "nan", "INCOMPLETE", bvceo]
     else:
         fw = [f[v] for v in W]; vw = [float(v) for v in W]
         sl = [(fw[i+1]-fw[i])/(vw[i+1]-vw[i]) for i in range(4)]
@@ -111,7 +174,7 @@ for (proc, temp, rail), d in sorted(pts.items()):
         vm = min(float(ok[v]["vdiff_pp_V"]) for v in W)
         row += [wc, single, "%.4f" % cov if cov == cov else "nan", "%.1f" % kmean,
                 "%.2f" % inl if inl == inl else "nan", "MET" if good else "NOT MET",
-                "%.4f" % vm, "MET" if vm >= VPP else "NOT MET", "NOT GRADED"]
+                "%.4f" % vm, "MET" if vm >= VPP else "NOT MET", bvceo]
     # ---- appended (issue #50): row 1 at band centre, then row 8 ------------------
     r8 = "nan"
     if CENTRE in ok:
@@ -128,10 +191,15 @@ for (proc, temp, rail), d in sorted(pts.items()):
     else:
         row += [rail, "nan", "INCOMPLETE", "nan", "nan", "NOT AVAILABLE", "NOT AVAILABLE"]
     row += ["%.4f" % floor_pct if floor_pct == floor_pct else "nan"]
+    if has_tail:
+        row += ["nan" if x is None else "%.6f" % x for x in (vce, vup)]
+        row7c[(rail, temp, bvceo)] += 1
     out.writerow(row)
     tally[(rail, temp, row[6], row[8], row[15], row[17], row[21], r8)] += 1
 for k, n in sorted(tally.items()):
     print("rail=%s temp=%s row1=%s row2=%s row3=%s row7_swing=%s : %d corners" % (*k[:6], n))
+for (rail, temp, verdict), n in sorted(row7c.items()):
+    print("rail=%s temp=%s row7_bvceo_compliance=%s : %d corners" % (rail, temp, verdict, n))
 for (rail, temp), v in sorted(p8.items()):
     print("rail=%s temp=%s row8: %d/%d corners <= %g mW, worst %.4f mW; stretch (%g mW): %d" % (
         rail, temp, sum(1 for x in v if x <= P8), len(v), P8, max(v), P8S, sum(1 for x in v if x <= P8S)))

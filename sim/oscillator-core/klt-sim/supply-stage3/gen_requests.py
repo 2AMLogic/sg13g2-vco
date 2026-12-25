@@ -10,7 +10,11 @@ families (rail x {-40/27 C, 125 C}) that gen below splits no further; klt --max-
 
 Every request is the committed ../remeasure-nonhot-post79/request-remeasure-nonhot-post79.json with only the
 differences ../supply-stage2-post79/gen_requests.py documents (rail-edited body, the ngspice-46 operating point as
-options.nodeset, engine_version "47").
+options.nodeset, engine_version "47"), and one more that is stage 3's own (issue #634): two measurements are
+appended, `vtail_min` and `vtail_max` (MIN and MAX of v(tail) over the same 5-10 ns window). Row 7's compliance
+condition, (VDD + Vpp_diff/4) - V(TAIL)_min <= 2.2 V, needs the cycle minimum, and its sampling bound needs the
+tail's peak-to-peak; the base request measures only the average. Deck, model card, analysis and the existing
+measurements are unchanged.
 
 The varactor (issue #628). Every request, at all three temperatures, runs its 32 varactor cells on `svar_loc`, the
 PDK subckt carried with the deck, whose `dsubw` card is the sanctioned overlay (sim/README.md, "Model overlay
@@ -42,6 +46,9 @@ INC_IND = ".include sg13g2_inductor_em.spice\n"
 INC_RD125 = ".include svar_rd125.spice\n"
 INC_OVERLAY = ".include svar_overlay.spice\n"
 CARD_LINE = r"^\.model dsubw d .*$"
+# row 7 compliance (issue #634): appended to the base request's measurements
+TAIL_MEAS = [{"name": "vtail_%s" % k, "unit": "V",
+              "spice": ".meas tran vtail_%s %s v(tail) FROM=5n TO=10n" % (k, k.upper())} for k in ("min", "max")]
 
 
 def put(name, obj):
@@ -117,6 +124,7 @@ for rail in rails:
         req = copy.deepcopy(base)
         req["netlist"] = name
         req["engine_version"] = "47"
+        req["measurements"] += copy.deepcopy(TAIL_MEAS)
         req["options"]["nodeset"] = hint
         req["corners"]["process"] = [by_name[n] for n in names]
         req["corners"]["supply_v"] = {"vct": VCTRL_10}
