@@ -25,6 +25,7 @@
     0.9,
     1.2,
     1.5,
+    1.65,
     1.8,
     2.1,
     2.4,
@@ -1024,7 +1025,7 @@
   }
  ],
  "options": {
-  "timeout_s": 120,
+  "timeout_s": 900,
   "keep_artifacts": true,
   "osdi_preload": [
    "$PDK_ROOT/ihp-sg13g2/libs.tech/ngspice/osdi/mosvar.osdi"

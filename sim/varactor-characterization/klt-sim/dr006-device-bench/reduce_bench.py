@@ -32,6 +32,10 @@ every measured frequency to TOL, as a percentage of |Y|.
 Controls. The well-tied `small` against the committed record TIED_RECORD (mos_tt, 27 C, the same source voltages
 and frequencies); the substrate-connected `small` at 5 GHz against DR-006's card figures for it.
 
+Local pre-flight probe. If the record carries local-probe/{substrate,tied}.json (run_bench.sh `probe`: two
+one-unit requests on this host's engine, one bias each), their tables go under local-probe/ and a section of
+summary.md says what they are. Nothing in the verdict tables reads them.
+
 Exit 0 when every point is present and finite and the known answer holds; 1 otherwise, after writing everything:
 failures are listed in missing.csv and known-answer.csv, never dropped.
 """
@@ -59,6 +63,13 @@ DR006_SMALL_FF = (18.81, 13.93)
 DR006_SMALL_RATIO = 1.3506
 HIGH, LOW = 3.3, 0.0    # oscillator Vctrl endpoints: the Cmax end and the Cmin end
 REF = "ref"
+PROBE = "local-probe"  # where run_bench.sh puts the two one-unit requests run on this host before a submit
+ADMITTANCE_HEADER = ["connection", "cell", "source_v", "vctrl_v", "f_hz", "z_re_ohm", "z_im_ohm", "g_s", "b_s", "c_f", "q",
+                     "status"]
+JUNCTION_HEADER = ["cell", "vctrl_v", "tied_source_v", "c_sub_f", "q_sub", "c_tied_f", "q_tied", "j_f", "g_j_s", "j_ff",
+                   "q_j", "card_j_ff", "card_j_eff_5ghz_ff", "status"]
+KNOWN_HEADER = ["connection", "source_v", "vctrl_v", "f_ghz", "z_re_ohm", "z_im_ohm", "g_s", "b_s", "g_closed_form_s",
+                "b_closed_form_s", "g_err_pct_of_y", "b_err_pct_of_y", "tol_pct"]
 
 
 def gen_module():
@@ -175,9 +186,9 @@ def vctrl_of(connection, source):
     return source if connection == SUBSTRATE else round(RAIL_V - source, 6)
 
 
-def read_report(record, connection):
-    """One connection's klt report, or None when it was not returned."""
-    path = os.path.join(record, "reports", connection + ".json")
+def read_report(record, connection, where="reports"):
+    """One connection's klt report (the fleet's under reports/, a local probe's under local-probe/), or None."""
+    path = os.path.join(record, where, connection + ".json")
     if not os.path.isfile(path):
         return None
     with open(path) as f:
@@ -209,17 +220,17 @@ def geometries(deck):
     return sorted(tuple(re.findall(r"\b(?:w|l|Nx)=\S+", line)) for line in instances(deck).values())
 
 
-def collect(decks, reports):
+def collect(decks, reports, where="reports", biases=None):
     """The admittance of every present point, the known-answer rows and the list of missing points."""
     points, known, missing = {}, [], []
     for connection in CONNECTIONS:
         report = reports[connection]
         if report is None:
-            missing.append([connection, "", "", "", "", "report missing: no reports/%s.json" % connection])
+            missing.append([connection, "", "", "", "", "report missing: no %s/%s.json" % (where, connection)])
             continue
         R, L, C = reference_network(decks[connection])
         corners = {round(float(c["supply_v"]["vct"]), 6): c for c in report.get("corners", [])}
-        for source in GEN.BIASES:
+        for source in GEN.BIASES if biases is None else biases:
             vctrl = vctrl_of(connection, source)
             corner = corners.get(round(source, 6))
             if corner is None:
@@ -252,11 +263,12 @@ def collect(decks, reports):
     return points, known, missing
 
 
-def junction_table(points, inst, card):
+def junction_table(points, inst, card, vctrls=None):
+    """J(Vctrl) at F_EVAL_HZ for every cell, over the oscillator Vctrl values named (the sweep by default)."""
     rows = []
     for key in CELLS:
         j_card, j_eff = card_junction(inst[key], card)
-        for vctrl in GEN.BIASES:
+        for vctrl in GEN.BIASES if vctrls is None else vctrls:
             sub, tied = (points.get((SUBSTRATE, key, vctrl, F_EVAL_HZ)),
                          points.get((TIED, key, vctrl_of(TIED, vctrl), F_EVAL_HZ)))
             row = [key, vctrl, vctrl_of(TIED, vctrl), fmt(j_card * 1e15, "%.4f"), fmt(j_eff * 1e15, "%.4f")]
@@ -318,19 +330,14 @@ def write_csv(path, header, rows):
         writer.writerows(rows)
 
 
-def write_tables(record, points, junction, endpoints, known, missing, control, integrity, clear):
-    write_csv(os.path.join(record, "admittance.csv"),
-              ["connection", "cell", "source_v", "vctrl_v", "f_hz", "z_re_ohm", "z_im_ohm", "g_s", "b_s", "c_f", "q", "status"],
+def write_tables(record, points, junction, endpoints, known, missing, control, integrity, clear, probe_text=""):
+    write_csv(os.path.join(record, "admittance.csv"), ADMITTANCE_HEADER,
               [[c, k, s, vctrl_of(c, s), f] + list(p) + ["pass"] for (c, k, s, f), p in sorted(points.items())])
-    write_csv(os.path.join(record, "junction.csv"),
-              ["cell", "vctrl_v", "tied_source_v", "c_sub_f", "q_sub", "c_tied_f", "q_tied", "j_f", "g_j_s", "j_ff",
-               "q_j", "card_j_ff", "card_j_eff_5ghz_ff", "status"], junction)
+    write_csv(os.path.join(record, "junction.csv"), JUNCTION_HEADER, junction)
     write_csv(os.path.join(record, "endpoints.csv"),
               ["cell", "c_sub_3p3_f", "c_sub_0_f", "r_eff", "c_tied_3p3_f", "c_tied_0_f", "r_int", "q_sub_3p3",
                "q_sub_0", "g_sub_3p3_s", "g_sub_0_s", "verdict", "missing_points"], endpoints)
-    write_csv(os.path.join(record, "known-answer.csv"),
-              ["connection", "source_v", "vctrl_v", "f_ghz", "z_re_ohm", "z_im_ohm", "g_s", "b_s", "g_closed_form_s",
-               "b_closed_form_s", "g_err_pct_of_y", "b_err_pct_of_y", "tol_pct"], known)
+    write_csv(os.path.join(record, "known-answer.csv"), KNOWN_HEADER, known)
     write_csv(os.path.join(record, "missing.csv"), ["connection", "cell", "source_v", "vctrl_v", "f_ghz", "reason"], missing)
     write_csv(os.path.join(record, "control-comparison.csv"),
               ["what", "f_ghz", "c_this_f", "c_ref_f", "c_diff_pct", "q_this", "q_ref", "q_diff_pct", "reference"], control)
@@ -363,6 +370,52 @@ def write_tables(record, points, junction, endpoints, known, missing, control, i
             f.write("| %s | %s | %s | %s | %s | %s | %s | %s | %s |\n" % (
                 row[0], row[1], fmt(row[2]), fmt(row[3]), fmt(row[4], "%.3f"), fmt(row[5], "%.2f"), fmt(row[6], "%.2f"),
                 fmt(row[7], "%.3f"), row[8]))
+        f.write(probe_text)
+
+
+PROBE_TEXT = """## Local pre-flight probe (this host's engine; not fleet evidence; nothing above uses it)
+
+One unit per connection at source {sources} V (oscillator Vctrl {vctrls} V for the substrate-connected deck), run
+with `klt sim --backend local` before the submit. Known answer: {good} of {total} reference points within {tol} % of |Y|.
+
+| Cell | C_sub (fF) | Q_sub | C_tied (fF) | Q_tied | J (fF) | Card J, series R, 5 GHz (fF) |
+|---|---:|---:|---:|---:|---:|---:|
+"""
+
+
+def probe(decks, record, inst, card):
+    """Tables for the local pre-flight probe (local-probe/*.json), if the record carries one: two one-unit
+    requests run on this host's engine before a fleet submit, evidence that the deck runs on the real model and
+    never an input to the verdict tables. Returns the summary's section for it."""
+    reports = {c: read_report(record, c, PROBE) for c in CONNECTIONS}
+    if not any(reports.values()):
+        return ""
+    biases = sorted({round(float(c["supply_v"]["vct"]), 6) for r in reports.values() if r for c in r["corners"]})
+    points, known, _ = collect(decks, reports, PROBE, biases)
+    junction = [j for j in junction_table(points, inst, card, [vctrl_of(SUBSTRATE, b) for b in biases]) if j[13] == "pass"]
+    out = os.path.join(record, PROBE)
+    write_csv(os.path.join(out, "admittance.csv"), ADMITTANCE_HEADER,
+              [[c, k, s, vctrl_of(c, s), f] + list(p) + ["pass"] for (c, k, s, f), p in sorted(points.items())])
+    write_csv(os.path.join(out, "known-answer.csv"), KNOWN_HEADER, known)
+    write_csv(os.path.join(out, "junction.csv"), JUNCTION_HEADER, junction)
+    env = []
+    for connection, report in reports.items():
+        e = report.get("environment", {}) if report else {}
+        build = e.get("engine_build") or {}
+        env.append([connection, (e.get("backend") or {}).get("resolved"), e.get("engine_host"), e.get("engine_version"),
+                    build.get("binary_sha256"), e.get("netlist_sha256"),
+                    "/".join(o.get("sha256") or "?" for o in e.get("osdi_preload", [])),
+                    (report.get("provenance") or {}).get("klt_version")])
+    write_csv(os.path.join(out, "provenance.csv"),
+              ["connection", "backend", "engine_host", "engine_version", "ngspice_binary_sha256", "netlist_sha256",
+               "mosvar_osdi_sha256", "klt_version"], env)
+    text = PROBE_TEXT.format(sources=", ".join("%g" % b for b in biases),
+                             vctrls=", ".join("%g" % vctrl_of(SUBSTRATE, b) for b in biases),
+                             good=sum(1 for k in known if max(k[10], k[11]) <= TOL), total=len(known), tol=TOL)
+    for row in junction:
+        text += "| %s | %.4f | %.2f | %.4f | %.2f | %s | %s |\n" % (
+            row[0], row[3] * 1e15, row[4], row[5] * 1e15, row[6], row[9], row[12])
+    return text
 
 
 def main(record):
@@ -377,7 +430,8 @@ def main(record):
     junction = junction_table(points, inst, card)
     endpoints = endpoints_table(points, junction, missing, clear)
     control = control_comparison(points)
-    write_tables(record, points, junction, endpoints, known, missing, control, integrity_rows(record, reports), clear)
+    write_tables(record, points, junction, endpoints, known, missing, control, integrity_rows(record, reports), clear,
+                 probe(decks, record, inst, card))
     bad = [k for k in known if max(k[10], k[11]) > TOL]
     log("reduce_bench.py: %d admittance points, %d missing or failed, known answer %d of %d within %g %%"
         % (len(points), len(missing), len(known) - len(bad), len(known), TOL))

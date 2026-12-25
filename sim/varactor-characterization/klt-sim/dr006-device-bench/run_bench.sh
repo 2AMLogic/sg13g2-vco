@@ -19,8 +19,20 @@
 # Steps, to run it by hand:
 #   run_bench.sh generate          rewrite and check the decks and requests (no SPICE, no fleet)
 #   run_bench.sh check             `klt sim --dry-run` on both requests: composes the units, runs nothing
+#   run_bench.sh probe WORKDIR     a pre-flight on this host's engine: TWO one-unit requests, nothing more
 #   run_bench.sh submit WORKDIR    submit; the returned tree lands in WORKDIR/run
-#   run_bench.sh collect WORKDIR   WORKDIR/run -> a new record under records/
+#   run_bench.sh attach WORKDIR    wait on the jobs `submit` launched, by job id; launches nothing
+#   run_bench.sh collect WORKDIR   WORKDIR/run and WORKDIR/probe -> a new record under records/
+#
+# The probe is the host rule's single-corner debug probe and nothing wider: each request is the bench's own deck
+# with ONE bias (DR006_PROBE_VCTRL, 1.65 V, the one source value at which a unit per connection pairs by device
+# state, since 3.3 - 1.65 = 1.65), run with `--backend local`, strictly one after another. It shows the deck runs
+# on the real model before a submit, and the record keeps it under local-probe/, labelled as this host's engine.
+# No verdict reads it. The substrate-connected unit needs its few minutes of source stepping, as on the fleet.
+# A job the fleet accepts but cannot give an instance within the capacity wait comes back `not_launched`
+# and stays queued. `attach` is the way back to such a job: it re-reads the same job (the ids are in
+# WORKDIR/run/set-manifest.json) and waits for it to finish. It never submits again, because a second
+# submit of the same request is a second launch reservation on the same shared budget.
 #
 # Knobs: DR006_MAX_IN_FLIGHT (2), DR006_CAPACITY_WAIT_S (600). Needs PDK_ROOT only for `check`
 # (sim/env.sh resolves it).
@@ -31,6 +43,7 @@ EXPERIMENT_DIR="$(cd "${HERE}/../.." && pwd)"
 SIM_DIR="$(cd "${EXPERIMENT_DIR}/.." && pwd)"
 ROOT="$(cd "${SIM_DIR}/.." && pwd)"
 readonly CONNECTIONS=(substrate tied)
+PROBE_VCTRL="${DR006_PROBE_VCTRL:-1.65}"
 EXPERIMENT="$(basename "${EXPERIMENT_DIR}")"
 readonly EXPERIMENT
 MAX_IN_FLIGHT="${DR006_MAX_IN_FLIGHT:-2}"
@@ -82,13 +95,59 @@ submit() {
   return 0   # the collection records what came back; a refused or failed submit is a result too
 }
 
+probe() {
+  local work="$1" c rc=0
+  klt_cmd
+  [[ -n "${PDK_ROOT:-}" ]] || { echo "run_bench.sh: the probe needs PDK_ROOT for osdi_preload (source sim/env.sh)" >&2; return 2; }
+  for c in "${CONNECTIONS[@]}"; do
+    mkdir -p "${work}/probe/${c}"
+    cp "${HERE}/body-${c}.spice" "${work}/probe/${c}/"
+    cp "${HERE}/svar_overlay.spice" "${work}/probe/${c}/"
+    if ! jq -e --argjson v "${PROBE_VCTRL}" 'any(.corners.supply_v.vct[]; . == $v)' "${HERE}/request-${c}.json" > /dev/null; then
+      echo "run_bench.sh: DR006_PROBE_VCTRL=${PROBE_VCTRL} is not one of the bench's biases" >&2
+      return 2
+    fi
+    jq --argjson v "${PROBE_VCTRL}" '.corners.supply_v.vct = [$v]' "${HERE}/request-${c}.json" > "${work}/probe/${c}/request.json"
+    rc=0
+    "${KLT[@]}" sim --backend local --format json "${work}/probe/${c}/request.json"         -o "${work}/probe/${c}/out" > "${work}/probe/${c}/stdout.json" 2> "${work}/probe/${c}/stderr.log" || rc=$?
+    mv "${work}/probe/${c}/stdout.json" "${work}/probe/${c}/report.json"
+    echo "probe ${c}: one unit at ${PROBE_VCTRL} V, klt sim exit ${rc}"
+  done
+  return 0
+}
+
+attach() {
+  local work="$1" c id rc total=0
+  klt_cmd
+  for c in "${CONNECTIONS[@]}"; do
+    id="$(jq -r --arg r "${HERE}/request-${c}.json" '.requests[] | select(.request == $r) | .job_ids[0]' "${work}/run/set-manifest.json")"
+    [[ -n "${id}" && "${id}" != "null" ]] || { echo "run_bench.sh: no job id for ${c} in ${work}/run/set-manifest.json" >&2; return 2; }
+    mkdir -p "${work}/run/${c}"
+    rc=0
+    "${KLT[@]}" sim --attach "${id}" --backend batch --format json "${HERE}/request-${c}.json" \
+        -o "${work}/run/${c}" > "${work}/run/${c}/attach.json" 2> "${work}/run/${c}/attach.stderr" || rc=$?
+    # the report is the stdout that has the corners; an error envelope is kept beside it, not as it
+    if jq -e '.corners' "${work}/run/${c}/attach.json" > /dev/null 2>&1; then
+      mv "${work}/run/${c}/attach.json" "${work}/run/${c}/report.json"
+    fi
+    echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) ${c}: job ${id}, attach exit ${rc}" >> "${work}/run/attach.status"
+    total=$((total + rc))
+  done
+  cat "${work}/run/attach.status"
+  return $((total > 0))
+}
+
 collect() {
   local work="$1" rid rec c unit archive reduced=0
   rid="$(reserve_record_id "${ROOT}" "${EXPERIMENT_DIR}")" || { echo "run_bench.sh: no record id; nothing written" >&2; return 1; }
   rec="${EXPERIMENT_DIR}/records/${rid}"
   mkdir "${rec}" "${rec}/decks" "${rec}/reports" "${rec}/fleet"
-  cp "${work}/run/submit.status" "${work}/run/batch-set.json" "${rec}/fleet/"
+  cp "${work}/run/submit.status" "${work}/run/batch-set.json" "${work}/run/set-manifest.json" "${rec}/fleet/"
   [[ ! -s "${work}/run/submit.stderr" ]] || cp "${work}/run/submit.stderr" "${rec}/fleet/"
+  [[ ! -s "${work}/run/attach.status" ]] || cp "${work}/run/attach.status" "${rec}/fleet/"
+  for c in "${CONNECTIONS[@]}"; do
+    [[ ! -s "${work}/run/${c}/attach.stderr" ]] || cp "${work}/run/${c}/attach.stderr" "${rec}/fleet/${c}.attach.stderr"
+  done
   # the inputs by name, as the requests ran them: each deck, its request, and the deck-local overlay
   cp "${HERE}/svar_overlay.spice" "${rec}/decks/svar_overlay.spice"
   for c in "${CONNECTIONS[@]}"; do
@@ -100,6 +159,19 @@ collect() {
       echo "not returned: ${c}" >&2
     fi
   done
+  # the pre-flight probe, if one was run: this host's engine, one bias per connection
+  if [[ -d "${work}/probe" ]]; then
+    mkdir "${rec}/local-probe"
+    for c in "${CONNECTIONS[@]}"; do
+      [[ ! -s "${work}/probe/${c}/report.json" ]] || cp "${work}/probe/${c}/report.json" "${rec}/local-probe/${c}.json"
+      [[ ! -s "${work}/probe/${c}/stderr.log" ]] || cp "${work}/probe/${c}/stderr.log" "${rec}/local-probe/${c}.stderr.log"
+      for unit in "${work}/probe/${c}/out"/mos_tt_*; do
+        [[ -d "${unit}" ]] || continue
+        cp "${unit}/corner.cir" "${rec}/local-probe/${c}.corner.cir"
+        cp "${unit}/ngspice.log" "${rec}/local-probe/${c}.ngspice.log"
+      done
+    done
+  fi
   python3 -I -B "${HERE}/reduce_bench.py" "${rec}" || reduced=$?
 
   # the raw unit directories, one deterministic archive each, to the fleet artifact store
@@ -125,7 +197,9 @@ collect() {
 case "${1:-all}" in
   generate) generate ;;
   check) check ;;
+  probe) [[ -n "${2:-}" ]] || { usage >&2; exit 2; }; probe "$2" ;;
   submit) [[ -n "${2:-}" ]] || { usage >&2; exit 2; }; submit "$2" ;;
+  attach) [[ -n "${2:-}" ]] || { usage >&2; exit 2; }; attach "$2" ;;
   collect) [[ -n "${2:-}" ]] || { usage >&2; exit 2; }; collect "$2" ;;
   all)
     generate

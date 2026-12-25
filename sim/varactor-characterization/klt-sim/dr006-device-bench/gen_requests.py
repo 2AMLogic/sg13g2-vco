@@ -16,8 +16,8 @@ measurement list in one place:
                            hot node (0 V DC through the choke), W and bn tied to the source `vct`.
                            Oscillator Vctrl = 3.3 - the `vct` value.
   request-{substrate,tied}.json   one `klt sim` request per connection: mos_tt, 27 C, `vct` over BIASES, one AC sweep,
-                           and the `.meas` cards that return Re and Im of Z at the hot node of every cell and of the
-                           reference network at FREQS.
+                           the `.meas` cards that return Re and Im of Z at the hot node of every cell and of the
+                           reference network at FREQS, and the corner timeout.
 
 What is measured. A 1 A AC current source drives each cell's hot node, so Z(f) = v(h_<cell>) and
 Y = 1/Z: G = Re Y, B = Im Y, C = B / (2 pi f), Q = |B| / G, the impedance method of sim/varactor-characterization.
@@ -27,10 +27,19 @@ sim/testbench-common/ref-network.inc is measured the same way at the same freque
 form, which is the known-answer check of that arithmetic.
 
 Bias axis. BIASES is the committed nine-point set of the well-tied record (0, 0.3, 0.6, 0.9, 1.2, 1.8, 2.4, 3.0,
-3.3 V) plus 1.5, 2.1 and 2.7 V, which makes it symmetric about 1.65 V. So the substrate-connected deck sweeps
+3.3 V) plus 1.5, 1.65, 2.1 and 2.7 V, which makes it symmetric about 1.65 V. So the substrate-connected deck sweeps
 oscillator Vctrl over BIASES, the well-tied deck sweeps its source over the same values, and
 J(Vctrl) = C_sub(Vctrl) - C_tied(source = 3.3 - Vctrl) pairs the two connections by device state at every bias
-(DR-006 "What the junction does to the ratio"; #483), not at equal source voltage.
+(DR-006 "What the junction does to the ratio"; #483), not at equal source voltage. 1.65 V is the band centre, a
+point of the oscillator bench's own Vctrl axis, and the one bias at which a single unit per connection pairs.
+
+Operating point. The substrate-connected deck's DC solve does not converge by direct Newton iteration: on
+ngspice-47 it falls through dynamic and true gmin stepping to source stepping, which completes, and that takes
+two to four minutes per unit on this engine (the reverse-biased `dsubw` junction is what makes it hard: with
+that one card removed from a scratch copy the same deck solves in about a second). The well-tied deck solves in
+under a second. No solver option is set and the deck is not altered for it; the corner timeout is TIMEOUT_S, four
+times the longest observed solve. Giving every corner its exact operating point as an `options.nodeset` hint was
+tried and did not help (still source stepping), so the requests carry no hint.
 
 Frequency axis. The AC sweep is linear, 201 points from 0.1 to 20.1 GHz in 0.1 GHz steps, and every FREQS entry is
 on that grid, so each `AT=` lands on a simulated point rather than between two.
@@ -63,11 +72,12 @@ CELLS = [
     ("p4", 6.00e-6, 0.30e-6, 1, 1),
     ("p5", 3.74e-6, 0.55e-6, 1, 1),
 ]
-BIASES = [0.0, 0.3, 0.6, 0.9, 1.2, 1.5, 1.8, 2.1, 2.4, 2.7, 3.0, 3.3]
+BIASES = [0.0, 0.3, 0.6, 0.9, 1.2, 1.5, 1.65, 1.8, 2.1, 2.4, 2.7, 3.0, 3.3]
 RAIL_V = 3.3
 AC_ARGS = "lin 201 1e8 2.01e10"
 FREQS_HZ = [0.5e9, 1e9, 2e9, 3e9, 4e9, 4.5e9, 5e9, 5.5e9, 6e9, 7e9, 8e9, 10e9, 15e9, 20e9]
 TEMPERATURE_C = [27]
+TIMEOUT_S = 900
 LIB = "libs.tech/ngspice/models/cornerMOShv.lib"
 OSDI = "$PDK_ROOT/ihp-sg13g2/libs.tech/ngspice/osdi/mosvar.osdi"
 SUBSTRATE, TIED = "substrate", "tied"
@@ -228,7 +238,7 @@ def request(connection):
         },
         "analysis": {"kind": "ac", "args": AC_ARGS},
         "measurements": measurements(),
-        "options": {"timeout_s": 120, "keep_artifacts": True, "osdi_preload": [OSDI]},
+        "options": {"timeout_s": TIMEOUT_S, "keep_artifacts": True, "osdi_preload": [OSDI]},
     }
 
 

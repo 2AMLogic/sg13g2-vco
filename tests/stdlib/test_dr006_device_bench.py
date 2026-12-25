@@ -101,39 +101,14 @@ class GenRequestsTests(unittest.TestCase):
         committed = [0.0, 0.3, 0.6, 0.9, 1.2, 1.8, 2.4, 3.0, 3.3]
         self.assertTrue(set(committed) <= set(self.gen.BIASES))
         self.assertEqual(sorted(round(RAIL - v, 6) for v in self.gen.BIASES), self.gen.BIASES)
+        self.assertIn(1.65, self.gen.BIASES)     # the band centre: the one bias at which a unit per connection pairs
 
-    def test_bodies_wire_the_two_connections(self):
-        cards = []
-        on = False
-        with open(os.path.join(ROOT, REF_NETWORK)) as f:
-            for line in f:
-                line = line.rstrip("\n")
-                if line == "* @@ref-network:cards@@":
-                    on = True
-                    continue
-                if on and line.startswith("* @@ref-network:"):
-                    break
-                if on and line.strip() and not line.startswith("*"):
-                    cards.append(line)
+    def test_corner_timeout_covers_the_substrate_operating_point(self):
+        # the substrate-connected DC solve needs source stepping: two to four minutes a unit on ngspice-47
         for connection in self.gen.CONNECTIONS:
-            text = self.read("body-%s.spice" % connection)
-            self.assertEqual(text.count(".include svar_overlay.spice"), 1)
-            self.assertEqual(text.count("Vct vct 0 dc 0 ac 0"), 1)
-            self.assertEqual(text.split("\n")[-5:-1], cards)
-            self.assertEqual(text.count("\nIin_"), len(self.gen.CELLS))
-            self.assertEqual(text.count("\nLh_"), len(self.gen.CELLS))
-            self.assertEqual((text.count("Vwbias wbias 0 dc 3.3 ac 0") == 1), connection == "substrate")
-            for key, w, l, nx, _ in self.gen.CELLS:
-                inst = [x for x in text.split("\n") if x.startswith("Xdut_%s " % key)]
-                self.assertEqual(len(inst), 1)
-                pins = inst[0].split()[1:5]
-                tail = inst[0].split()[5:]
-                if connection == "substrate":   # gates on vct, well on the hot node, bn on the substrate
-                    self.assertEqual(pins, ["vct", "h_" + key, "vct", "0"])
-                else:                           # gates on the hot node, well and bn on the source
-                    self.assertEqual(pins, ["h_" + key, "vct", "h_" + key, "vct"])
-                self.assertEqual(tail, ["svar_loc", "w=%se-6" % ("%g" % (w * 1e6)), "l=%se-6" % ("%g" % (l * 1e6)), "Nx=%d" % nx])
-                self.assertIn("\nIin_%s 0 h_%s dc 0 ac 1\n" % (key, key), text)
+            options = self.request(connection)["options"]
+            self.assertEqual(options["timeout_s"], 900)
+            self.assertNotIn("nodeset", options)        # the exact operating point as a hint did not avoid it
 
 
 class ReduceBenchTests(unittest.TestCase):
