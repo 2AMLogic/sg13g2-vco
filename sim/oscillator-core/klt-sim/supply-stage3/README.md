@@ -52,8 +52,9 @@ Read `status`, `warnings` and `published_runner` in each file before the submit:
 - `published_runner.images[].klt_version` and `.ngspice_version` are the runner's versions; record both with the
   submit.
 - `published_runner.status: unknown` with `images: []` means the pointer could not be read, not that the runner
-  matches. The read has a 5 s budget and degrades to a stderr warning, so a loaded worker can report `unknown`;
-  re-run the dry run and submit only once it reads `match`.
+  matches. The read has a 5 s budget and degrades to a stderr warning, so a loaded worker can report `unknown`
+  ([klayout-tools#11336](https://github.com/2AMLogic/klayout-tools/issues/11336)); re-run the dry run and submit
+  only once it reads `match`.
 
 At `0.10.10` on 2026-12-26 all four requests dry-ran `valid` with no warnings against runner klt `0.10.0` and
 ngspice `47` (us-east-1, variants `sky130A`, `gf180mcuD`, `gf180mcuC`, `ihp-sg13g2`): 840 / 420 / 840 / 420 units

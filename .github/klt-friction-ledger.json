@@ -445,6 +445,17 @@
       "reverified": "0.10.10",
       "workarounds": [],
       "note": "Closed upstream 2026-12-13. Upstream diagnosis (docs/cli/sim.md, \"Reading 'the batch runner's report reported no ngspice version'\"): the three inspected 2026-12-10 jobs ran a 0.9.2 client against a runner image carrying klt 0.10.0 and exited 87 with `batch_runner_version_mismatch` after 9, 13 and 18 s; all three runner probes reported ngspice 47. A 0.9.2 client reads no image pointer and has no pre-submit pin check (first shipped in 0.10.0). Re-checked 2026-12-26 at 0.10.10 (issue #635): all four stage-3 tuning dry runs report `published_runner.status: match`, runner klt 0.10.0, ngspice 47, `status: valid`, no warnings. Nothing to retire: no workaround. The other 43 launched shards lack individually confirmed causes."
+    },
+    {
+      "number": 11336,
+      "gap": "klt sim batch: the published image-pointer read has a fixed 5 s budget and any timeout degrades to published_runner unknown, so a loaded client host's dry run carries no runner identity and its warning cannot say why.",
+      "status": "open",
+      "status_checked_on": "2026-12-26",
+      "klt_version_verified": "0.10.10",
+      "workarounds": [
+        "sim/oscillator-core/klt-sim/supply-stage3/README.md"
+      ],
+      "note": "Filed 2026-12-26 from issue #635's dry runs. Observed once at 0.10.10 on a worker at load average 44 (published_runner.status unknown, images []); the identical run seconds later at idle read match (runner klt 0.10.0, ngspice 47). Workaround at 0.10.10: read published_runner.status in the dry-run JSON rather than the exit code, and re-run until it reads match. Retire when the budget is configurable, the read retries, or the report names a timeout."
     }
   ]
 }
