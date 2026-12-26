@@ -1,11 +1,18 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""Validate and compare signoff/t1-report.json for check-signoff.sh and regen-signoff.sh."""
+"""Render, validate and compare the signoff verdict of record."""
 import argparse
 import json
 import re
+import subprocess
 import sys
+from pathlib import Path
 
+
+# This archived native DRC envelope records a producer-local deck path. Its
+# cited deck hash and layout hash belong to the record. What happens to be
+# installed at the same absolute path on a grading host does not (#11337).
+NATIVE_DRC = Path("layout/drc/vco-drc-ihp.json")
 
 TRAILER_RE = re.compile(
     r"(?m)^Allow-Signoff-Regression:[ \t]*([0-9]+(?:[ \t]*,[ \t]*[0-9]+)*)"
@@ -47,6 +54,70 @@ def t1_index(report, what):
             die(f"{what} has a T1 item without an integer id: {item.get('title')!r}")
         index[iid] = item
     return index
+
+
+def klt_json_bytes(report):
+    return (json.dumps(report, indent=2) + "\n").encode()
+
+
+def clone_only_render(raw):
+    """Use the PDK-free reading for the native DRC citation's live comparison."""
+    disclosures = []
+
+    def collect_citation(obj):
+        # A citation can also appear under an unmet item's detail.cited_evidence.
+        if (
+            obj.get("kind") == "drc"
+            and obj.get("file") == str(NATIVE_DRC)
+            and "deck_drift" in obj
+        ):
+            disclosures.append(obj["deck_drift"])
+        return obj
+
+    report = json.loads(raw, object_hook=collect_citation)
+    if not disclosures:
+        return raw
+    envelope = load_json(NATIVE_DRC, "native DRC envelope")
+    deck = envelope.get("deck")
+    if envelope.get("engine") != "klayout" or not isinstance(deck, str):
+        return raw
+    if not Path(deck).is_absolute():
+        return raw
+
+    # Only these two JSON values may change. Fail on a serializer change
+    # instead of silently reformatting the rest of the pinned CLI's bytes.
+    if klt_json_bytes(report) != raw:
+        die("unexpected klt JSON formatting for the native DRC citation")
+    for drift in disclosures:
+        state = drift["state"]
+        running = drift["running_deck_content_hash"]
+        if state == "unverifiable" and running is None:
+            continue
+        expected = "current" if running == drift["cited_deck_content_hash"] else "stale"
+        if (
+            not isinstance(running, str)
+            or not re.fullmatch(r"sha256:[0-9a-f]{64}", running)
+            or state != expected
+        ):
+            die("unexpected native DRC deck_drift from klt")
+        drift.update(state="unverifiable", running_deck_content_hash=None)
+    return klt_json_bytes(report)
+
+
+def cmd_render(klt):
+    command = (klt or ["klt"]) + [
+        "signoff", "--manifest", "signoff/manifest.json",
+        "--tiers-doc", "signoff/design-evidence-tiers.md", "--format", "json",
+    ]
+    result = subprocess.run(command, stdout=subprocess.PIPE)
+    raw = result.stdout
+    if result.returncode in (0, 3):
+        try:
+            raw = clone_only_render(raw)
+        except (ValueError, KeyError, TypeError) as err:
+            die(f"invalid klt render: {err}")
+    sys.stdout.buffer.write(raw)
+    return result.returncode
 
 
 def cmd_validate_base(report_path):
@@ -199,6 +270,10 @@ def cmd_check_direction(base_path, head_path, log_path, mb_short):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(required=True)
+
+    p_render = commands.add_parser("render", help="render the clone-only record at the selected klt pin")
+    p_render.add_argument("klt", nargs=argparse.REMAINDER, help="klt executable or uvx command")
+    p_render.set_defaults(run=cmd_render)
 
     p_base = commands.add_parser("validate-base", help="validate merge-base report shape")
     p_base.add_argument("report_path", metavar="report")

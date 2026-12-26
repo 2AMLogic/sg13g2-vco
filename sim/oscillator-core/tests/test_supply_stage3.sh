@@ -5,6 +5,7 @@
 # Covers:
 #   * supply-stage3/gen.sh regenerates every stage-3 tuning input byte-identically and leaves every stage-1 and
 #     stage-2 input it regenerates on the way byte-identical (the varactor cards, the bodies, the requests)
+#   * each preflight keeps its own four reports and stops at a failed request
 #   * every stage-3 tuning deck (four requests, two bodies) and every stage-3 ladder deck (58, at -40, 27 and
 #     125 C) carries the sanctioned varactor overlay: check_decks.py passes, 32 varactors on svar_loc, the dsubw
 #     card is the line sim/tools/svaricap_overlay.py prints, at all three temperatures
@@ -53,6 +54,36 @@ else echo "FAIL gen.sh leaves every stage-1 and stage-2 varactor, body and reque
 stale=0
 for f in "${S3}"/*.spice "${S3}"/request-*.json; do [[ "$(basename "${f}")" == *rd125* ]] && stale=$((stale + 1)); done
 check "no rd125-named input is left beside the stage-3 requests" "${stale}" "0"
+
+# Two operators finish their dry runs before either inspects the reports.
+mkdir -p "$W/bin"
+cat > "$W/bin/uvx" <<'SH'
+#!/usr/bin/env bash
+set -eu
+request=$5
+[[ "$*" == "--from klayout-tools==$TEST_PIN klt sim $request --backend batch --dry-run --max-units-per-job 55 --format json" ]] || exit 2
+echo "$request" >> "$CALLS"
+[[ "$request" != "$FAIL_REQUEST" ]] || exit 23
+printf '{"ngspice_version":%s}\n' "$ENGINE"
+SH
+chmod +x "$W/bin/uvx"
+preflight() {
+  PATH="$W/bin:$PATH" TMPDIR="$W" TEST_PIN="$(cat "$REPO_ROOT/.github/klt-version")" \
+    CALLS="$W/calls" ENGINE="$1" FAIL_REQUEST="${2:-}" "$S3/preflight.sh"
+}
+first=$(preflight '"47"') || exit 1
+second=$(preflight null) || exit 1
+for request in "$S3"/request-stage3-*.json; do
+  name=${request##*/}
+  check "first preflight retained $name" "$(cat "$first/$name")" '{"ngspice_version":"47"}'
+  check "second preflight retained $name" "$(cat "$second/$name")" '{"ngspice_version":null}'
+done
+: > "$W/calls"
+preflight null request-stage3-rail2p970-hot125.json > "$W/result" 2> "$W/error"
+check "failed dry run returns its exit code" "$?" "23"
+check "failed preflight publishes no completed directory" "$(cat "$W/result")" ""
+check "preflight stops at the failed request" "$(cat "$W/calls")" \
+  $'request-stage3-rail2p970-tneg40p27.json\nrequest-stage3-rail2p970-hot125.json'
 
 # ------------------------------------------- 2. the tuning decks carry the overlay, nothing else
 ${CHECK} "${S3}"/request-stage3-*.json > "${W}/tuning.out"
