@@ -33,8 +33,8 @@
 #
 # The bounds are osc_bench.sh's own (OSC_ROW*), read, never restated. Status
 # tokens are s2_status's own. A present but incomplete curve or a ladder with
-# an unavailable bracket yields INSUFFICIENT. A lookup that does not find
-# exactly one matching row fails the whole report, leaving no partial output.
+# an unavailable bracket yields INSUFFICIENT. A missing or ambiguous grade
+# column, or a lookup without exactly one matching row, fails the whole report.
 # Escalation routes to a superseding decision record (DR-004 stage 3).
 set -euo pipefail
 
@@ -66,13 +66,46 @@ else
   ladders="$(s2_enumerate_margin)"
 fi
 
-# g_get <graded> <corner> <temp> <rail> -- six fields of that point's one grade row, comma-separated
-# in grade_fleet_grid.py's column order: full_complete, f_min_GHz, f_max_GHz (row 1), row7_vpp_min_in_W_V,
-# row7_swing (row 7), row8_p_core_mW (row 8). A comma between fields, so that a caller splitting on
-# commas keeps an empty field in its place and a verdict containing a space whole.
+# grade_columns <graded> <stage> -- tail flag and the ordered indices for g_get.
+grade_columns() {
+  awk -F, -v stage="$2" '
+    NR == 1 {
+      sub(/\r$/, "")
+      for (i = 1; i <= NF; i++) { col[$i] = i; seen[$i]++ }
+      names = "process temp_C vsup_v full_complete f_min_GHz f_max_GHz"
+      names = names " row7_vpp_min_in_W_V row7_swing row8_p_core_mW"
+      # The verdict header predates the two measured VCE columns (issue #634).
+      tail = stage == 3 && ("row7_vce_max_V" in col || "row7_vce_max_upper_V" in col)
+      if (tail) names = names " row7_bvceo_compliance row7_vce_max_upper_V"
+      n = split(names, required, " ")
+      for (i = 1; i <= n; i++) {
+        name = required[i]
+        if (seen[name] != 1) {
+          printf "error: %s: %s grade column %s\n", FILENAME, (seen[name] ? "duplicate" : "missing"), name > "/dev/stderr"
+          exit 1
+        }
+        indices = indices (i == 1 ? "" : ",") col[name]
+      }
+      print tail, indices
+      exit
+    }
+    END {
+      if (NR == 0) { printf "error: %s: missing grade header\n", FILENAME > "/dev/stderr"; exit 1 }
+    }' "$1"
+}
+# g_get <graded> <corner> <temp> <rail> <indices> -- match on the first three
+# columns in the validated list, then return the measurements in list order.
+# Commas preserve empty fields and verdicts with spaces when the caller reads them.
 g_get() {
-  awk -F, -v c="$2" -v t="$3" -v r="$4" '
-    NR > 1 && $1 == c && $2 == t && $20 == r { row = $4 "," $5 "," $6 "," $17 "," $18 "," $24; n++ }
+  awk -F, -v c="$2" -v t="$3" -v r="$4" -v indices="$5" '
+    BEGIN { count = split(indices, col, ",") }
+    NR == 1 { next }
+    { sub(/\r$/, "") }
+    $col[1] == c && $col[2] == t && $col[3] == r {
+      row = $col[4]
+      for (i = 5; i <= count; i++) row = row "," $col[i]
+      n++
+    }
     END { if (n != 1) exit 3; print row }' "$1"
 }
 # m_get <margin-summary> <mos> <cap> <hbt> <temp> <rail> -- one ladder's lower bound
@@ -117,18 +150,11 @@ minus() {
   }'
 }
 
-declare -A COUNT=()
-# Row 7 compliance is shown only on the stage-3 path, and only if its graded CSV measured it.
-tail_graded=0
-[[ ${stage} == 3 ]] && head -1 "${G2}" | tr ',' '\n' | grep -qx row7_vce_max_upper_V && tail_graded=1
-declare -A R7C=()
-# c_get <graded> <corner> <temp> <rail> -- "verdict,vce_max_upper" of that point, by column name
-c_get() {
-  awk -F, -v c="$2" -v t="$3" -v r="$4" '
-    NR == 1 { for (i = 1; i <= NF; i++) col[$i] = i; next }
-    $1 == c && $2 == t && $col["vsup_v"] == r { row = $col["row7_bvceo_compliance"] "," $col["row7_vce_max_upper_V"]; n++ }
-    END { if (n != 1) exit 3; print row }' "$1"
-}
+schema1="$(grade_columns "${G1}" 1)"
+schema2="$(grade_columns "${G2}" "${stage}")"
+read -r _ grade1_cols <<< "${schema1}"
+read -r tail_graded grade2_cols <<< "${schema2}"
+declare -A COUNT=() R7C=()
 # The report is assembled beside its destination and moved into place only when
 # every lookup succeeded: a failed one leaves no half report under a record name.
 tmp="$(mktemp "$(dirname "${OUT}")/.supply-stage2.XXXXXX")"
@@ -137,10 +163,10 @@ echo "process,rail_v,temp_c,row,stage1_value,stage1_margin,stage${stage}_value,s
 while read -r proc rail temp mos cap hbt; do
   c="${mos}_${cap#cap_}_${hbt#hbt_}"
   r="$(awk -v x="${rail}" 'BEGIN { printf "%.3f", x }')"
-  grade1="$(must "row1 stage-1 curve ${c} ${temp} ${NOM} V" g_get "${G1}" "${c}" "${temp}" "${NOM}")"
-  grade2="$(must "row1 stage-${stage} curve ${c} ${temp} ${r} V" g_get "${G2}" "${c}" "${temp}" "${r}")"
+  grade1="$(must "row1 stage-1 curve ${c} ${temp} ${NOM} V" g_get "${G1}" "${c}" "${temp}" "${NOM}" "${grade1_cols}")"
+  grade2="$(must "row1 stage-${stage} curve ${c} ${temp} ${r} V" g_get "${G2}" "${c}" "${temp}" "${r}" "${grade2_cols}")"
   IFS=, read -r full1 f1a f1b v1 s1 p1 <<< "${grade1}"
-  IFS=, read -r full2 f2a f2b v2 s2 p2 <<< "${grade2}"
+  IFS=, read -r full2 f2a f2b v2 s2 p2 verdict vup <<< "${grade2}"
   # ---- row 1
   note="-"; [[ "${full1}" == True && "${full2}" == True ]] || note="incomplete Vctrl curve"
   emit "${proc}" "${rail}" "${temp}" row1 "f_min=${f1a};f_max=${f1b}GHz" "$(row1_margin "${full1}" "${f1a}" "${f1b}")" \
@@ -155,8 +181,6 @@ while read -r proc rail temp mos cap hbt; do
   # ---- rows this path does not carry
   emit "${proc}" "${rail}" "${temp}" row4 - nan - nan "not on this path: phase-noise ISF bench (issue #53)"
   if (( tail_graded )); then
-    comp="$(must "row7 compliance stage-3 curve ${c} ${temp} ${r} V" c_get "${G2}" "${c}" "${temp}" "${r}")"
-    IFS=, read -r verdict vup <<< "${comp}"
     R7C[${verdict}]=$(( ${R7C[${verdict}]:-0} + 1 ))
     value=-; [[ "${vup}" != nan ]] && value="vce_max_upper=${vup}V"
     emit "${proc}" "${rail}" "${temp}" row7_compliance - nan "${value}" "$(minus "${OSC_ROW7_BVCEO_MIN_V}" "${vup}")" \
