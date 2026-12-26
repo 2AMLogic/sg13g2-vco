@@ -10,7 +10,12 @@
 # a row that had no margin); a verdict flip named in the note column; rows 4 and
 # 7 compliance INSUFFICIENT on this path; the OVERALL line; a missing or
 # duplicated stage-1 or stage-2 row failing the whole report instead of skipping
-# a point; empty graded fields keeping their place; the append-only refusal.
+# a point; empty graded fields keeping their place; the append-only refusal. On
+# --stage3: one lookup per curve, every field read by its column name (a
+# reordered grade CSV gives the same report), the row 7 compliance pair keeping
+# an empty field and a verdict with spaces in place, a missing or duplicated
+# off-nominal curve failing the report, and the recorded stage-2 closeout report
+# reproducing from its committed grades.
 # Usage: tests/test_supply_stage2_fleet.sh
 set -u
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -198,4 +203,56 @@ check "a vertex without the measurement" "$(rc tt_typ_typ 2.970 -40 | cut -d, -f
 "${EXPERIMENT_DIR}/report_supply_stage2_fleet.sh" "${W}/g1.csv" "${W}/m1.csv" "${W}/g3.csv" "${W}/m2.csv" "${W}/tail-s2.csv" > "${W}/tail-s2.out"
 check "stage-2 report is unaffected by the tail columns" \
   "$(cat "${W}/tail-s2.out"; cmp -s "${W}/out.csv" "${W}/tail-s2.csv" && echo same)" "$(cat "${W}/out.txt")"$'\nsame'
+
+# One lookup per curve (issue #643): rows 1, 7 swing, 8 and 7 compliance read the same grade row, each
+# field by its column name. Grade CSVs with their columns reversed, nominal and off-nominal alike, give the
+# same report and OVERALL line.
+rev() { awk -F, -v OFS=, '{ for (i = NF; i > 1; i--) printf "%s,", $i; print $1 }' "$1"; }
+rev "${g1}" > "${W}/g1-rev.csv"
+rev "${W}/all-tail.csv" > "${W}/all-tail-rev.csv"
+"${EXPERIMENT_DIR}/report_supply_stage2_fleet.sh" --stage3 "${W}/g1-rev.csv" "${m1}" \
+  "${W}/all-tail-rev.csv" "${W}/all-ladders.csv" "${W}/tail-rev.csv" > "${W}/tail-rev.out"
+check "stage-3 report from reordered grade CSVs" "$?" "0"
+check "column order changes neither the report nor the OVERALL line" \
+  "$(cmp -s "${W}/tail-rev.csv" "${W}/tail.csv" && cmp -s "${W}/tail-rev.out" "${W}/tail.out" && echo same)" "same"
+# The compliance pair keeps an empty upper value in its place and a verdict with two spaces whole. The
+# graded CSV is edited directly: tt_typ_typ at 27 C and 2.970 V, MET, loses its upper value; at 125 C and
+# 3.630 V its verdict and upper value are replaced, for a margin of -0.000154 V.
+awk -F, -v OFS=, 'NR == 1 { for (i = 1; i <= NF; i++) col[$i] = i; print; next }
+  $1 == "tt_typ_typ" && $2 == 27 && $20 == 2.970 { $col["row7_vce_max_upper_V"] = "" }
+  $1 == "tt_typ_typ" && $2 == 125 && $20 == 3.630 { $col["row7_bvceo_compliance"] = "WITHIN SAMPLING BOUND"; $col["row7_vce_max_upper_V"] = "2.200154" }
+  { print }' "${W}/all-tail.csv" > "${W}/all-tail-pair.csv"
+"${EXPERIMENT_DIR}/report_supply_stage2_fleet.sh" --stage3 "${g1}" "${m1}" \
+  "${W}/all-tail-pair.csv" "${W}/all-ladders.csv" "${W}/tail-pair.csv" > "${W}/tail-pair.out"
+check "stage-3 report with an edited compliance pair" "$?" "0"
+check "only the two edited points differ" "$(diff "${W}/tail.csv" "${W}/tail-pair.csv" | grep -c '^<')" "2"
+pc() { awk -F, -v t="$1" -v r="$2" '$1 == "tt_typ_typ" && $2 == r && $3 == t && $4 == "row7_compliance" { print $7 "," $8 "," $10 }' "${W}/tail-pair.csv"; }
+check "an empty upper value keeps its place" "$(pc 27 2.970)" \
+  "vce_max_upper=V,nan,off-nominal MET; no nominal-rail cycle minimum of V(TAIL) to compare"
+check "a verdict with two spaces stays whole" "$(pc 125 3.630)" \
+  "vce_max_upper=2.200154V,-0.000154,off-nominal WITHIN SAMPLING BOUND; no nominal-rail cycle minimum of V(TAIL) to compare"
+check "OVERALL counts the two-space verdict" \
+  "$(sed 's/.*(row 4/(row 4/' "${W}/tail-pair.out")" \
+  "(row 4 is not carried by the fleet path; row 7 compliance has no stage-to-stage comparison, the nominal rail having no cycle minimum of V(TAIL); off-nominal curves: MET=8 NOT MET=8 WITHIN SAMPLING BOUND=1 INCOMPLETE=0 NOT GRADED=253)"
+# A missing or duplicated off-nominal curve fails the stage-3 report: exit 1, the curve named, no partial
+# report. The first off-nominal curve, tt_typ_typ at -40 C and 2.970 V, is removed, then repeated.
+first='($1 == "tt_typ_typ" && $2 == -40 && $20 == 2.970)'
+awk -F, 'NR == 1 || !'"${first}" "${W}/all-tail.csv" > "${W}/all-tail-hole.csv"
+{ cat "${W}/all-tail.csv"; awk -F, "${first}" "${W}/all-tail.csv"; } > "${W}/all-tail-dup.csv"
+for case in hole dup; do
+  what=missing; [[ "${case}" == dup ]] && what=duplicated
+  "${EXPERIMENT_DIR}/report_supply_stage2_fleet.sh" --stage3 "${g1}" "${m1}" \
+    "${W}/all-tail-${case}.csv" "${W}/all-ladders.csv" "${W}/tail-${case}.csv" > /dev/null 2> "${W}/tail-${case}.err"
+  check "a ${what} off-nominal curve fails the stage-3 report" "$?" "1"
+  check "no partial report left by the ${what} curve" "$(ls "${W}"/tail-${case}.csv "${W}"/.supply-stage2.* 2>/dev/null | wc -l | tr -d ' ')" "0"
+  check "the ${what} off-nominal curve is named" \
+    "$(grep -c 'error: row1 stage-3 curve tt_typ_typ -40 2.970 V: not exactly one matching row' "${W}/tail-${case}.err")" "1"
+done
+# The recorded stage-2 closeout (its committed 27-column grades) reproduces byte for byte.
+"${EXPERIMENT_DIR}/report_supply_stage2_fleet.sh" "${g1}" "${m1}" "${nom}-stage2-graded.csv" \
+  "${nom}-stage2-margin-summary.csv" "${W}/closeout.csv" > "${W}/closeout.out"
+check "the recorded stage-2 closeout report reproduces" "$?" "0"
+check "the recorded stage-2 closeout CSV is unchanged" "$(cmp -s "${W}/closeout.csv" "${nom}-supply-stage2.csv" && echo same)" "same"
+check "the recorded stage-2 closeout OVERALL line" "$(cat "${W}/closeout.out")" \
+  "OVERALL ESCALATION_REQUIRED: ESCALATION_REQUIRED=17 NO_ESCALATION=45 INSUFFICIENT=36 (row 4 and row 7 compliance are not carried by the fleet path)"
 exit "${FAIL}"

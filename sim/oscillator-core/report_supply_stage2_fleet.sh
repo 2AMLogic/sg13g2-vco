@@ -66,13 +66,21 @@ else
   ladders="$(s2_enumerate_margin)"
 fi
 
-# g_get <graded> <corner> <temp> <rail> -- six fields of that point's one grade row, comma-separated
-# in grade_fleet_grid.py's column order: full_complete, f_min_GHz, f_max_GHz (row 1), row7_vpp_min_in_W_V,
-# row7_swing (row 7), row8_p_core_mW (row 8). A comma between fields, so that a caller splitting on
-# commas keeps an empty field in its place and a verdict containing a space whole.
+# g_get <graded> <corner> <temp> <rail> [compliance] -- fields of that point's one grade row, comma-separated
+# and each read by its column name: full_complete, f_min_GHz, f_max_GHz (row 1), row7_vpp_min_in_W_V,
+# row7_swing (row 7), row8_p_core_mW (row 8); with a fifth argument, row7_bvceo_compliance and
+# row7_vce_max_upper_V (row 7 compliance) follow, for a CSV whose header carries the upper value, which
+# grade_fleet_grid.py writes only for inputs with the tail extrema (issue #634). A comma between fields,
+# so that a caller splitting on commas keeps an empty field in its place and a verdict containing a
+# space whole.
 g_get() {
-  awk -F, -v c="$2" -v t="$3" -v r="$4" '
-    NR > 1 && $1 == c && $2 == t && $20 == r { row = $4 "," $5 "," $6 "," $17 "," $18 "," $24; n++ }
+  awk -F, -v c="$2" -v t="$3" -v r="$4" -v comp="${5:-0}" '
+    NR == 1 { for (i = 1; i <= NF; i++) col[$i] = i; next }
+    $col["process"] == c && $col["temp_C"] == t && $col["vsup_v"] == r {
+      row = $col["full_complete"] "," $col["f_min_GHz"] "," $col["f_max_GHz"]
+      row = row "," $col["row7_vpp_min_in_W_V"] "," $col["row7_swing"] "," $col["row8_p_core_mW"]
+      if (comp) row = row "," $col["row7_bvceo_compliance"] "," $col["row7_vce_max_upper_V"]
+      n++ }
     END { if (n != 1) exit 3; print row }' "$1"
 }
 # m_get <margin-summary> <mos> <cap> <hbt> <temp> <rail> -- one ladder's lower bound
@@ -122,13 +130,6 @@ declare -A COUNT=()
 tail_graded=0
 [[ ${stage} == 3 ]] && head -1 "${G2}" | tr ',' '\n' | grep -qx row7_vce_max_upper_V && tail_graded=1
 declare -A R7C=()
-# c_get <graded> <corner> <temp> <rail> -- "verdict,vce_max_upper" of that point, by column name
-c_get() {
-  awk -F, -v c="$2" -v t="$3" -v r="$4" '
-    NR == 1 { for (i = 1; i <= NF; i++) col[$i] = i; next }
-    $1 == c && $2 == t && $col["vsup_v"] == r { row = $col["row7_bvceo_compliance"] "," $col["row7_vce_max_upper_V"]; n++ }
-    END { if (n != 1) exit 3; print row }' "$1"
-}
 # The report is assembled beside its destination and moved into place only when
 # every lookup succeeded: a failed one leaves no half report under a record name.
 tmp="$(mktemp "$(dirname "${OUT}")/.supply-stage2.XXXXXX")"
@@ -138,9 +139,9 @@ while read -r proc rail temp mos cap hbt; do
   c="${mos}_${cap#cap_}_${hbt#hbt_}"
   r="$(awk -v x="${rail}" 'BEGIN { printf "%.3f", x }')"
   grade1="$(must "row1 stage-1 curve ${c} ${temp} ${NOM} V" g_get "${G1}" "${c}" "${temp}" "${NOM}")"
-  grade2="$(must "row1 stage-${stage} curve ${c} ${temp} ${r} V" g_get "${G2}" "${c}" "${temp}" "${r}")"
+  grade2="$(must "row1 stage-${stage} curve ${c} ${temp} ${r} V" g_get "${G2}" "${c}" "${temp}" "${r}" "${tail_graded}")"
   IFS=, read -r full1 f1a f1b v1 s1 p1 <<< "${grade1}"
-  IFS=, read -r full2 f2a f2b v2 s2 p2 <<< "${grade2}"
+  IFS=, read -r full2 f2a f2b v2 s2 p2 verdict vup <<< "${grade2}"
   # ---- row 1
   note="-"; [[ "${full1}" == True && "${full2}" == True ]] || note="incomplete Vctrl curve"
   emit "${proc}" "${rail}" "${temp}" row1 "f_min=${f1a};f_max=${f1b}GHz" "$(row1_margin "${full1}" "${f1a}" "${f1b}")" \
@@ -155,8 +156,6 @@ while read -r proc rail temp mos cap hbt; do
   # ---- rows this path does not carry
   emit "${proc}" "${rail}" "${temp}" row4 - nan - nan "not on this path: phase-noise ISF bench (issue #53)"
   if (( tail_graded )); then
-    comp="$(must "row7 compliance stage-3 curve ${c} ${temp} ${r} V" c_get "${G2}" "${c}" "${temp}" "${r}")"
-    IFS=, read -r verdict vup <<< "${comp}"
     R7C[${verdict}]=$(( ${R7C[${verdict}]:-0} + 1 ))
     value=-; [[ "${vup}" != nan ]] && value="vce_max_upper=${vup}V"
     emit "${proc}" "${rail}" "${temp}" row7_compliance - nan "${value}" "$(minus "${OSC_ROW7_BVCEO_MIN_V}" "${vup}")" \
