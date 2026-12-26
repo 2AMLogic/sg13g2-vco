@@ -60,7 +60,9 @@ run_case() {
   expect="$2"
   tree="$3"
   shift 3
-  if "$CHECKER" --root "$tree" "$@" >/dev/null 2>&1; then
+  local out
+  out="$(mktemp)"
+  if "$CHECKER" --root "$tree" "$@" >"$out" 2>&1; then
     got=0
   else
     got=1
@@ -70,8 +72,12 @@ run_case() {
     pass=$((pass + 1))
   else
     echo "FAIL: $name (expected $expect, got $got)" >&2
+    # The checker's own words, so a failure is diagnosable from the log
+    # instead of only countable (the 0.10.10 pin bump met such a failure).
+    sed 's/^/    | /' "$out" >&2
     fail=$((fail + 1))
   fi
+  rm -f "$out"
 }
 
 fresh_tree() {
@@ -85,6 +91,12 @@ fresh_tree() {
   tree="$(mktemp -d)"
   # klt resolves an artifact-anchored envelope's `scope: "repo"` path against
   # the enclosing git toplevel (issue #243), so the throwaway tree is a repo.
+  # Since klt 0.10 it also asks that repo's INDEX whether each input is
+  # tracked (klayout-tools#5857: an untracked file is never verified), so
+  # the copied files are staged: a repo whose index tracks nothing renders
+  # items 1, 9 and 10 unmet / unverifiable_provenance, and whether a bare
+  # `git init` happens to leave an index behind depends on the git version.
+  # Staging mirrors a real checkout, which is what is being graded.
   git init -q "$tree"
   cp -R "$ROOT/signoff" "$tree/signoff"
   python3 - "$ROOT" "$tree" <<'PY'
@@ -126,6 +138,7 @@ for entry in (manifest.get("evidence") or {}).values():
                 if isinstance(doc, str):
                     copy(os.path.normpath(os.path.join(here, doc)))
 PY
+  git -C "$tree" add -A
   echo "$tree"
 }
 
@@ -202,6 +215,7 @@ m = json.load(open(p))
 m["evidence"]["3"] = {"file": cite, "content_hash": "sha256:" + "0" * 64}
 json.dump(m, open(p, "w"), indent=2)
 PY
+  git -C "$t" add -A
   echo "$t"
 }
 

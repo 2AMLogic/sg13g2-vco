@@ -456,6 +456,17 @@
         "sim/oscillator-core/klt-sim/supply-stage3/README.md"
       ],
       "note": "Filed 2026-12-26 from issue #635's dry runs. Observed once at 0.10.10 on a worker at load average 44 (published_runner.status unknown, images []); the identical run seconds later at idle read match (runner klt 0.10.0, ngspice 47). Workaround at 0.10.10: read published_runner.status in the dry-run JSON rather than the exit code, and re-run until it reads match. Retire when the budget is configurable, the read retries, or the report names a timeout."
+    },
+    {
+      "number": 5857,
+      "gap": "klt signoff: input_verified depends on the renderer's working tree, so a frozen report cannot be re-rendered reproducibly.",
+      "status": "closed",
+      "status_checked_on": "2026-12-26",
+      "klt_version_verified": "0.10.10",
+      "workarounds": [
+        ".github/scripts/test-check-signoff.sh"
+      ],
+      "note": "Closed upstream 2026-11-17; the fix is in the pin. Since 0.10 the render asks the graded checkout's git INDEX whether each input artifact is tracked, and an untracked file is never verified (items 1, 9 and 10 fall to unmet / unverifiable_provenance). Met 2026-12-26 at the 0.10.10 pin bump (issue #635): the signoff checker's self-test builds throwaway repos with `git init` and copied files, which on the CI runner (git 2.56) leaves an index that tracks nothing, so its pristine case rendered 2 of 11 met against a committed 5 of 11, while passing on a host whose git creates no index at init (2.43; reproduced locally by writing an empty index). Workaround: test-check-signoff.sh stages every copied file in its throwaway repos, as a real checkout's index would, and prints the checker's output when a case's result is unexpected. Nothing outside the self-test is affected: the repository's own files are all tracked."
     }
   ]
 }
