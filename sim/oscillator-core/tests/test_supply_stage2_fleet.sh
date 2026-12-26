@@ -11,11 +11,11 @@
 # 7 compliance INSUFFICIENT on this path; the OVERALL line; a missing or
 # duplicated stage-1 or stage-2 row failing the whole report instead of skipping
 # a point; empty graded fields keeping their place; the append-only refusal. On
-# --stage3: one lookup per curve, every field read by its column name (a
-# reordered grade CSV gives the same report), the row 7 compliance pair keeping
-# an empty field and a verdict with spaces in place, a missing or duplicated
-# off-nominal curve failing the report, and the recorded stage-2 closeout report
-# reproducing from its committed grades.
+# --stage3: reordered grade CSVs with CRLF give the same report, the row 7
+# compliance pair keeps an empty field and a verdict with spaces in place, and
+# a missing or duplicated off-nominal curve fails the report. Missing or
+# ambiguous grade columns fail before any report is published. The recorded
+# stage-2 closeout report reproduces from its committed grades.
 # Usage: tests/test_supply_stage2_fleet.sh
 set -u
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -205,16 +205,48 @@ check "stage-2 report is unaffected by the tail columns" \
   "$(cat "${W}/tail-s2.out"; cmp -s "${W}/out.csv" "${W}/tail-s2.csv" && echo same)" "$(cat "${W}/out.txt")"$'\nsame'
 
 # One lookup per curve (issue #643): rows 1, 7 swing, 8 and 7 compliance read the same grade row, each
-# field by its column name. Grade CSVs with their columns reversed, nominal and off-nominal alike, give the
-# same report and OVERALL line.
-rev() { awk -F, -v OFS=, '{ for (i = NF; i > 1; i--) printf "%s,", $i; print $1 }' "$1"; }
-rev "${g1}" > "${W}/g1-rev.csv"
-rev "${W}/all-tail.csv" > "${W}/all-tail-rev.csv"
+# field by its column name. Reverse the columns and use CRLF, leaving a required field at the end of
+# each line: a core grade in the nominal CSV and the compliance upper value in the off-nominal CSV.
+reverse_crlf() {
+  awk -F, -v last="$2" '
+    NR == 1 { for (i = 1; i <= NF; i++) if ($i == last) final = i }
+    { for (i = NF; i >= 1; i--) if (i != final) printf "%s,", $i; printf "%s\r\n", $final }' "$1"
+}
+reverse_crlf "${g1}" f_min_GHz > "${W}/g1-rev.csv"
+reverse_crlf "${W}/all-tail.csv" row7_vce_max_upper_V > "${W}/all-tail-rev.csv"
 "${EXPERIMENT_DIR}/report_supply_stage2_fleet.sh" --stage3 "${W}/g1-rev.csv" "${m1}" \
   "${W}/all-tail-rev.csv" "${W}/all-ladders.csv" "${W}/tail-rev.csv" > "${W}/tail-rev.out"
-check "stage-3 report from reordered grade CSVs" "$?" "0"
-check "column order changes neither the report nor the OVERALL line" \
+check "stage-3 report from reordered CRLF grade CSVs" "$?" "0"
+check "reordered CRLF grade CSVs reproduce the report and OVERALL line" \
   "$(cmp -s "${W}/tail-rev.csv" "${W}/tail.csv" && cmp -s "${W}/tail-rev.out" "${W}/tail.out" && echo same)" "same"
+
+check_bad_grade_header() {
+  local label="$1" file="$2" problem="$3"
+  local out="${W}/bad-report-${file##*/}"
+  shift 3
+  "${EXPERIMENT_DIR}/report_supply_stage2_fleet.sh" "$@" "${out}" > "${W}/bad-header.out" 2> "${W}/bad-header.err"
+  check "${label} exits 1" "$?" "1"
+  check "${label} names the input and column" "$(cat "${W}/bad-header.err")" "error: ${file}: ${problem}"
+  check "${label} leaves no report or OVERALL line" \
+    "$(ls "${out}" "${W}"/.supply-stage2.* 2>/dev/null; cat "${W}/bad-header.out")" ""
+}
+# Change only the headers so each input still contains every curve. In particular, the
+# stage-2 frequency column must fail validation before its values can shift the swing grade.
+sed '1s/,vsup_v,/,supply_v,/' "${g1}" > "${W}/g1-bad-key.csv"
+check_bad_grade_header "missing nominal key" "${W}/g1-bad-key.csv" "missing grade column vsup_v" \
+  "${W}/g1-bad-key.csv" "${m1}" "${W}/g2.csv" "${W}/m2.csv"
+sed '1s/,f_min_GHz,/,frequency_min_GHz,/' "${W}/g2.csv" > "${W}/g2-bad-freq.csv"
+check_bad_grade_header "missing stage-2 frequency" "${W}/g2-bad-freq.csv" "missing grade column f_min_GHz" \
+  "${g1}" "${m1}" "${W}/g2-bad-freq.csv" "${W}/m2.csv"
+sed '1s/,f_max_GHz,/,f_min_GHz,/' "${W}/g2.csv" > "${W}/g2-dup-freq.csv"
+check_bad_grade_header "duplicate stage-2 frequency" "${W}/g2-dup-freq.csv" "duplicate grade column f_min_GHz" \
+  "${g1}" "${m1}" "${W}/g2-dup-freq.csv" "${W}/m2.csv"
+for column in row7_bvceo_compliance row7_vce_max_upper_V; do
+  sed "1s/${column}/renamed_${column}/" "${W}/all-tail.csv" > "${W}/tail-bad-${column}.csv"
+  check_bad_grade_header "missing stage-3 ${column}" "${W}/tail-bad-${column}.csv" "missing grade column ${column}" \
+    --stage3 "${g1}" "${m1}" "${W}/tail-bad-${column}.csv" "${W}/all-ladders.csv"
+done
+
 # The compliance pair keeps an empty upper value in its place and a verdict with two spaces whole. The
 # graded CSV is edited directly: tt_typ_typ at 27 C and 2.970 V, MET, loses its upper value; at 125 C and
 # 3.630 V its verdict and upper value are replaced, for a margin of -0.000154 V.
