@@ -81,6 +81,7 @@ if grep -q '^noise' "${net}"; then
     case "${FAKE_NOISE:-}" in
       nan-value)     echo "1	6e9 nan" ;;
       nan-frequency) echo "1	NaN 4e-11" ;;
+      nul-value)     printf '1\t6e9 4\000e-11\n' ;;
       *)             echo "1	6e9 4e-11" ;;
     esac
     echo "2	9e9 3e-11"; echo
@@ -169,7 +170,8 @@ tail,9e9,3e-11"
 # before a single transient is spent, nothing published. Its rows reach S_i
 # through the shared median (issue #652); a non-finite frequency is refused by
 # the log adapter's own gate, and a log without a table yields no row at all.
-noise_csv() { cat "$(ls "${R}"/sim/phase-noise/records/*-pilot-portnoise.csv 2>/dev/null | head -1)"; }
+# (a NUL byte is shown as '@': command substitution would drop it)
+noise_csv() { tr '\0' '@' < "$(ls "${R}"/sim/phase-noise/records/*-pilot-portnoise.csv 2>/dev/null | head -1)"; }
 refused() { # <fake-noise> [<rows the refused record published>]
   run_driver none ok "$1"
   local ok=1 want="port,freq_hz,inoise_a_per_sqrt_hz"
@@ -194,6 +196,13 @@ tank,NaN,4e-11
 tank,9e9,3e-11
 tail,3e9,2e-11
 tail,NaN,4e-11
+tail,9e9,3e-11"
+# a NUL byte inside a current must reach the gate, not be stripped on the way
+refused nul-value "tank,3e9,2e-11
+tank,6e9,4@e-11
+tank,9e9,3e-11
+tail,3e9,2e-11
+tail,6e9,4@e-11
 tail,9e9,3e-11"
 refused no-table ""
 
