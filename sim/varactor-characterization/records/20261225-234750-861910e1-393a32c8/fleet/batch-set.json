@@ -1,0 +1,57 @@
+{
+  "schema_version": 1,
+  "status": "error",
+  "request_count": 2,
+  "max_in_flight": 2,
+  "submitted": 2,
+  "refused": 2,
+  "refused_codes": [
+    "not_launched"
+  ],
+  "requests": [
+    {
+      "index": 0,
+      "request": "/home/ubuntu/GitHub/sg13g2-vco/.loom/worktrees/issue-637/sim/varactor-characterization/klt-sim/dr006-device-bench/request-substrate.json",
+      "status": "error",
+      "exit_code": 4,
+      "job_id": "klt-sim-e2a840dfb438",
+      "job_ids": [
+        "klt-sim-e2a840dfb438"
+      ],
+      "report": null,
+      "error": {
+        "message": "batch job klt-sim-e2a840dfb438 was accepted but did not launch within 600s (still pending); cancel or attach it by job id",
+        "code": "not_launched"
+      },
+      "shards": [
+        {
+          "job_id": "klt-sim-e2a840dfb438",
+          "last_state": "pending",
+          "interrupted_observations": 0
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "request": "/home/ubuntu/GitHub/sg13g2-vco/.loom/worktrees/issue-637/sim/varactor-characterization/klt-sim/dr006-device-bench/request-tied.json",
+      "status": "error",
+      "exit_code": 4,
+      "job_id": "klt-sim-65bd34c3a9f3",
+      "job_ids": [
+        "klt-sim-65bd34c3a9f3"
+      ],
+      "report": null,
+      "error": {
+        "message": "batch job klt-sim-65bd34c3a9f3 was accepted but did not launch within 600s (still pending); cancel or attach it by job id",
+        "code": "not_launched"
+      },
+      "shards": [
+        {
+          "job_id": "klt-sim-65bd34c3a9f3",
+          "last_state": "pending",
+          "interrupted_observations": 0
+        }
+      ]
+    }
+  ]
+}
