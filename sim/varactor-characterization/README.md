@@ -30,6 +30,35 @@ numbers say so plainly. See [Results](#results) for the full table.
 
 ---
 
+## The DR-006 substrate-varactor device bench (`klt-sim/dr006-device-bench/`, issue #637)
+
+**What it is.** The bounded device bench that [DR-006](../../spec/decision-records/DR-006-row2-shortfall-bn-substrate-varactor.md)
+"Decision (amended)" item 3 permits before any campaign admission: DR-006's probes P1-P5 (3.74/0.30 um at Nx 2,
+3 and 4; 6.00/0.30 at Nx 1; 3.74/0.55 at Nx 1) with `mos_small` as the control, each **well-tied and
+substrate-connected** (gates on VCTRL, well on the tank node at 3.3 V, bn on the substrate), admittance against
+frequency and bias at TT / +27 C, both endpoints included. The sweep above covers the well-tied connection
+only; this bench adds the one the oscillator uses. It runs on the batch fleet through `klt sim`, on the
+deck-local overlaid varactor and the real OSDI `mosvar` core, and reads each cell against DR-006's device
+threshold: the directed `r_eff` = C_sub(3.3 V) / C_sub(0 V) at 5 GHz, `meets` at >= 1.427. J(Vctrl) pairs the
+two connections by device state, C_sub(Vctrl) - C_tied(3.3 V - Vctrl), never at equal source voltage (#483).
+See [`klt-sim/dr006-device-bench/README.md`](klt-sim/dr006-device-bench/README.md).
+
+**Result (record `20261225-234750-861910e1-393a32c8`): 0 of 26 fleet units measured; every cell is `open`
+against the threshold, which is neither a pass nor a fail.** The fleet accepted the jobs and launched none
+within the capacity wait. A two-unit pre-flight probe on the dispatch host's engine, one bias (1.65 V) per
+connection, measured J within 0.0001 fF of the card's series-R figure in all six cells, with the
+known-answer check at 28 of 28 points. No `r_eff`, C, J or loss at either endpoint exists for any cell, so
+whether P1-P5 meet 1.427 is not known, and no cell is put forward for the ten clearing corners.
+`sim/varactor-characterization/klt-sim/dr006-device-bench/run_bench.sh` finishes the bench when the fleet has
+capacity.
+
+**Two bench facts worth keeping.** The substrate-connected deck's DC operating point needs source stepping on
+ngspice-47, two to four minutes a unit (the reverse-biased `dsubw` junction; an exact `.nodeset` hint did not
+help). And klt bounds a batch job by corner timeout x units, against the fleet's 3600 s ceiling, which is why
+that connection's bias axis is two requests.
+
+---
+
 ## Reproducing it
 
 ```bash
