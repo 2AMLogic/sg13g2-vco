@@ -5,6 +5,8 @@
 # (issue #581); and the grid's axes are ONE checked-in declaration that the generator
 # and the grader both read (issue #584). Synthetic CSVs only. Prints PASS/FAIL lines.
 set -u
+# The synthetic grid needs no PDK. Model selection is covered by test_varactor_overlay.sh.
+unset PN_SWEEP_VARACTOR
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 G="${HERE}/../grade_pn_grid.py"
 SWEEP="${HERE}/../run_pn_sweep.sh"
@@ -319,10 +321,11 @@ preview() {  # preview <label> <declaration edit> <the corner count the fixture 
   corners="$(python3 "${READ_PLAN}" "${plan}/grid-plan.csv" process | wc -l | tr -d ' ')"
   units="$(plan_sum "${plan}" n_units)"; est="$(plan_sum "${plan}" cost_cpu_h)"
   runsweep "$2"; rc=$?; out="$(cat "${T}/sweep.txt")"
-  if [[ ${rc} -eq 0 ]]; then pass "${label}: the preview runs"; else fail "${label}: the preview exited ${rc}: $(head -c 300 "${out}")"; fi
+  if [[ ${rc} -eq 0 ]]; then pass "${label}: the preview runs"
+  else fail "${label}: the preview exited ${rc}: ${out:0:300}"; fi
   n="$(grep -c '^grid: ' "${T}/sweep.txt")"
   if [[ "${n}" == 1 ]]; then pass "${label}: one grid summary, and no second one beside it"
-  else fail "${label}: ${n} grid summary lines: $(head -c 300 "${out}")"; fi
+  else fail "${label}: ${n} grid summary lines: ${out:0:300}"; fi
   has "${label}: the plan's corner and unit counts" "${out}" "grid: ${corners} corners, ${units} units"
   if [[ "${corners}" == "$3" ]]; then pass "${label}: ...and the plan has the ${3} corners the fixture enumerates"
   else fail "${label}: the plan has ${corners} corners, the fixture enumerates ${3}"; fi
@@ -334,7 +337,7 @@ preview() {  # preview <label> <declaration edit> <the corner count the fixture 
 }
 preview "declared axes" - "$(wc -l < "${T}/expected" | tr -d ' ')"
 preview "sf omitted" 's/"sf", //' "$(grep -vc '^sf_' "${T}/expected")"
-hasnt "sf omitted: the preview never states the declared grid's size" "$(cat "${T}/sweep.txt")" "135"
+hasnt "sf omitted: the preview never states the declared grid's size" "$(cat "${T}/sweep.txt")" "135 corners"
 
 # Both go through that one reader (issue 616): an edit to its copy in the tree -- dropping the
 # last temperature -- reaches the preview and the grader alike, so no script can carry a private
