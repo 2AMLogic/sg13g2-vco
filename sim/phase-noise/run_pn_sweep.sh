@@ -130,12 +130,9 @@ case "${1:-}" in
     T="$(mktemp -d /tmp/pn-sweep-plan.XXXXXX)"; trap 'rm -rf "${T}"' EXIT
     plan "${T}"
     EST="$(estimate_cpu_h "${T}")"
-    echo "grid: 5 MOS x 3 MIM x 3 HBT x 3 T = 135 corners; impulse spacing ${NPER}.1 periods; 6 units/corner"
     echo "estimated cost: ${EST} CPU-h of circuit time (pilot rate 11.19 ps/wall-s, one core)"
     echo "(the issue's ~108 CPU-h was the pre-#79, 3.1-period figure; see README 'graded grid')"
-    echo "MEASURED ON THE FLEET (smoke, job klt-sim-1dfa416c0f4a): one 25.18 ns unit ran in 5.73 s wall,"
-    echo "  i.e. ~4400 ps/s, ~400x the 11.19 ps/s local-contended constant above -> ~$(awk -v n=810 'BEGIN{printf "%.1f", n*5.73/3600}') CPU-h;"
-    echo "  the binding cost is waveform volume (~300 MB/unit, ~240 GB for 810 units), not compute."
+    echo "what the fleet took per unit, and the waveform volume that binds the grid: README 'graded grid', 'Cost, measured'"
     echo "nothing was run. --generate OUTDIR, --submit OUTDIR, --reduce OUTDIR, --grade OUTDIR/corners.csv." ;;
   *) echo "error: unknown argument '$1'" >&2; exit 2 ;;
 esac
