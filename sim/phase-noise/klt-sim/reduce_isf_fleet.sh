@@ -130,11 +130,14 @@ for port in tank tail; do
     echo "error: ${port}-port noise: ${NPTS_GOT} point(s) in ${f}, need ${PN_NOISE_NPTS}" >&2; exit 1; }
   printf '%s\n' "${PTS}" | awk -v p="${port}" 'NF == 2 { print p "," $1 "," $2 }' >> "${NOISE_CSV}"
 done
-med() { awk -F, -v p="$1" "${PN_AWK_FINITE}"'$1==p && NR>1 { if (!pn_fin($3) || $3+0<=0) bad++; n++; v[n]=$3+0 }
-  END { if (n==0||bad>0) { print "nan"; exit }
-    for(i=1;i<=n;i++)for(j=i+1;j<=n;j++)if(v[j]<v[i]){t=v[i];v[i]=v[j];v[j]=t}
-    printf "%.8e\n", (n%2)?v[(n+1)/2]:0.5*(v[n/2]+v[n/2+1]) }' "${NOISE_CSV}"; }
-SI_TANK_SQRT="$(med tank)"; SI_TAIL_SQRT="$(med tail)"
+# noise_median <port>: the shared reducer (sim/lib.sh pn_inoise_median, the ONE
+# port-noise median the local pilot reads S_i through too -- issue #652) over
+# this port's current column of the published NOISE_CSV. As before, only the
+# current is judged here.
+noise_median() {
+  awk -F, -v p="$1" 'NR > 1 && $1 == p { print $3 }' "${NOISE_CSV}" | pn_inoise_median
+}
+SI_TANK_SQRT="$(noise_median tank)"; SI_TAIL_SQRT="$(noise_median tail)"
 # A non-finite median is the "missing port-noise value" failure mode: it would otherwise
 # reach pn_l_dbc and come back as a nan L, i.e. a corner with no number and no cause.
 for q in "tank ${SI_TANK_SQRT}" "tail ${SI_TAIL_SQRT}"; do

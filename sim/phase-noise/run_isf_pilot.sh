@@ -135,12 +135,18 @@ for port in tank tail; do
     echo "error: the ${port}-port noise analysis failed (rc=${rc} model_error=${merr}); see ${LOG_DIR}/pnoise_${port}.log" >&2
     exit 1
   fi
-  while read -r f v; do echo "${port},${f},${v}" >> "${NOISE_CSV}"; done < <(pn_inoise_table "${LOG_DIR}/pnoise_${port}.log")
-  echo "[pnoise_${port}] median inoise = $(pn_inoise_from_log "${LOG_DIR}/pnoise_${port}.log") A/sqrt(Hz)"
+  # The log is parsed ONCE (issue #652). Its rows are the published port-noise
+  # table, and the median of them -- the ONE median (sim/lib.sh
+  # pn_inoise_median) the fleet reducer reads that table through as well --
+  # is S_i below. A log with no table writes no row and yields a non-finite
+  # median, which the check below refuses.
+  rows="$(pn_inoise_table "${LOG_DIR}/pnoise_${port}.log")"
+  awk -v p="${port}" 'NF { print p "," $1 "," $2 }' <<<"${rows}" >> "${NOISE_CSV}"
+  med="$(pn_inoise_from_rows <<<"${rows}")"
+  echo "[pnoise_${port}] median inoise = ${med} A/sqrt(Hz)"
+  if [[ "${port}" == "tank" ]]; then SI_TANK_SQRT="${med}"; else SI_TAIL_SQRT="${med}"; fi
 done
 
-SI_TANK_SQRT="$(pn_inoise_from_log "${LOG_DIR}/pnoise_tank.log")"
-SI_TAIL_SQRT="$(pn_inoise_from_log "${LOG_DIR}/pnoise_tail.log")"
 # A port-noise spectrum that is missing, malformed or non-finite is a broken
 # measurement (issue #137): stop before spending the transients on it.
 for _p in tank tail; do

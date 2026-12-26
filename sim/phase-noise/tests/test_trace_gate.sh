@@ -11,7 +11,8 @@
 #   * the frozen decks and logs are retained;
 #   * no <id>.md summary is published.
 # A complete valid trace passes the gate and the driver proceeds into the
-# perturbed runs (the existing extraction path).
+# perturbed runs (the existing extraction path); on that run the port-noise
+# step's progress line and published CSV are pinned (issue #652).
 set -u
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REAL_REPO="$(cd "${HERE}/../../.." && pwd)"
@@ -72,8 +73,19 @@ cat > "${BIN}/ngspice" <<'STUB'
 [[ "$1" == "--version" ]] && { echo "** ngspice-99 (stub)"; exit 0; }
 net="$2"
 if grep -q '^noise' "${net}"; then
-  echo "Index   frequency       inoise_spectrum"; echo "-----------------------------"
-  echo "0	3e9 2e-11"; echo "1	6e9 4e-11"; echo "2	9e9 3e-11"; echo; exit 0
+  # FAKE_NOISE breaks the table on purpose (or omits it): the pilot must
+  # refuse the spectrum before it spends a transient on it.
+  if [[ "${FAKE_NOISE:-}" != "no-table" ]]; then
+    echo "Index   frequency       inoise_spectrum"; echo "-----------------------------"
+    echo "0	3e9 2e-11"
+    case "${FAKE_NOISE:-}" in
+      nan-value)     echo "1	6e9 nan" ;;
+      nan-frequency) echo "1	NaN 4e-11" ;;
+      *)             echo "1	6e9 4e-11" ;;
+    esac
+    echo "2	9e9 3e-11"; echo
+  fi
+  exit 0
 fi
 out="$(sed -n 's/^wrdata \([^ ]*\) .*/\1/p' "${net}" | head -1)"
 run="${out#pn_}"; run="${run%_vdiff}"
@@ -100,11 +112,11 @@ STUB
 chmod +x "${BIN}/ngspice"
 
 records() { ls "${R}/sim/phase-noise/records" 2>/dev/null; }
-run_driver() { # <fake-run> <fake-mode>; sets OUT, RC
+run_driver() { # <fake-run> <fake-mode> [<fake-noise>]; sets OUT, RC
   rm -rf "${R}/sim/phase-noise/records" "${R}/sim/phase-noise/corners" "${R}/sim/phase-noise/netlist-snapshots"
   mkdir -p "${R}/sim/phase-noise/records"
   OUT="$(cd "${R}" && PATH="${BIN}:${PATH}" PDK_ROOT="${PDKR}" PDK=ihp-sg13g2 \
-         FAKE_RUN="$1" FAKE_MODE="$2" "${R}/sim/phase-noise/run_isf_pilot.sh" 2>&1)"; RC=$?
+         FAKE_RUN="$1" FAKE_MODE="$2" FAKE_NOISE="${3:-}" "${R}/sim/phase-noise/run_isf_pilot.sh" 2>&1)"; RC=$?
 }
 has_summary() { compgen -G "${R}/sim/phase-noise/records/*.md" >/dev/null; }
 
@@ -132,6 +144,58 @@ if ! grep -q "raw differential trace" <<<"${OUT}" && grep -q '^\[ref\]' <<<"${OU
    && grep -q '^\[tank_r1\]' <<<"${OUT}"; then
   pass "valid traces pass the gate and reach the extraction path"
 else fail "valid traces: rc=${RC}"; echo "${OUT}" | tail -8; fi
+# The port-noise step reads S_i through the ONE median (issue #652). The stub's
+# 3-point table (2e-11, 4e-11, 3e-11) has median 3e-11 at each port, and the
+# driver prints it on the same progress line as before, before any transient.
+# The published port-noise CSV is the same table, row for row.
+line() { # <name> <output> <exact line>
+  if grep -Fxq -- "$3" <<<"$2"; then pass "$1"; else fail "$1: no line '$3' in: $(head -c 300 <<<"$2")"; fi
+}
+for port in tank tail; do
+  line "[pnoise_${port}] progress line carries the shared median" "${OUT}" \
+    "[pnoise_${port}] median inoise = 3.00000000e-11 A/sqrt(Hz)"
+done
+eq() { if [[ "$2" == "$3" ]]; then pass "$1"; else fail "$1: got '$2', want '$3'"; fi; }
+PN_CSV="$(ls "${R}"/sim/phase-noise/records/*-pilot-portnoise.csv 2>/dev/null | head -1)"
+eq "published port-noise CSV, row for row" "$(cat "${PN_CSV}")" "port,freq_hz,inoise_a_per_sqrt_hz
+tank,3e9,2e-11
+tank,6e9,4e-11
+tank,9e9,3e-11
+tail,3e9,2e-11
+tail,6e9,4e-11
+tail,9e9,3e-11"
+
+# A broken port-noise spectrum is a broken measurement (issue #137): refused
+# before a single transient is spent, nothing published. Its rows reach S_i
+# through the shared median (issue #652); a non-finite frequency is refused by
+# the log adapter's own gate, and a log without a table yields no row at all.
+noise_csv() { cat "$(ls "${R}"/sim/phase-noise/records/*-pilot-portnoise.csv 2>/dev/null | head -1)"; }
+refused() { # <fake-noise> [<rows the refused record published>]
+  run_driver none ok "$1"
+  local ok=1 want="port,freq_hz,inoise_a_per_sqrt_hz"
+  [[ "${RC}" -ne 0 ]] || ok=0
+  grep -q '^\[pnoise_tank\] median inoise = nan A/sqrt(Hz)' <<<"${OUT}" || ok=0
+  grep -qE "^error: the tank-port noise spectrum is missing or non-finite \(median = 'nan'\); see .*/pnoise_tank\.log$" <<<"${OUT}" || ok=0
+  grep -q '^\[ref\]' <<<"${OUT}" && ok=0
+  has_summary && ok=0
+  if [[ "${ok}" == 1 ]]; then pass "noise ${1}: refused before any transient, no summary"
+  else fail "noise ${1}: rc=${RC} summary=$(has_summary && echo yes || echo no)"; echo "${OUT}" | tail -5; fi
+  [[ -n "${2:-}" ]] && want="${want}"$'\n'"${2}"
+  eq "noise ${1}: the port-noise CSV the refused record published" "$(noise_csv)" "${want}"
+}
+refused nan-value "tank,3e9,2e-11
+tank,6e9,nan
+tank,9e9,3e-11
+tail,3e9,2e-11
+tail,6e9,nan
+tail,9e9,3e-11"
+refused nan-frequency "tank,3e9,2e-11
+tank,NaN,4e-11
+tank,9e9,3e-11
+tail,3e9,2e-11
+tail,NaN,4e-11
+tail,9e9,3e-11"
+refused no-table ""
 
 # Observe the pilot's state just before its normal EXIT trap removes the
 # scratch directory. Export the CSV path to the simulator stub in this case.
