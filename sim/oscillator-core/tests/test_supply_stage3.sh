@@ -6,6 +6,7 @@
 #   * supply-stage3/gen.sh regenerates every stage-3 tuning input byte-identically and leaves every stage-1 and
 #     stage-2 input it regenerates on the way byte-identical (the varactor cards, the bodies, the requests)
 #   * every stage-2 and stage-3 tuning request uses the declared Vctrl axis in order
+#   * both generators reject invalid Vctrl axes before changing any of the eight requests
 #   * every stage-3 tuning deck (four requests, two bodies) and every stage-3 ladder deck (58, at -40, 27 and
 #     125 C) carries the sanctioned varactor overlay: check_decks.py passes, 32 varactors on svar_loc, the dsubw
 #     card is the line sim/tools/svaricap_overlay.py prints, at all three temperatures
@@ -53,7 +54,10 @@ if cmp -s "${W}/s12.before" "${W}/s12.after"; then echo "PASS gen.sh leaves ever
 else echo "FAIL gen.sh leaves every stage-1 and stage-2 varactor, body and request byte-identical: $(diff "${W}/s12.before" "${W}/s12.after" | head -4)"; FAIL=1; fi
 # shellcheck source=../supply_stage2.sh
 source "${EXPERIMENT_DIR}/supply_stage2.sh"
-check "all eight tuning requests use the declared Vctrl axis in order" "$(python3 -I - "${S2_VCTRL_LIST}" "${S2}"/request-stage2-*.json "${S3}"/request-stage3-*.json <<'PY'
+check_axis() {
+  local label=$1
+  shift
+  check "all eight tuning requests use the declared Vctrl axis in order (${label})" "$(python3 -I - "$@" <<'PY'
 import json, sys
 expected = [float(v) for v in sys.argv[1].split()]
 for path in sys.argv[2:]:
@@ -62,6 +66,57 @@ for path in sys.argv[2:]:
 print(len(sys.argv[2:]))
 PY
 )" "8"
+}
+check_axis committed "${S2_VCTRL_LIST}" "${S2}"/request-stage2-*.json "${S3}"/request-stage3-*.json
+
+# Change the declaration only in a scratch tree. Stage 3 normally runs stage 2 first, so also
+# call its Python generator directly to exercise its own check when stage 2 would stop the chain.
+scratch="${W}/axis"
+mkdir -p "${scratch}" || exit 1
+(
+  cd "${REPO_ROOT}" || exit 1
+  cp --parents design/vco.spice sim/inductor-model/sg13g2_inductor_em.spice sim/tools/svaricap_overlay.py \
+    sim/oscillator-core/osc_bench.sh sim/oscillator-core/klt-sim/supply_grid.py \
+    sim/oscillator-core/yield/evidence-s0-ngspice47-regression/local-repro/plain-body-ngspice46-pass.log \
+    sim/oscillator-core/klt-sim/remeasure-nonhot-post79/*.{spice,json} \
+    sim/oscillator-core/klt-sim/hot-startup-trace/{svar-rd.spice,request-rd.json} \
+    sim/oscillator-core/klt-sim/{pvt-grid-hot125-rd,supply-stage2-post79,supply-stage3}/{gen.sh,*.py,*.spice,*.json} "${scratch}"
+) || exit 1
+git -C "${scratch}" init -q || exit 1
+core="${scratch}/sim/oscillator-core"
+stage3="${core}/klt-sim/supply-stage3"
+requests=("${core}"/klt-sim/supply-stage*/request-stage*.json)
+set_axis() {
+  sed "s/^S2_VCTRL_LIST=.*/S2_VCTRL_LIST=\"$1\"/" "${EXPERIMENT_DIR}/supply_stage2.sh" > "${core}/supply_stage2.sh"
+}
+read -r -a volts <<< "${S2_VCTRL_LIST}"
+reordered="${volts[0]} 0.65 ${volts[1]} ${volts[*]:3}"
+set_axis "${reordered}"
+"${stage3}/gen.sh" > "${W}/axis.out" 2>&1
+check "gen.sh accepts a changed, non-monotonic Vctrl axis" "$?" "0"
+check_axis reordered "${reordered}" "${requests[@]}"
+sha256sum "${requests[@]}" > "${W}/requests.before" || exit 1
+
+check_refusal() {
+  local label=$1
+  shift
+  "$@" > "${W}/axis.out" 2>&1
+  check "${label} refuses the axis" "$? $(grep -c 'S2_VCTRL_LIST' "${W}/axis.out")" "1 1"
+  sha256sum --check --status "${W}/requests.before"
+  check "${label} preserves all eight requests byte-identically" "$?" "0"
+}
+reject_axis() {
+  set_axis "$2"
+  check_refusal "gen.sh with $1" "${stage3}/gen.sh"
+  check_refusal "stage 3 alone with $1" python3 -I "${stage3}/gen_requests.py"
+}
+reject_axis "a duplicate voltage" "${volts[0]} 0.3 0.30 ${volts[*]:3}"
+reject_axis "an overflowing voltage" "${volts[*]:0:2} 1e309 ${volts[*]:3}"
+reject_axis "NaN" "${volts[*]:0:2} NaN ${volts[*]:3}"
+reject_axis "non-numeric text" "${volts[*]:0:2} bad ${volts[*]:3}"
+reject_axis "nine voltages" "${volts[*]:0:9}"
+reject_axis "eleven voltages" "${volts[*]} 3.4"
+
 stale=0
 for f in "${S3}"/*.spice "${S3}"/request-*.json; do [[ "$(basename "${f}")" == *rd125* ]] && stale=$((stale + 1)); done
 check "no rd125-named input is left beside the stage-3 requests" "${stale}" "0"

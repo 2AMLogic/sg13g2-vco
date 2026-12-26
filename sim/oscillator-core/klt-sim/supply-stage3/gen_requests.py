@@ -37,6 +37,9 @@ import copy, json, os, re, subprocess, sys
 from importlib import util as importlib_util
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.dirname(HERE))
+from supply_grid import read_supply_grid
+
 HOT = os.path.normpath(os.path.join(HERE, "..", "pvt-grid-hot125-rd"))
 STAGE2 = os.path.normpath(os.path.join(HERE, "..", "supply-stage2-post79"))
 BASE = os.path.join(HERE, "..", "remeasure-nonhot-post79", "request-remeasure-nonhot-post79.json")
@@ -89,24 +92,12 @@ def on_overlay(pdk_body):
     return text
 
 
+rails, vctrl, points = read_supply_grid()
 base = json.load(open(BASE))
 assert base["analysis"] == {"kind": "tran", "args": "1p 10n 0 2p"} and len(base["corners"]["process"]) == 45
 by_name = {p["name"]: p for p in base["corners"]["process"]}
 nodeset = json.loads(subprocess.check_output([sys.executable, os.path.join(HOT, "gen_nodeset.py")]))
 hint = [{"match": {}, "values": nodeset}]
-
-script = """
-source ../../supply_stage2.sh
-s2_check_enumeration || exit 2
-echo "$S2_RAILS"
-echo "$S2_VCTRL_LIST"
-s2_enumerate
-"""
-rail_line, vctrl_line, *point_lines = subprocess.check_output(["bash", "-c", script], cwd=HERE, text=True).splitlines()
-rails = rail_line.split()
-vctrl = [float(v) for v in vctrl_line.split()]
-points = [line.split() for line in point_lines if line.strip()]
-assert len(points) == 18 and len(rails) == 2, (len(points), rails)
 
 put("sg13g2_inductor_em.spice", open(os.path.join(STAGE2, "sg13g2_inductor_em.spice")).read())
 put("svar_overlay.spice", overlaid_subckt(open(os.path.join(STAGE2, "svar_rd125.spice")).read(), overlay_module()))
