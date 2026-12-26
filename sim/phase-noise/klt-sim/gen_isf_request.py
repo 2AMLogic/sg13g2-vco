@@ -254,9 +254,10 @@ def varactor_text(variant, explicit_lib, spec_file):
     return text, prov
 
 
-def write_varactor(out, variant, explicit_lib, spec_file):
-    """--varactor stock|overlay: svar_deck.spice + varactor-provenance.json into <out>."""
-    text, prov = varactor_text(variant, explicit_lib, spec_file)
+def write_varactor(out, varactor):
+    """--varactor stock|overlay: the rendered (svar_deck.spice text, provenance) that passed the
+    preflight, written as svar_deck.spice + varactor-provenance.json into <out>."""
+    text, prov = varactor
     (out / SVAR_FILE).write_text(text)
     (out / SVAR_PROVENANCE).write_text(json.dumps(prov, indent=1) + "\n")
 
@@ -333,8 +334,7 @@ def grid_corners():
     return product(all_process_names(), TEMPS)
 
 
-def noise(out, port, all_corners=False, process=None, temp=None, variant="pdk",
-          nodeset=False, svaricap_lib=None, svaricap_spec=None):
+def noise(out, port, all_corners=False, process=None, temp=None, varactor=None, nodeset=False):
     """Port-noise request (tb_vco_port_noise.spice.tmpl equivalent): small-signal `noise`
     analysis, probe + output as a matched pair, 7 points over 3..9 GHz; the 7 inoise_spectrum
     points come back as expr measurements. The `.ic` line is dropped (the pilot's noise deck
@@ -345,8 +345,8 @@ def noise(out, port, all_corners=False, process=None, temp=None, variant="pdk",
                    "tail": ("IPROBE 0 TAIL dc 0 ac 1", "v(TAIL)")}[port]
     body = "".join(l for l in (CORE / "vco_core_body.spice").read_text().splitlines(True)
                    if not l.startswith(".ic")) + probe + "\n"
-    if variant != "pdk":
-        write_varactor(out, variant, svaricap_lib, svaricap_spec)
+    if varactor is not None:
+        write_varactor(out, varactor)
         body = varactor_body(body, CORE / f"vco_noise_{port}_body.spice")
     (out / f"vco_noise_{port}_body.spice").write_text(body)
     shutil.copy(CORE / "sg13g2_inductor_em.spice", out)
@@ -376,14 +376,14 @@ def noise(out, port, all_corners=False, process=None, temp=None, variant="pdk",
     (out / name).write_text(json.dumps(req, indent=1) + "\n")
 
 
-def isf(out, f0, nper, process=None, temp=None, probe=False, variant="pdk",
-        nodeset=False, save_vdiff=False, svaricap_lib=None, svaricap_spec=None):
+def isf(out, f0, nper, process=None, temp=None, probe=False, varactor=None,
+        nodeset=False, save_vdiff=False):
     """Write the ISF transient request + deck for one carrier. Returns (n_units, tstop)."""
     out.mkdir(parents=True, exist_ok=True)
     dt, tstop, times = schedule(f0, nper)
     body = (CORE / "vco_core_body.spice").read_text()
-    if variant != "pdk":
-        write_varactor(out, variant, svaricap_lib, svaricap_spec)
+    if varactor is not None:
+        write_varactor(out, varactor)
         body = varactor_body(body, CORE / "vco_core_body.spice")
     body += "\n* ISF impulse trains (sim/phase-noise/pn_bench.sh schedule); amplitude = dq/hw from .param rows\n"
     body += ".param dqd=0 dqt=0\n"
@@ -421,16 +421,15 @@ def read_f0(units_csv):
     return f
 
 
-def grid(units_csv, out, nper, only=(), **deck):
+def grid(units_csv, out, nper, only=(), varactor=None, nodeset=False, save_vdiff=False):
     """One request per (process, temp) + grid-plan.csv (the cost the entry point prints). `only`
-    (--only) keeps just those corners of the grid, in the decks and in the plan alike."""
+    (--only) keeps just those corners of the grid, in the decks and in the plan alike. The
+    deck-local varactor arrives rendered and validated (None for the PDK's own subcircuit)."""
     corners = [c for c in grid_corners() if not only or c in only]
     stray = sorted(set(only) - set(corners))
     if stray:
         raise SystemExit(f"error: --only {stray[0][0]} {stray[0][1]} is not a corner of the grid in"
                          f" {AXES.name}; no deck written")
-    if deck.get("variant", "pdk") != "pdk":   # refuse the library before the first corner is written
-        varactor_text(deck["variant"], deck.get("svaricap_lib"), deck.get("svaricap_spec"))
     out.mkdir(parents=True, exist_ok=True)
     f0s = read_f0(units_csv)
     # The reduction driver needs the spacing each corner was GENERATED at -- the impulse
@@ -447,7 +446,8 @@ def grid(units_csv, out, nper, only=(), **deck):
             f0, src = f0s[(proc, 27)], "fallback-27C"
         else:
             raise SystemExit(f"error: no carrier for {proc} at {t} C or 27 C in {units_csv}")
-        n, tstop = isf(out / f"{proc}_{t}C", f0, nper, proc, t, **deck)
+        n, tstop = isf(out / f"{proc}_{t}C", f0, nper, proc, t, varactor=varactor,
+                       nodeset=nodeset, save_vdiff=save_vdiff)
         cost = n * tstop * 1e12 / RATE_PS_PER_S / 3600.0
         plan.append([proc, t, f"{f0:.6e}", src, f"{tstop:.6e}", n,
                      expected_n_plateau(f0, f0, nper), f"{cost:.3f}", nper])
@@ -491,7 +491,11 @@ def main():
     if deck["variant"] == "pdk" and (deck["svaricap_lib"] or deck["svaricap_spec"]):
         raise SystemExit("error: --svaricap-lib and --svaricap-spec go with --varactor stock or"
                          " overlay; no deck written")
-    common = {"nodeset": "--nodeset" in sys.argv, **deck}
+    # The deck-local varactor is validated and rendered ONCE, here, before any output directory
+    # exists (so a refused library leaves nothing behind); every corner then writes this pair.
+    common = {"nodeset": "--nodeset" in sys.argv,
+              "varactor": None if deck["variant"] == "pdk" else varactor_text(
+                  deck["variant"], deck["svaricap_lib"], deck["svaricap_spec"])}
     if "--grid" in sys.argv:
         i = sys.argv.index("--grid")
         return grid(sys.argv[i + 1], Path(sys.argv[i + 2]), nper, pairs("--only"),
