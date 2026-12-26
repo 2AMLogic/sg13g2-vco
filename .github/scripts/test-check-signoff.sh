@@ -6,7 +6,8 @@
 # class it exists to catch.
 #
 # Cases (each in a throwaway copy of signoff/, never the real tree):
-#   1. pristine copy               -> check-signoff.sh passes
+#   1. pristine copy passes. The checker and guarded regen also match raw
+#      PDK-free klt with an absent, matching or different external DRC deck.
 #   2. tampered committed record   -> check-signoff.sh FAILS (drift gate)
 #   3. tampered vendored tiers doc -> check-signoff.sh FAILS (drift gate)
 #   4. broken manifest JSON        -> check-signoff.sh FAILS (runs-clean gate)
@@ -60,7 +61,9 @@ run_case() {
   expect="$2"
   tree="$3"
   shift 3
-  if "$CHECKER" --root "$tree" "$@" >/dev/null 2>&1; then
+  local out
+  out="$(mktemp)"
+  if "$CHECKER" --root "$tree" "$@" >"$out" 2>&1; then
     got=0
   else
     got=1
@@ -70,8 +73,12 @@ run_case() {
     pass=$((pass + 1))
   else
     echo "FAIL: $name (expected $expect, got $got)" >&2
+    # The checker's own words, so a failure is diagnosable from the log
+    # instead of only countable (the 0.10.10 pin bump met such a failure).
+    sed 's/^/    | /' "$out" >&2
     fail=$((fail + 1))
   fi
+  rm -f "$out"
 }
 
 fresh_tree() {
@@ -85,6 +92,13 @@ fresh_tree() {
   tree="$(mktemp -d)"
   # klt resolves an artifact-anchored envelope's `scope: "repo"` path against
   # the enclosing git toplevel (issue #243), so the throwaway tree is a repo.
+  # Since klt 0.10 it also asks that repo's INDEX whether each input is
+  # tracked (klayout-tools#5857: an untracked file is never verified), so
+  # the copied files are staged: a repo whose index tracks nothing renders
+  # items 1, 9 and 10 unmet / unverifiable_provenance (reproduced by writing
+  # an empty index into such a tree), and a fixture that passes only where
+  # `git init` happens to leave no index behind is fragile. Staging mirrors
+  # a real checkout, which is what is being graded.
   git init -q "$tree"
   cp -R "$ROOT/signoff" "$tree/signoff"
   python3 - "$ROOT" "$tree" <<'PY'
@@ -126,12 +140,85 @@ for entry in (manifest.get("evidence") or {}).values():
                 if isinstance(doc, str):
                     copy(os.path.normpath(os.path.join(here, doc)))
 PY
+  git -C "$tree" add -A
   echo "$tree"
 }
 
 # 1. Pristine copy passes.
 t="$(fresh_tree)"
 run_case "pristine tree passes" 0 "$t"
+
+# A live absolute deck path is the only difference between these grading
+# hosts. Compare both production entry points with raw klt on the absent
+# host, and keep the simulated producer outside the throwaway checkout.
+check_deck_presence() (
+  set -eu
+  local tree scratch
+  tree="$(fresh_tree)"
+  scratch="$(mktemp -d)"
+  trap 'rm -rf "$tree" "$scratch"' EXIT
+  cd "$tree"
+  # The guarded regen rebuilds the inventories from their members.
+  python3 -I - "$ROOT" "$scratch/producer.drc" <<'PY'
+import hashlib, json, shutil, sys
+from pathlib import Path
+
+root, deck = map(Path, sys.argv[1:])
+sys.path.insert(0, str(root / "signoff"))
+from inventories import member_paths
+
+files = [".github/klt-version", ".github/scripts/klt-pin.sh",
+         ".github/scripts/regen-signoff.sh", ".github/scripts/signoff_report.py"]
+for inventory in Path("signoff/evidence").glob("inventory-*.json"):
+    files.extend(member_paths(json.loads(inventory.read_text())))
+for name in files:
+    Path(name).parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(root / name, name)
+
+envelope = Path("layout/drc/vco-drc-ihp.json")
+data = json.loads(envelope.read_text())
+data["deck"] = str(deck)
+data["provenance"]["deck"]["content_hash"] = "sha256:" + hashlib.sha256(b"fixture deck\n").hexdigest()
+envelope.write_text(json.dumps(data))
+PY
+  git add -A
+  klt signoff --manifest signoff/manifest.json --tiers-doc signoff/design-evidence-tiers.md \
+    --format json > "$scratch/absent.json" || [ "$?" -eq 3 ]
+  for host in absent matching different; do
+    case "$host" in
+      matching) echo "fixture deck" > "$scratch/producer.drc" ;;
+      different) echo "other deck" > "$scratch/producer.drc" ;;
+    esac
+    echo "Testing native DRC deck: $host"
+    cp "$scratch/absent.json" signoff/t1-report.json
+    "$CHECKER" --root "$tree"
+    .github/scripts/regen-signoff.sh
+    cmp "$scratch/absent.json" signoff/t1-report.json
+  done
+
+  # A change to the *cited* deck digest must still drift on the same host.
+  python3 -I - <<'PY'
+import json
+from pathlib import Path
+p = Path("layout/drc/vco-drc-ihp.json")
+data = json.loads(p.read_text())
+data["provenance"]["deck"]["content_hash"] = "sha256:" + "0" * 64
+p.write_text(json.dumps(data))
+PY
+  if "$CHECKER" --root "$tree" > "$scratch/drift" 2>&1; then
+    echo "Checker accepted a changed cited deck hash" >&2
+    exit 1
+  fi
+  grep -q 'cited_deck_content_hash' "$scratch/drift"
+)
+check_deck_presence
+if [ "$?" -eq 0 ]; then
+  echo "PASS: checker and guarded regen reproduce the clone-only record across hosts"
+  pass=$((pass + 1))
+else
+  echo "FAIL: checker or guarded regen mishandled native DRC deck drift" >&2
+  fail=$((fail + 1))
+fi
 
 # 2. Tampered committed record fails: the verdict-of-record no longer
 #    matches what klt actually renders.
@@ -202,14 +289,14 @@ m = json.load(open(p))
 m["evidence"]["3"] = {"file": cite, "content_hash": "sha256:" + "0" * 64}
 json.dump(m, open(p, "w"), indent=2)
 PY
+  git -C "$t" add -A
   echo "$t"
 }
 
 # finish_tree <tree> [noindex]: write the index and re-render the record.
 finish_tree() {
   [ "${2:-}" = noindex ] || python3 -I "$CLASSIFIER" --root "$1" write >/dev/null
-  ( cd "$1" && klt signoff --manifest signoff/manifest.json \
-      --tiers-doc signoff/design-evidence-tiers.md --format json \
+  ( cd "$1" && python3 -I "$HERE/signoff_report.py" render klt \
       > signoff/t1-report.json 2>/dev/null ) || true
 }
 
@@ -252,8 +339,7 @@ m = json.load(open(p))
 m["block"] = "zzz-payload-canary"
 json.dump(m, open(p, "w"), indent=2)
 PY
-( cd "$t" && klt signoff --manifest signoff/manifest.json \
-    --tiers-doc signoff/design-evidence-tiers.md --format json \
+( cd "$t" && python3 -I "$HERE/signoff_report.py" render klt \
     > signoff/t1-report.json 2>/dev/null ) || true
 o="$(mktemp)"
 if PYTHONOPTIMIZE=1 "$CHECKER" --root "$t" >/dev/null 2>"$o"; then

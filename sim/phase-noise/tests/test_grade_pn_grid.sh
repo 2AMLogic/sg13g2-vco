@@ -5,6 +5,8 @@
 # (issue #581); and the grid's axes are ONE checked-in declaration that the generator
 # and the grader both read (issue #584). Synthetic CSVs only. Prints PASS/FAIL lines.
 set -u
+# The synthetic grid needs no PDK. Model selection is covered by test_varactor_overlay.sh.
+unset PN_SWEEP_VARACTOR
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 G="${HERE}/../grade_pn_grid.py"
 SWEEP="${HERE}/../run_pn_sweep.sh"
@@ -290,6 +292,53 @@ fi
 rungrade 's/"sf", //' "$T/ok.csv"
 has "declaration edit on a process axis reaches the grader" "$(cat "${T}/grade.txt")" "corners expected 108, present 108, valid 108"
 has "declaration edit on a process axis: the sf rows are unexpected" "$(cat "${T}/grade.txt")" "unexpected corners (not in the 108-point set)"
+
+# ---- the no-argument preview has ONE grid size, the generated plan's (issue 641) ---------------
+# With no argument the entry point writes a plan to a scratch directory and prints the generator's
+# own summary of it -- corners, units, cost and fallback count, all from the plan rows -- then the
+# rounded estimate --submit's acknowledgement is held to, and the command guidance. No second,
+# fixed-dimension summary and no smoke extrapolation stands beside it, so an edit to the axes or to
+# the bench's charge lists cannot leave a stale count or a stale fleet figure next to the live one.
+# The tree's entry point joins the tree here; every run is from the unrelated cwd, on the synthetic
+# carrier table (27 C per process, so every corner is on the fallback carrier), and what the preview
+# prints is compared with the plan the same tree wrote.
+cp "${SWEEP}" "${TREE}/sim/phase-noise/"; cp "${READ_PLAN}" "${TREE}/sim/phase-noise/klt-sim/"
+SWEEPT="${TREE}/sim/phase-noise/run_pn_sweep.sh"
+runsweep() {  # runsweep <declaration edit> [entry point args...]: restore the shared copies, apply
+              # the edit to the declaration, run the tree's entry point from ${TREE}/cwd; the run's
+              # output in ${T}/sweep.txt
+  local edit="$1"; shift
+  restore_shared; edit_copy "${AXEST}" "${edit}"
+  (cd "${TREE}/cwd" && PN_SWEEP_F0_UNITS="${T}/units.csv" bash "${SWEEPT}" "$@") > "${T}/sweep.txt" 2>&1
+}
+plan_sum() {  # plan_sum <plan dir> <column>: that column of grid-plan.csv summed over its rows, as
+              # the entry point's estimate sums the cost (read_plan.py --number, then awk)
+  python3 "${READ_PLAN}" "$1/grid-plan.csv" "$2" --number "$2" | awk '{ s += $1 } END { printf "%.0f", s }'
+}
+preview() {  # preview <label> <declaration edit> <the corner count the fixture enumerates itself>
+  local label="$1" plan="${T}/plan-preview" out corners units est n rc
+  runsweep "$2" --generate "${plan}" || { fail "${label}: --generate failed: $(head -c 300 "${T}/sweep.txt")"; return; }
+  corners="$(python3 "${READ_PLAN}" "${plan}/grid-plan.csv" process | wc -l | tr -d ' ')"
+  units="$(plan_sum "${plan}" n_units)"; est="$(plan_sum "${plan}" cost_cpu_h)"
+  runsweep "$2"; rc=$?; out="$(cat "${T}/sweep.txt")"
+  if [[ ${rc} -eq 0 ]]; then pass "${label}: the preview runs"
+  else fail "${label}: the preview exited ${rc}: ${out:0:300}"; fi
+  n="$(grep -c '^grid: ' "${T}/sweep.txt")"
+  if [[ "${n}" == 1 ]]; then pass "${label}: one grid summary, and no second one beside it"
+  else fail "${label}: ${n} grid summary lines: ${out:0:300}"; fi
+  has "${label}: the plan's corner and unit counts" "${out}" "grid: ${corners} corners, ${units} units"
+  if [[ "${corners}" == "$3" ]]; then pass "${label}: ...and the plan has the ${3} corners the fixture enumerates"
+  else fail "${label}: the plan has ${corners} corners, the fixture enumerates ${3}"; fi
+  has "${label}: the rounded plan cost, which is what --submit acknowledges" "${out}" "estimated cost: ${est} CPU-h of circuit time"
+  has "${label}: the command guidance" "${out}" "nothing was run. --generate OUTDIR, --submit OUTDIR, --reduce OUTDIR, --grade OUTDIR/corners.csv."
+  has "${label}: points at the README for the fleet timing and the waveform volume" "${out}" "README 'graded grid', 'Cost, measured'"
+  hasnt "${label}: no fixed-dimension summary" "${out}" "6 units/corner"
+  hasnt "${label}: no smoke extrapolation" "${out}" "MEASURED ON THE FLEET"
+}
+preview "declared axes" - "$(wc -l < "${T}/expected" | tr -d ' ')"
+# At 295 periods the reduced grid costs 11358.5 CPU-h, so the cost also contains "135".
+PN_SWEEP_NPER=295 preview "sf omitted" 's/"sf", //' "$(grep -vc '^sf_' "${T}/expected")"
+hasnt "sf omitted: the preview never states the declared grid's size" "$(cat "${T}/sweep.txt")" "135 corners"
 
 # Both go through that one reader (issue 616): an edit to its copy in the tree -- dropping the
 # last temperature -- reaches the preview and the grader alike, so no script can carry a private

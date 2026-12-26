@@ -110,6 +110,15 @@ The hint is applied as klt `options.nodeset` for corner requests and as a
   those logs and each job was collected with `--attach`. A blocking submit
   or a `--dry-run` with the pin on a deck request fails the same way. Filed
   as [klayout-tools#9181](https://github.com/2AMLogic/klayout-tools/issues/9181).
+- **Neither fact holds at the `0.10.10` pin (2026-12-26, issue #635).** A 0.10 client reads the
+  published image pointer before any upload (`published_runner` in a `--dry-run` report: runner klt
+  0.10.0, ngspice 47, when the read succeeds), so a skew is refused on the worker instead of after
+  launch; and a deck-list request's `--dry-run` carries the `engine_version` pin as deferred under
+  `warnings[]` instead of failing (measured on a generated stage-3 ladder request at `0.10.10`; the
+  same dry run at `0.9.2` fails `engine_version_unmet`; `--submit-only` is documented to defer the
+  pin the same way and was not run). The commands under "Reproducing" are how
+  this grid ran and stay at `0.9.2`; the active stage-3 commands are in
+  [`../supply-stage3/README.md`](../supply-stage3/README.md).
 
 ## Reproducing
 

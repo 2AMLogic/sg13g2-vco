@@ -41,6 +41,8 @@ sim/oscillator-core/klt-sim/margin-decks/gen_decks.py \
 # one job per request: --submit-only refuses the engine pin on a deck request in klt 0.9.2
 # (it still launches; the job id is on stderr), so collect with --attach
 uvx --from "klayout-tools==0.9.2" klt sim request-margin-1.request.json --backend batch --attach <job>
+# (how the stage-1 ladders ran. At the 0.10.10 pin a deck request's --dry-run and --submit-only
+#  defer the pin instead, issue #635; the active ladder commands are in ../supply-stage3/README.md)
 sim/oscillator-core/grade_margin_fleet.sh evidence/margin manifest.tsv stage1 OUT_MARGIN.csv OUT_SUMMARY.csv
 ```
 
