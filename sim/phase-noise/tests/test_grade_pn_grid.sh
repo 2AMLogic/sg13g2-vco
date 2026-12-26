@@ -336,7 +336,8 @@ preview() {  # preview <label> <declaration edit> <the corner count the fixture 
   hasnt "${label}: no smoke extrapolation" "${out}" "MEASURED ON THE FLEET"
 }
 preview "declared axes" - "$(wc -l < "${T}/expected" | tr -d ' ')"
-preview "sf omitted" 's/"sf", //' "$(grep -vc '^sf_' "${T}/expected")"
+# At 295 periods the reduced grid costs 11358.5 CPU-h, so the cost also contains "135".
+PN_SWEEP_NPER=295 preview "sf omitted" 's/"sf", //' "$(grep -vc '^sf_' "${T}/expected")"
 hasnt "sf omitted: the preview never states the declared grid's size" "$(cat "${T}/sweep.txt")" "135 corners"
 
 # Both go through that one reader (issue 616): an edit to its copy in the tree -- dropping the

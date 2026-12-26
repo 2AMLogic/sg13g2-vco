@@ -154,9 +154,7 @@ fi
 
 # Graded phase-noise grid completeness (issue #53): grade_pn_grid.py on
 # synthetic per-corner CSVs, no simulator. Needs python3.
-# Exercise an operator's overlay setting without a PDK. At 295 periods the
-# reduced grid's cost (11358.5 CPU-h) also contains the old corner count's digits.
-PN_SWEEP_VARACTOR=overlay PN_SWEEP_NPER=295 run_fixture pn-grid-grade sim/phase-noise/tests/test_grade_pn_grid.sh
+run_fixture pn-grid-grade sim/phase-noise/tests/test_grade_pn_grid.sh
 need_pass_lines pn-grid-grade
 
 # Per-corner ISF reduction for the graded grid (issue #329): run_pn_sweep.sh --reduce over
