@@ -94,9 +94,10 @@ fresh_tree() {
   # Since klt 0.10 it also asks that repo's INDEX whether each input is
   # tracked (klayout-tools#5857: an untracked file is never verified), so
   # the copied files are staged: a repo whose index tracks nothing renders
-  # items 1, 9 and 10 unmet / unverifiable_provenance, and whether a bare
-  # `git init` happens to leave an index behind depends on the git version.
-  # Staging mirrors a real checkout, which is what is being graded.
+  # items 1, 9 and 10 unmet / unverifiable_provenance (reproduced by writing
+  # an empty index into such a tree), and a fixture that passes only where
+  # `git init` happens to leave no index behind is fragile. Staging mirrors
+  # a real checkout, which is what is being graded.
   git init -q "$tree"
   cp -R "$ROOT/signoff" "$tree/signoff"
   python3 - "$ROOT" "$tree" <<'PY'

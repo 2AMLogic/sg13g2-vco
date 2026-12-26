@@ -322,7 +322,7 @@ sky130 in the runset allowlist; item 5's model-run bound rule; item 6's
 runset-PEX parasitics requirement. None moves this block's verdict: every
 T1 item kept its status and reason across the re-render (the PR for #635
 lists before and after). The 0.10.10 render also carries fields the 0.9.2
-record lacked — `deck_drift` on items 3 and 4, `input_verified` on each
+record lacked — `deck_drift` on items 2 and 3, `input_verified` on each
 citation, and a `yield_campaign` block on item 6's check — which is why the
 record changed without a grade changing.
 
@@ -448,6 +448,7 @@ fields klayout-tools#2175/#2176/#2201 added, and they say this:
 | `source_doc_content_hash` | `sha256:ac9a8885…b67c7` | the exact checklist bytes graded — matches the vendored doc's SHA-256 above |
 | `build_t1_item_count` vs `t1_item_count` | `11` vs `11` | the build has rules for every row the checklist renders; nothing is graded by a build that lacks rules for it |
 | `items[].graded_by_build` | `true` on all 11 T1 rows | per-row confirmation of the same, including item 11 |
+| items 2 and 3 `citation.deck_drift` | `state: "unverifiable"`, `running_deck_content_hash: null` | new in 0.10: the cited deck re-read on the grading host. The record carries the clone-only reading (second gotcha below) |
 
 The version cells above are a snapshot of the record at the current pin
 (`0.10.10`, `.github/klt-version`) as of this writing, not a restatement
@@ -479,6 +480,23 @@ uvx environment is enough) — and, before committing, check that the
 record says `"git_tag": "v$(cat .github/klt-version)"` (the tag of the
 pinned release, whatever version that currently is) and
 `"is_release": true`.
+
+**A second gotcha, since the 0.10 pin: render where the producing host's
+PDK path is absent.** The 0.10 render discloses `deck_drift` on each DRC
+citation, and for the `klayout`-engine report (`layout/drc/vco-drc-ihp.json`,
+which records the IHP runset's deck as an absolute path from the host that
+produced it) it hashes that path **when it exists on the grading host**.
+Where it does — a worker whose image carries the PDK install at that same
+path — items 2 and 3 read `state: "current"` with the running deck's hash;
+on a fresh clone or the CI runner they read `state: "unverifiable"` with
+`running_deck_content_hash: null`, and nothing else in the render differs.
+The record of record is the clone-only render (the checker needs no PDK, and
+CI is the gate), so regenerate with that path unresolvable or the committed
+record drifts against CI by exactly those four lines
+([klayout-tools#11337](https://github.com/2AMLogic/klayout-tools/issues/11337)).
+On this project's dispatch workers, which carry that PDK install, that means
+checking the fresh record's two `deck_drift` blocks read `unverifiable`
+before committing it.
 
 ## Sources
 
