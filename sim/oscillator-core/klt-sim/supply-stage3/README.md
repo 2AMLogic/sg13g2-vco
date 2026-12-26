@@ -32,20 +32,18 @@ uvx --from "klayout-tools==$pin" klt sim --batch-set \
 ## Check the published runner before submitting
 
 A client on the 0.10 line reads the fleet's published image pointer before any upload, so the runner's `klt` and
-ngspice versions can be read from a dry run, and dry runs launch nothing. Run one per request, with the pinned PDK
-(`PDK_ROOT` pointing at the checksum-pinned IHP-Open-PDK v0.3.0 install, `sim/pdk.json`) and the worker's batch
-configuration readable:
+ngspice versions can be read from a dry run, and dry runs launch nothing. From this directory, with `PDK_ROOT`
+pointing at the checksum-pinned IHP-Open-PDK v0.3.0 install (`sim/pdk.json`) and the worker's batch configuration
+readable, run the four tuning requests through the pinned client.
 
 ```bash
-pin="$(cat ../../../../.github/klt-version)"
-for r in request-stage3-*.json; do
-  uvx --from "klayout-tools==$pin" klt sim "$r" --backend batch --dry-run --max-units-per-job 55 --format json \
-    > "/tmp/stage3-dry-$r.json"
-done
+reports=$(./preflight.sh) &&
+  jq '{report: input_filename, status, warnings, published_runner}' "$reports"/*.json
 ```
 
-Read `status`, `warnings` and `published_runner` in each file before the submit, record the runner's `klt` and
-ngspice versions with it, and require all three:
+`preflight.sh` creates a fresh directory for each invocation and stops on the first failed dry run. Before
+submitting, inspect all four reports from the successful invocation and record the runner's `klt` and ngspice
+versions for each request. Each report must meet the following conditions.
 
 - `status: valid` and `warnings: []`.
 - `published_runner.status: match`: the client and the published runner are on one major.minor. This is the
