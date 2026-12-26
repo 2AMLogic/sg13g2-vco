@@ -87,13 +87,16 @@ core="${scratch}/sim/oscillator-core"
 stage3="${core}/klt-sim/supply-stage3"
 requests=("${core}"/klt-sim/supply-stage*/request-stage*.json)
 set_axis() {
-  sed "s/^S2_VCTRL_LIST=.*/S2_VCTRL_LIST=\"$1\"/" "${EXPERIMENT_DIR}/supply_stage2.sh" > "${core}/supply_stage2.sh"
+  {
+    cat "${EXPERIMENT_DIR}/supply_stage2.sh" &&
+      printf '\nS2_VCTRL_LIST=%q\n' "$1"
+  } > "${core}/supply_stage2.sh" || exit 1
 }
-read -r -a volts <<< "${S2_VCTRL_LIST}"
-reordered="${volts[0]} 0.65 ${volts[1]} ${volts[*]:3}"
+read -r -a volts <<< "${S2_VCTRL_LIST//$'\n'/ }"
+printf -v reordered '%s\n%s' "${volts[*]:1}" "${volts[0]}"
 set_axis "${reordered}"
 "${stage3}/gen.sh" > "${W}/axis.out" 2>&1
-check "gen.sh accepts a changed, non-monotonic Vctrl axis" "$?" "0"
+check "gen.sh accepts a reordered, multiline Vctrl axis" "$?" "0"
 check_axis reordered "${reordered}" "${requests[@]}"
 sha256sum "${requests[@]}" > "${W}/requests.before" || exit 1
 
@@ -116,6 +119,7 @@ reject_axis "NaN" "${volts[*]:0:2} NaN ${volts[*]:3}"
 reject_axis "non-numeric text" "${volts[*]:0:2} bad ${volts[*]:3}"
 reject_axis "nine voltages" "${volts[*]:0:9}"
 reject_axis "eleven voltages" "${volts[*]} 3.4"
+reject_axis "an underscored voltage" "${volts[*]:0:2} 0.3_5 ${volts[*]:3}"
 
 stale=0
 for f in "${S3}"/*.spice "${S3}"/request-*.json; do [[ "$(basename "${f}")" == *rd125* ]] && stale=$((stale + 1)); done
