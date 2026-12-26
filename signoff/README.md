@@ -448,7 +448,7 @@ fields klayout-tools#2175/#2176/#2201 added, and they say this:
 | `source_doc_content_hash` | `sha256:ac9a8885…b67c7` | the exact checklist bytes graded — matches the vendored doc's SHA-256 above |
 | `build_t1_item_count` vs `t1_item_count` | `11` vs `11` | the build has rules for every row the checklist renders; nothing is graded by a build that lacks rules for it |
 | `items[].graded_by_build` | `true` on all 11 T1 rows | per-row confirmation of the same, including item 11 |
-| items 2 and 3 `citation.deck_drift` | `state: "unverifiable"`, `running_deck_content_hash: null` | new in 0.10: the cited deck re-read on the grading host. The record carries the clone-only reading (second gotcha below) |
+| items 2 and 3 `citation.deck_drift` | `state: "unverifiable"`, `running_deck_content_hash: null` | new in 0.10: the native DRC deck is external to the checkout. The record keeps its cited hash (see below) |
 
 The version cells above are a snapshot of the record at the current pin
 (`0.10.10`, `.github/klt-version`) as of this writing, not a restatement
@@ -481,22 +481,19 @@ record says `"git_tag": "v$(cat .github/klt-version)"` (the tag of the
 pinned release, whatever version that currently is) and
 `"is_release": true`.
 
-**A second gotcha, since the 0.10 pin: render where the producing host's
-PDK path is absent.** The 0.10 render discloses `deck_drift` on each DRC
-citation, and for the `klayout`-engine report (`layout/drc/vco-drc-ihp.json`,
-which records the IHP runset's deck as an absolute path from the host that
-produced it) it hashes that path **when it exists on the grading host**.
-Where it does — a worker whose image carries the PDK install at that same
-path — items 2 and 3 read `state: "current"` with the running deck's hash;
-on a fresh clone or the CI runner they read `state: "unverifiable"` with
-`running_deck_content_hash: null`, and nothing else in the render differs.
-The record of record is the clone-only render (the checker needs no PDK, and
-CI is the gate), so regenerate with that path unresolvable or the committed
-record drifts against CI by exactly those four lines
-([klayout-tools#11337](https://github.com/2AMLogic/klayout-tools/issues/11337)).
-On this project's dispatch workers, which carry that PDK install, that means
-checking the fresh record's two `deck_drift` blocks read `unverifiable`
-before committing it.
+**The native DRC deck in a clone-only render.** Items 2 and 3 cite
+`layout/drc/vco-drc-ihp.json`. Its absolute deck path belongs to the
+worker that produced the measurement. The checker and guarded regeneration
+both use `signoff_report.py render`. For this envelope they record
+`deck_drift.state` as `unverifiable` and `running_deck_content_hash` as
+`null`, the values the pinned grader emits on a fresh clone. The cited deck
+hash, producer version, verified layout hash, grades and build identity
+remain part of the byte comparison.
+
+To inspect the deck installed on a particular worker, run the pinned
+`klt signoff --manifest signoff/manifest.json --tiers-doc signoff/design-evidence-tiers.md --format json`
+directly. Its live disclosure distinguishes matching, changed and missing
+deck bytes. [klayout-tools#11337](https://github.com/2AMLogic/klayout-tools/issues/11337)
 
 ## Sources
 

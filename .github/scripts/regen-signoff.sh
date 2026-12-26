@@ -55,9 +55,7 @@ err="$(mktemp)"
 trap 'rm -f "$tmp" "$err"' EXIT
 
 rc=0
-"${KLT_CMD[@]}" signoff --manifest signoff/manifest.json \
-  --tiers-doc signoff/design-evidence-tiers.md --format json \
-  >"$tmp" 2>"$err" || rc=$?
+python3 -I "$REPORT_GATE" render "${KLT_CMD[@]}" >"$tmp" 2>"$err" || rc=$?
 
 case "$rc" in
   0|3) ;;

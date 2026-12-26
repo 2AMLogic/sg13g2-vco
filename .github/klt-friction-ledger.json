@@ -475,9 +475,10 @@
       "status_checked_on": "2026-12-26",
       "klt_version_verified": "0.10.10",
       "workarounds": [
+        ".github/scripts/signoff_report.py",
         "signoff/README.md"
       ],
-      "note": "Filed 2026-12-26 from issue #635. The first regen at 0.10.10 ran on a worker carrying the producing host's PDK install at the recorded path and recorded state current / sha256:0620b737... on items 2 and 3; CI, which has no PDK, rendered unverifiable / null and failed the byte-drift gate by exactly those four lines. Workaround at 0.10.10: the record of record is the clone-only render, so regenerate with the recorded deck path unresolvable (signoff/README.md, second gotcha under 'The verdict of record and its drift gate'). Retire when the render resolves a klayout-engine deck only through a $PDK_ROOT token or --pdk-root, or keeps the host-resolved hash out of the byte-compared record."
+      "note": "Filed 2026-12-26 from issue #635. The first regen at 0.10.10 ran on a worker carrying the producing host's PDK install at the recorded path and recorded state current / sha256:0620b737... on items 2 and 3; CI, which has no PDK, rendered unverifiable / null and failed the byte-drift gate by exactly those four lines. Workaround at 0.10.10: the checker and guarded regen share signoff_report.py render, which records the clone-only values of those two host-dependent fields for the native DRC citation. Direct klt signoff still reports the worker's actual deck comparison. Retire when the render resolves a klayout-engine deck only through a $PDK_ROOT token or --pdk-root, or keeps the host-resolved hash out of the byte-compared record."
     }
   ]
 }

@@ -182,15 +182,13 @@ mutates the shared PDK install (`PROVENANCE.md` §3).
     upstream report to IHP is drafted in §14.6, **not yet filed**.
   - *Engine*: IHP's own KLayout LVS runset (`sg13g2.lvs`, KLayout 0.30.12).
     It recognizes **all 42 devices** (plus the guard-ring `ptap1` tie), with
-    the same per-class census on both sides. `klt lvs` at klt 0.8.0
-    (and at current `main`; at the claims pin 0.10.10 it reads 6 — an `inductor`
-    class is now declared — re-measured 2026-12-26, #635; 0.9.2 read 4 of 42) cannot run this compare: it
-    refuses the reference
-    (no inductor, varactor or HBT class for `sg13g2`), and its curated
-    extraction recognizes 4 of 42 devices
-    (`cap_cmim` 1, `rppd` 3; [klayout-tools#2849](https://github.com/2AMLogic/klayout-tools/issues/2849)).
-    So **no `klt lvs` report and no `power_connectivity` block exist** for
-    this block.
+    the same per-class census on both sides. The curated `sg13g2` extraction
+    recognized 4 of 42 devices at klt 0.8.0 and 0.9.2 (one `cap_cmim` and
+    three `rppd`). At 0.10.10 it also recognizes both inductors, for 6 of 42
+    (#635). The varactor and HBT classes are still missing, and `klt lvs`
+    still refuses the subcircuit-call reference. This block therefore lacks a
+    `klt lvs` report and its `power_connectivity` evidence.
+    [klayout-tools#2849](https://github.com/2AMLogic/klayout-tools/issues/2849)
   - *Reference*: `lvs/vco-reference.cir`, derived from `design/vco.spice` by
     `scripts/lvs_reference.py`. Its six transformations are listed and traced
     per line. The PDK symbols' own `lvs_format` mapping is cross-checked

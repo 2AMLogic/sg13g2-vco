@@ -127,9 +127,11 @@ closures. All four decks have changed since, and the two 125 °C requests were r
 The tuning command above writes one report directory per request under `evidence-overlay/`, named after the request
 file without `.json`. The stage-2 reports it is merged with keep their own names, and the two stages name the 125 °C
 requests differently: stage 2's carry the `-rd` suffix (`request-stage2-rail<R>-hot125-rd`), stage 3's do not
-(`request-stage3-rail<R>-hot125`). From `sim/oscillator-core`, once the submit has produced the four reports:
+(`request-stage3-rail<R>-hot125`). Once the four reports exist, run the commands below from
+`sim/oscillator-core`. Keep this shell and its scratch directory for the ladders and final escalation report.
 
 ```bash
+work=$(mktemp -d)
 reports=()
 for stage in 2 3; do
   if [[ $stage == 2 ]]; then grid=klt-sim/supply-stage2-post79/evidence; hot=hot125-rd
@@ -189,13 +191,10 @@ of #628.
 rails, less the 8 measured in stage 2), and since #628 stages `svar_overlay.spice` and puts every temperature on it:
 its `manifest.tsv` reads `overlay` throughout. Its decks pass the same `check_decks.py`.
 
-The ladder procedure is the one in `retry-20261211/README.md`; its commands were written for the 0.9.2 client and
-stand as the record of 2026-12-11. At the current pin the same steps are, from `sim/oscillator-core`, in a scratch
-directory:
+Continue in the collection shell, using the same `$work` directory:
 
 ```bash
 pin="$(cat ../../.github/klt-version)"
-work=$(mktemp -d)
 python3 -I klt-sim/margin-decks/gen_decks.py --stage3 --record-id dr009-stage3 \
   --decks "$work/ladders/decks" --requests "$work/ladders/requests"
 (
@@ -210,7 +209,18 @@ python3 -I klt-sim/margin-decks/gen_decks.py --stage3 --record-id dr009-stage3 \
 `gen_decks.py --stage3` writes 58 decks in 12 requests, each carrying `engine_version "47"`. At `0.10.10` such a
 request dry-runs (`klt sim <request> --backend batch --dry-run --format json`) with `status: valid` and the pin listed
 as deferred under `warnings[]`; at `0.9.2` the same dry run failed `engine_version_unmet`, and the retry
-README's ladder block has no dry run. The collection, merge and grading steps are the retry README's.
+README's ladder block has no dry run.
+
+After both grades finish, combine the eight stage-2 ladder grades with the stage-3 grades and compare the
+off-nominal grid with the nominal closeout. The resulting `$work/escalation.csv` sits beside both inputs.
+
+```bash
+base=records/20261206-204103-682295e6-pvt-grid-closeout
+awk 'FNR != 1 || NR == 1' "$base-stage2-margin-summary.csv" "$work/margin-summary.csv" \
+  > "$work/all-margin-summary.csv"
+./report_supply_stage2_fleet.sh --stage3 "$base-pvt-grid-graded.csv" "$base-margin-summary.csv" \
+  "$work/graded.csv" "$work/all-margin-summary.csv" "$work/escalation.csv"
+```
 
 ## Status: 2026-12-10 submit, **0 of 2520 units measured** (pre-#628 decks)
 

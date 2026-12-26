@@ -64,8 +64,9 @@ What the unmet items have behind them:
   and the 18 stage-2 supply sub-corners still need measurements.
 - **LVS.** IHP's runset pairs 43/43 devices, 10/10 nets and 9/9 pins after
   the reviewed label-order step (#80). Its strict top-port check still logs
-  three port-name findings (#162), and no `klt lvs` report exists: the
-  curated extraction recognises 4 of 42 devices. The sanctioned route is the
+  three port-name findings (#162). The curated extraction recognised 4 of 42
+  devices at klt 0.9.2 and recognises 6 at 0.10.10, including both inductors.
+  `klt lvs` still refuses the reference. The sanctioned route is the
   `klayout-runset` engine, whose grading the runset allowlist unblocks (since 0.9.2, #416).
 
 ## Now
