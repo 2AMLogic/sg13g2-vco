@@ -20,10 +20,13 @@
 #
 # A failed render leaves the committed record untouched.
 #
-# Upstream gap: `klt signoff --manifest` cannot write its render to a file —
-# -o/--output is scoped to --attest — which is why callers resorted to the
-# destructive redirect. Filed generically as klayout-tools#5867; workaround
-# recorded in .github/klt-friction-ledger.json.
+# Upstream status of the redirect hazard (klayout-tools#5867, in the ledger):
+# closed, and the fix is in the pin since 0.10.10 — `klt signoff --manifest
+# ... -o FILE` writes the render to a file, atomically, only after a clean
+# render. This wrapper keeps its render-to-a-temp-file form on purpose: it
+# also regenerates the inventories and must run the payload and build-identity
+# gates (step 3) BEFORE anything reaches the record path, which an -o aimed
+# at signoff/t1-report.json would bypass.
 #
 # Usage: .github/scripts/regen-signoff.sh
 set -eu

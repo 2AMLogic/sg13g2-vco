@@ -15,7 +15,7 @@ reasoning behind each uncited item is in [`signoff/README.md`](signoff/README.md
 
 ## Where it stands
 
-The graded report (klt 0.9.2, 11-item checklist vendored in
+The graded report (klt 0.10.10, 11-item checklist vendored in
 [`signoff/design-evidence-tiers.md`](signoff/design-evidence-tiers.md)) reads
 **5 of 11 T1 items met**, the same count as on 2026-11-13. Items 6 and 8
 have measured failures. Item 11 has clean ERC, but the LVS tool refused
@@ -66,7 +66,7 @@ What the unmet items have behind them:
   the reviewed label-order step (#80). Its strict top-port check still logs
   three port-name findings (#162), and no `klt lvs` report exists: the
   curated extraction recognises 4 of 42 devices. The sanctioned route is the
-  `klayout-runset` engine, whose grading the 0.9.2 pin unblocks (#416).
+  `klayout-runset` engine, whose grading the runset allowlist unblocks (since 0.9.2, #416).
 
 ## Now
 
@@ -121,7 +121,7 @@ the `loom:important` ones, in the order their gates could clear.
   (`erc_status: clean`). Done when: item 4's LVS report carries the supply
   pairing and item 11 grades.
 - **Review the DRC/LVS refresh tracker** (#266). The records were refreshed
-  under klt 0.8.0 in #316 and the pin is now 0.9.2. Check its acceptance
+  under klt 0.8.0 in #316 and the pin is now 0.10.10. Check its acceptance
   criteria against `main` and close or narrow it accordingly.
 
 ## Later

@@ -97,7 +97,7 @@ The citations, and the ones deliberately left out:
   4 `NW.e` findings, neither covered by this citation); it is a block-level
   result on `layout/vco.gds`; the report was produced by a post-tag source
   build (`provenance.klt_version` `0.6.0+g70dee3b679a6`, deck
-  `released: false`) while the pin was `0.6.0` then (now `0.9.2`). The 16-chapter / 37-layer lists
+  `released: false`) while the pin was `0.6.0` then (now `0.10.10`). The 16-chapter / 37-layer lists
   in `layout/PROVENANCE.md` §12 belong to the curated-deck report
   `layout/drc/vco-drc.json`, not to this envelope (correction note there).
 - **Item 4 (LVS): not cited.** The device-aware LVS (`layout/lvs.sh`, IHP's
@@ -108,8 +108,9 @@ The citations, and the ones deliberately left out:
   exists to cite: the curated-deck route never could run this compare
   (klayout-tools#2849; `layout/PROVENANCE.md` §14.5), and the sanctioned
   route — `klt lvs --engine klayout-runset` (klayout-tools#2870) — needs a
-  PDK host (#266). **The grading side is unblocked by the 0.9.2 pin** (issue
-  #416): `signoff_runset.PINNED_RUNSETS` at klt 0.9.2 allowlists the
+  PDK host (#266). **The grading side is unblocked, since the 0.9.2 pin** (issue
+  #416): `signoff_runset.PINNED_RUNSETS` at klt 0.10.10 (re-read at the pin,
+  issue #635) allowlists the
   `ihp-sg13g2` LVS runset at
   `sha256:e01bcb1ec5858e8069bade8f7fd7ec28c1026fc2fd0590e8f611d3398a5bbbd7`
   — IHP-Open-PDK `v0.3.0`, commit `5cccb161f7492697cfa52eb14dc03beb00bdca9e`,
@@ -176,7 +177,7 @@ not actually support an item just to make a row go green.
     exists, and no `klt lvs` report (hence no `power_connectivity` block)
     exists — the curated-deck route cannot run this compare at any pin
     (klayout-tools#2849; `layout/PROVENANCE.md` §14.5), and the runset
-    route, whose grading the 0.9.2 allowlist unblocks (item 4 above),
+    route, whose grading the runset allowlist unblocks (item 4 above),
     still needs a PDK host (#266). Strict top-port LVS findings remain open (#162). So item 11 has
     nothing to point at — the same "has a row, even
     if unmet" state issue #34 requires. Cite it when a real `klt erc`
@@ -205,8 +206,8 @@ evidence (issue #244):
   (tank Q) and **#363** (supply pushing); this campaign consumes whatever
   those benches define and declares the gap naming them rather than
   measuring a competing bench (issue #244 AC 4d).
-- **Declared in `manifest.json` under `spec_rows."6"`** (klt 0.9.2 grades the
-  field, read from `klayout_tools/signoff.py` `_read_spec_rows`; the
+- **Declared in `manifest.json` under `spec_rows."6"`** (klt 0.10.10 grades the
+  field, as every pin since 0.7.0 has; read from `klayout_tools/signoff.py` `_read_spec_rows`; the
   klayout-tools#2908 field the pin `0.6.0` did not read). The value is a list
   of objects, not bare numbers: `{"id": "<row>", "gap": "<reason>"?,
   "ratified": bool?}`. Rows 1, 2, 3, 6, 7 are declared covered, rows 4, 5 and
@@ -300,16 +301,30 @@ by the pin bump.
 | Field | Value |
 |---|---|
 | Source | `2AMLogic/klayout-tools` `docs/design-evidence-tiers.md` |
-| Pinned at | the checklist bundled in the `klayout-tools==0.9.2` wheel (`klayout_tools/data/design-evidence-tiers.md`), i.e. the doc as of upstream tag `v0.9.2` |
-| File SHA-256 | `d9287ec9dc6107e560e00b1a8b7a670f757722713b5c651dee3d2cbde058490a` |
-| Last doc-touching upstream commit | `d2289c68410566e7baa3c7c4dd68a2aa5b2648bd` (2026-11-12, "feat(signoff): grade item 11 on the ERC substrate-path result"; the 0.8.0 refresh did not trace one) |
+| Pinned at | the checklist bundled in the `klayout-tools==0.10.10` wheel (`klayout_tools/data/design-evidence-tiers.md`), i.e. the doc as of upstream tag `v0.10.10` (refreshed from `0.9.2` / `d9287ec9…` on 2026-12-26, issue #635) |
+| File SHA-256 | `ac9a88856243cac0ee170e57d6268f102060c1f4f3511cec71353d4ae3eb67c7` |
+| Last doc-touching upstream commit | `c91a87fac30bf0069c788d9cd7f5f00b67458280` (2026-12-09, "feat(signoff): grade a declared gap on T1 item 7"; the last commit touching `docs/design-evidence-tiers.md` at or before `v0.10.10`) |
 | License | Apache-2.0 (klayout-tools is Apache-2.0; this copy is verbatim, unmodified) |
 
 This copy is byte-identical to the checklist bundled inside the pinned
-`klayout-tools` wheel pinned as `0.9.2` (`klayout_tools/data/design-evidence-tiers.md`,
+`klayout-tools` wheel pinned as `0.10.10` (`klayout_tools/data/design-evidence-tiers.md`,
 same SHA-256), so the vendored doc and the pinned build agree by
 construction — verified by extracting the file from the `uvx --from
-"klayout-tools==0.9.2"` environment, not inferred from the tag.
+"klayout-tools==0.10.10"` environment and byte-comparing it with the file
+at upstream tag `v0.10.10`, not inferred from the tag.
+
+What the 2026-12-26 refresh brought (1116 → 1213 lines; the item list is
+unchanged at eleven): item 3's opt-in `require_coverage_disclosure` and the
+`--max-violations` exclusion; item 4's power-domain declaration, the derived
+FinFET supply verdict, the `device_census.reference_source` requirement and
+sky130 in the runset allowlist; item 5's model-run bound rule; item 6's
+`spec_rows."6.digital"` form and "declared gaps keep blocking T1"; item 7's
+runset-PEX parasitics requirement. None moves this block's verdict: every
+T1 item kept its status and reason across the re-render (the PR for #635
+lists before and after). The 0.10.10 render also carries fields the 0.9.2
+record lacked — `deck_drift` on items 3 and 4, `input_verified` on each
+citation, and a `yield_campaign` block on item 6's check — which is why the
+record changed without a grade changing.
 
 **Upgrade procedure**: copy the newer doc from klayout-tools verbatim,
 update the provenance table, then refresh and commit `t1-report.json`
@@ -426,16 +441,16 @@ fields klayout-tools#2175/#2176/#2201 added, and they say this:
 
 | Field | Value on the current record | What it settles |
 |---|---|---|
-| `build.version` / `build.package_version` | `0.9.2` / `0.9.2` | which `klt` graded this verdict — no longer inferred from the CI install step |
-| `build.git_tag` / `build.is_release` | `v0.9.2` / `true` | the grading build is the tagged PyPI release, not a working copy |
+| `build.version` / `build.package_version` | `0.10.10` / `0.10.10` | which `klt` graded this verdict — no longer inferred from the CI install step |
+| `build.git_tag` / `build.is_release` | `v0.10.10` / `true` | the grading build is the tagged PyPI release, not a working copy |
 | `build.dirty` | `false` | no uncommitted tool changes in the grading build |
 | `build.grading_ruleset_id` | see the record's `build` object (`signoff/t1-report.json`) | the grading rules themselves are hashed, so a rules change is drift even at an unchanged version string |
-| `source_doc_content_hash` | `sha256:d9287ec9…490a` | the exact checklist bytes graded — matches the vendored doc's SHA-256 above |
+| `source_doc_content_hash` | `sha256:ac9a8885…b67c7` | the exact checklist bytes graded — matches the vendored doc's SHA-256 above |
 | `build_t1_item_count` vs `t1_item_count` | `11` vs `11` | the build has rules for every row the checklist renders; nothing is graded by a build that lacks rules for it |
 | `items[].graded_by_build` | `true` on all 11 T1 rows | per-row confirmation of the same, including item 11 |
 
 The version cells above are a snapshot of the record at the current pin
-(`0.9.2`, `.github/klt-version`) as of this writing, not a restatement
+(`0.10.10`, `.github/klt-version`) as of this writing, not a restatement
 of the pin: on the next pin bump the record — not this table — is what
 changes and is authoritative, and the two version cells should then be
 re-read off the new record. The `grading_ruleset_id` is quoted nowhere

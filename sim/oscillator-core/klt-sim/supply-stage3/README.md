@@ -9,7 +9,14 @@ sanctioned varactor overlay and nothing else.
 
 ```bash
 sim/oscillator-core/klt-sim/supply-stage3/gen.sh
-uvx --from "klayout-tools==0.9.2" klt sim --batch-set \
+```
+
+Then submit with the repository's pinned client (`.github/klt-version`, `0.10.10` since issue #635; read from this
+directory as below so the command follows the pin), after the runner check in the next section:
+
+```bash
+pin="$(cat ../../../../.github/klt-version)"
+uvx --from "klayout-tools==$pin" klt sim --batch-set \
     request-stage3-rail2p970-tneg40p27.json request-stage3-rail2p970-hot125.json \
     request-stage3-rail3p630-tneg40p27.json request-stage3-rail3p630-hot125.json \
     --wait-for-capacity 600 --max-units-per-job 55 -o evidence-overlay --format json
@@ -21,6 +28,36 @@ uvx --from "klayout-tools==0.9.2" klt sim --batch-set \
 | `request-stage3-rail2p970-hot125.json` | `vco_core_body_rail2p970.spice` | 420 |
 | `request-stage3-rail3p630-tneg40p27.json` | `vco_core_body_rail3p630.spice` | 840 |
 | `request-stage3-rail3p630-hot125.json` | `vco_core_body_rail3p630.spice` | 420 |
+
+## Check the published runner before submitting
+
+A client on the 0.10 line reads the fleet's published image pointer before any upload, so the runner's `klt` and
+ngspice versions can be read from a dry run, and dry runs launch nothing. Run one per request, with the pinned PDK
+(`PDK_ROOT` pointing at the checksum-pinned IHP-Open-PDK v0.3.0 install, `sim/pdk.json`) and the worker's batch
+configuration readable:
+
+```bash
+pin="$(cat ../../../../.github/klt-version)"
+for r in request-stage3-*.json; do
+  uvx --from "klayout-tools==$pin" klt sim "$r" --backend batch --dry-run --max-units-per-job 55 --format json \
+    > "/tmp/stage3-dry-$r.json"
+done
+```
+
+Read `status`, `warnings` and `published_runner` in each file before the submit:
+
+- `status: valid`, `warnings: []` and `published_runner.status: match` mean the client and the published runner are
+  on one major.minor and the `engine_version: "47"` pin is satisfiable before launch. Under the default
+  `batch.runner_version_check: enforce` a skewed client is refused before any upload (`batch_runner_version_mismatch`).
+- `published_runner.images[].klt_version` and `.ngspice_version` are the runner's versions; record both with the
+  submit.
+- `published_runner.status: unknown` with `images: []` means the pointer could not be read, not that the runner
+  matches. The read has a 5 s budget and degrades to a stderr warning, so a loaded worker can report `unknown`;
+  re-run the dry run and submit only once it reads `match`.
+
+At `0.10.10` on 2026-12-26 all four requests dry-ran `valid` with no warnings against runner klt `0.10.0` and
+ngspice `47` (us-east-1, variants `sky130A`, `gf180mcuD`, `gf180mcuC`, `ihp-sg13g2`): 840 / 420 / 840 / 420 units
+in 16 / 8 / 16 / 8 jobs. That is a plan, not a measurement.
 
 `evidence-overlay/` does not exist yet: it is the new output directory of the next submit (see "The old shard maps
 no longer match" below). Every request is the committed stage-1 re-measure request with only the differences
@@ -118,8 +155,30 @@ of #628.
 
 `../margin-decks/gen_decks.py --stage3` renders the 58 off-nominal ladders (the 33 stage-1 margin corners at both
 rails, less the 8 measured in stage 2), and since #628 stages `svar_overlay.spice` and puts every temperature on it:
-its `manifest.tsv` reads `overlay` throughout. Its decks pass the same `check_decks.py`. The ladder commands in
-`retry-20261211/README.md` stand as written.
+its `manifest.tsv` reads `overlay` throughout. Its decks pass the same `check_decks.py`.
+
+The ladder procedure is the one in `retry-20261211/README.md`; its commands were written for the 0.9.2 client and
+stand as the record of 2026-12-11. At the current pin the same steps are, from `sim/oscillator-core`, in a scratch
+directory:
+
+```bash
+pin="$(cat ../../.github/klt-version)"
+work=$(mktemp -d)
+python3 -I klt-sim/margin-decks/gen_decks.py --stage3 --record-id dr009-stage3 \
+  --decks "$work/ladders/decks" --requests "$work/ladders/requests"
+(
+  cd "$work/ladders/requests"
+  uvx --from "klayout-tools==$pin" klt sim --batch-set request-margin-*.request.json --wait-for-capacity 600 \
+    -o "$work/ladders/results" --format json > "$work/ladders.json"
+)
+./grade_margin_fleet.sh "$work/ladders/results" "$work/ladders/requests/manifest.tsv" \
+  stage3 "$work/margin.csv" "$work/margin-summary.csv"
+```
+
+`gen_decks.py --stage3` writes 58 decks in 12 requests, each carrying `engine_version "47"`. At `0.10.10` such a
+request dry-runs (`klt sim <request> --backend batch --dry-run --format json`) with `status: valid` and the pin listed
+as deferred under `warnings[]`; at `0.9.2` the same dry run failed `engine_version_unmet`, and the retry
+README's ladder block has no dry run. The collection, merge and grading steps are the retry README's.
 
 ## Status: 2026-12-10 submit, **0 of 2520 units measured** (pre-#628 decks)
 
@@ -144,6 +203,19 @@ relaxed. `evidence/` holds the submit log, the batch-set summary and the 46 fail
 them). The 2 unlaunched shards have no receipt; they appear only in `batch-shards.json`. The 2026-12-11 retry is in
 `retry-20261211/`.
 
-Still owed, all on the decks in this directory: the submit into a fresh output directory (blocked on the runner
-reporting its engine, #601), the stage-3 margin ladders, `grade_fleet_grid.py`, and the stage-3 escalation report
+**What the three attachments were, and what they were not.** The line above is the 0.9.2 client's own diagnostic: it
+read a report that carried no engine version. It is not a finding that the runner lacked ngspice 47. The upstream
+diagnosis of the same three jobs, read at the 2026-12-26 pin bump (issue #635; upstream `docs/cli/sim.md`, "Reading
+'the batch runner's report reported no ngspice version'"), inspected the jobs directly: each ran a `klayout-tools`
+**0.9.2 client against a runner image carrying klt 0.10.0**, exited **87** with `batch_runner_version_mismatch` after
+9, 13 and 18 seconds, and all three runner probes reported **ngspice 47**. A 0.9.2 client reads no image pointer and
+has no pre-submit version or pin check (both first shipped in 0.10.0), so it launched every shard and the runner
+refused each one. The 12 of 46 shards that failed inside 90 s fit that reading; the other durations are unexplained.
+The three jobs are confirmed client/runner mismatch failures; for the other 43 the cause is inferred from them, and
+the two `batch_no_capacity` refusals are a separate matter. At `0.10.10` the client reads the published runner before
+any upload (above), so a skew is refused on the worker instead of after launch.
+
+Still owed, all on the decks in this directory: the submit into a fresh output directory (the submission and host
+placement decisions are #595 and #601; at `0.10.10` the published runner reads `match` with ngspice 47, so the runner
+no longer blocks it), the stage-3 margin ladders, `grade_fleet_grid.py`, and the stage-3 escalation report
 with the 125 °C reading above.
