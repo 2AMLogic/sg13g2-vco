@@ -5,6 +5,7 @@
 # Covers:
 #   * supply-stage3/gen.sh regenerates every stage-3 tuning input byte-identically and leaves every stage-1 and
 #     stage-2 input it regenerates on the way byte-identical (the varactor cards, the bodies, the requests)
+#   * every stage-2 and stage-3 tuning request uses the declared Vctrl axis in order
 #   * every stage-3 tuning deck (four requests, two bodies) and every stage-3 ladder deck (58, at -40, 27 and
 #     125 C) carries the sanctioned varactor overlay: check_decks.py passes, 32 varactors on svar_loc, the dsubw
 #     card is the line sim/tools/svaricap_overlay.py prints, at all three temperatures
@@ -50,6 +51,17 @@ check "gen.sh regenerates every stage-3 input byte-identically" "${same}" "$(ls 
 sum12 > "${W}/s12.after"
 if cmp -s "${W}/s12.before" "${W}/s12.after"; then echo "PASS gen.sh leaves every stage-1 and stage-2 varactor, body and request byte-identical"
 else echo "FAIL gen.sh leaves every stage-1 and stage-2 varactor, body and request byte-identical: $(diff "${W}/s12.before" "${W}/s12.after" | head -4)"; FAIL=1; fi
+# shellcheck source=../supply_stage2.sh
+source "${EXPERIMENT_DIR}/supply_stage2.sh"
+check "all eight tuning requests use the declared Vctrl axis in order" "$(python3 -I - "${S2_VCTRL_LIST}" "${S2}"/request-stage2-*.json "${S3}"/request-stage3-*.json <<'PY'
+import json, sys
+expected = [float(v) for v in sys.argv[1].split()]
+for path in sys.argv[2:]:
+    with open(path) as f:
+        assert json.load(f)["corners"]["supply_v"]["vct"] == expected, path
+print(len(sys.argv[2:]))
+PY
+)" "8"
 stale=0
 for f in "${S3}"/*.spice "${S3}"/request-*.json; do [[ "$(basename "${f}")" == *rd125* ]] && stale=$((stale + 1)); done
 check "no rd125-named input is left beside the stage-3 requests" "${stale}" "0"
