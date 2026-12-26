@@ -1119,21 +1119,49 @@ pn_inoise_table() {
   ' "$1"
 }
 
-# pn_inoise_from_log <ngspice-log>
-# The MEDIAN inoise_spectrum over the rows pn_inoise_table found, or "nan".
+# pn_inoise_median
+# The ONE port-noise median (issue #652): the MEDIAN of the inoise_spectrum
+# samples read from stdin -- ONE current per line, A/sqrt(Hz) -- printed
+# "%.8e", or "nan" when there is no sample or ANY line is not a positive
+# finite number. Every line is a sample, so an empty line is a malformed
+# one: a malformed/non-finite/non-positive sample poisons the whole median
+# rather than being dropped from it (issue #137). Both ISF paths read their
+# S_i through this function -- the local pilot and the method check through
+# pn_inoise_from_log below, the fleet reducer through the port-noise CSV it
+# publishes -- so a change to the arithmetic or the precision cannot move the
+# reported phase noise in one path alone.
 # The median rather than a single point because the band is swept deliberately
 # (see tb_vco_port_noise.spice.tmpl's header): a referral that was ill
 # conditioned at one frequency shows up as a spread across the band, which the
 # caller records, rather than as a silently wrong scalar.
-pn_inoise_from_log() {
-  pn_inoise_table "$1" | awk "${PN_AWK_FINITE}"'
-    # a malformed/non-finite/non-positive row poisons the whole median
-    { if (!pn_fin($1) || !pn_fin($2) || $2 + 0 <= 0 || $1 + 0 <= 0) bad++; n++; v[n] = $2 + 0 }
+pn_inoise_median() {
+  awk "${PN_AWK_FINITE}"'
+    NF != 1 || !pn_fin($1) || $1 + 0 <= 0 { bad++ }
+    { n++; v[n] = $1 + 0 }
     END {
       if (n == 0 || bad > 0) { print "nan"; exit }
       for (i = 1; i <= n; i++) for (j = i+1; j <= n; j++) if (v[j] < v[i]) { t=v[i]; v[i]=v[j]; v[j]=t }
       printf "%.8e\n", (n % 2) ? v[(n+1)/2] : 0.5*(v[n/2] + v[n/2+1])
     }'
+}
+
+# pn_inoise_from_rows
+# The "<frequency> <inoise_spectrum>" rows pn_inoise_table prints, on stdin,
+# reduced to the median current or "nan": the row half of the log adapter,
+# shared by pn_inoise_from_log and by the local pilot (which keeps the rows
+# it parsed once for its published port-noise CSV). A row that is not a
+# frequency/current pair, or whose frequency is not a positive finite number,
+# is a broken sweep: its current is handed on as non-finite, and every
+# current -- well-formed or not -- is then judged by pn_inoise_median.
+pn_inoise_from_rows() {
+  awk "${PN_AWK_FINITE}"'{ print (NF == 2 && pn_fin($1) && $1 + 0 > 0) ? $2 : "nan" }' | pn_inoise_median
+}
+
+# pn_inoise_from_log <ngspice-log>
+# pn_inoise_table's rows of <ngspice-log> through pn_inoise_from_rows: the
+# median inoise_spectrum over the band, or "nan".
+pn_inoise_from_log() {
+  pn_inoise_table "$1" | pn_inoise_from_rows
 }
 
 # pn_reduce_ensemble <realizations.csv> <n_tank> <n_tail> <n_phases>

@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Simulator-free fixture for phase-noise measurement validity (issue #137):
-# pn_verdict, pn_is_finite, pn_gamma_stats, pn_inoise_from_log and
-# pn_reduce_ensemble on synthetic inputs. Prints PASS/FAIL lines. No ngspice.
+# pn_verdict, pn_is_finite, pn_gamma_stats, pn_inoise_from_log,
+# pn_inoise_from_rows, pn_inoise_median (the shared port-noise median, issue
+# #652) and pn_reduce_ensemble on synthetic inputs. Prints PASS/FAIL lines. No ngspice.
 # shellcheck disable=SC2034  # fixture sets globals that pn_bench.sh helpers read
 set -u
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -71,14 +72,68 @@ mklog() { # file row...
 }
 mklog "${T}/n_ok.log" "3e9 2e-11" "6e9 4e-11" "9e9 3e-11"
 expect "inoise median of valid spectrum" "$(pn_inoise_from_log "${T}/n_ok.log")" "3.00000000e-11"
+mklog "${T}/n_even.log" "3e9 2e-11" "6e9 4e-11" "9e9 3e-11" "12e9 1e-11"
+expect "inoise median of an even spectrum is the mean of the middle pair" \
+  "$(pn_inoise_from_log "${T}/n_even.log")" "2.50000000e-11"
+mklog "${T}/n_one.log" "3e9 7.5e-12"
+expect "inoise median of a single-point spectrum" "$(pn_inoise_from_log "${T}/n_one.log")" "7.50000000e-12"
 for bad in "nan" "NaN" "-nan" "inf" "-inf" "1e999" "0" "-1e-11" "1.2.3" "abc"; do
   mklog "${T}/n_bad.log" "3e9 2e-11" "6e9 ${bad}" "9e9 3e-11"
   expect "inoise rejects value '${bad}'" "$(pn_inoise_from_log "${T}/n_bad.log")" nan
 done
 mklog "${T}/n_badf.log" "NaN 2e-11" "6e9 4e-11"
 expect "inoise rejects non-finite frequency" "$(pn_inoise_from_log "${T}/n_badf.log")" nan
+# The frequency gate is the log adapter's own (issue #652): a frequency that is
+# not a positive finite number is a broken sweep, whatever its current says.
+for badf in "nan" "inf" "-inf" "0" "-3e9" "abc" "1e999"; do
+  mklog "${T}/n_badf.log" "${badf} 2e-11" "6e9 4e-11"
+  expect "inoise rejects frequency '${badf}'" "$(pn_inoise_from_log "${T}/n_badf.log")" nan
+done
 echo "no table here" > "${T}/n_none.log"
 expect "inoise missing spectrum" "$(pn_inoise_from_log "${T}/n_none.log")" nan
+
+# ---- pn_inoise_median / pn_inoise_from_rows (issue #652) ----------------------
+# The ONE port-noise median: pn_inoise_from_log is pn_inoise_table ->
+# pn_inoise_from_rows -> pn_inoise_median, and the fleet reducer feeds the
+# current column of its published CSV to the same pn_inoise_median. Each stage
+# is pinned on its own, so a drift in one shows up under its own name.
+median_of() { printf '%s\n' "$@" | pn_inoise_median; }   # one current sample per argument
+expect "median odd, unsorted" "$(median_of 3e-11 1e-11 2e-11)" "2.00000000e-11"
+expect "median even is the mean of the middle pair" "$(median_of 4e-11 1e-11 3e-11 2e-11)" "2.50000000e-11"
+expect "median even, two samples" "$(median_of 1e-11 2e-11)" "1.50000000e-11"
+expect "median one sample" "$(median_of 7.5e-12)" "7.50000000e-12"
+expect "median is order-independent" "$(median_of 5e-11 1e-11 5e-11 9e-11)" "5.00000000e-11"
+expect "median keeps the print precision" "$(median_of 5.666875e-12)" "5.66687500e-12"
+expect "median empty input" "$(printf '' | pn_inoise_median)" nan
+expect "median blank lines only" "$(printf '\n\n' | pn_inoise_median)" nan
+expect "median refuses a blank line among samples" "$(median_of 3e-11 "" 1e-11)" nan
+for bad in "nan" "NaN" "-nan" "inf" "-inf" "1e999" "0" "-1e-11" "-0" "1.2.3" "abc" "1e" "3e9 2e-11" "+" ""; do
+  expect "median rejects sample '${bad}'" "$(median_of 2e-11 "${bad}" 3e-11)" nan
+done
+expect "median rejects a lone malformed sample" "$(median_of abc)" nan
+# the shared median and the log adapter give the same formatted answer
+for lg in n_ok n_even n_one; do
+  expect "log adapter == shared median over ${lg}.log currents" \
+    "$(pn_inoise_table "${T}/${lg}.log" | awk '{ print $2 }' | pn_inoise_median)" "$(pn_inoise_from_log "${T}/${lg}.log")"
+done
+# pn_inoise_from_rows: the local pilot's entry (the rows it parsed once for its
+# published CSV), with the log adapter's frequency gate.
+rows="$(pn_inoise_table "${T}/n_even.log")"
+expect "from_rows equals from_log" "$(pn_inoise_from_rows <<<"${rows}")" "$(pn_inoise_from_log "${T}/n_even.log")"
+expect "from_rows keeps the positive-finite frequency gate" "$(printf '3e9 2e-11\n0 4e-11\n' | pn_inoise_from_rows)" nan
+expect "from_rows refuses a row that is not a frequency/current pair" "$(printf '3e9\n' | pn_inoise_from_rows)" nan
+expect "from_rows empty rows" "$(pn_inoise_from_rows <<<"")" nan
+# the fleet reducer's adapter shape: one port's current column of the published
+# port-noise CSV, the header excluded -- the same samples, the same answer as
+# the log adapter above.
+printf '%s\n' "port,freq_hz,inoise_a_per_sqrt_hz" "tank,3e9,2e-11" "tail,3e9,9e-12" "tank,6e9,4e-11" "tank,9e9,3e-11" > "${T}/n.csv"
+col() { awk -F, -v p="$1" 'NR > 1 && $1 == p { print $3 }' "${T}/n.csv" | pn_inoise_median; }
+expect "fleet adapter shape: median of the tank column" "$(col tank)" "$(pn_inoise_from_log "${T}/n_ok.log")"
+expect "fleet adapter shape: the other port's column" "$(col tail)" "9.00000000e-12"
+expect "fleet adapter shape: a port with no rows" "$(col none)" nan
+# an empty current cell is a malformed sample, never a skipped one
+printf '%s\n' "void,3e9," "void,6e9,2e-11" >> "${T}/n.csv"
+expect "fleet adapter shape: an empty current cell poisons the median" "$(col void)" nan
 
 # ---- pn_reduce_ensemble -----------------------------------------------------
 HDR="port,realization,dq_c,f0_hz,vpp_diff_v,gq_rms_trapz,gq_rms_sample,c0,c1,c2,c3,max_phase_gap_rad,n_phases,null_floor_s,n_crossings_unmatched,l_1mhz_dbc,l_10mhz_dbc"
