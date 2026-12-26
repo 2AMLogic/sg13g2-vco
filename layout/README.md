@@ -12,7 +12,7 @@ Layout (klayout-tools driven) and DRC/LVS signoff artifacts.
 | `generate.sh` | Regenerates both artifacts from the PDK, end to end, headless |
 | `drc.sh` | Re-runs the design-rule evidence on **two engines** (IHP's own runset, which produces the report of record, and klt's curated deck as a diagnostic) plus the guard-ring checks. Fails on any verdict drift |
 | `drc/` | The committed `klt drc` / `klt ring-check` reports and the native run's assertion record (`PROVENANCE.md` §12–§13) |
-| `lvs.sh` | Re-runs the LVS evidence: derives the reference from `design/vco.spice`, runs IHP's own LVS runset as shipped (with control C1 and three negative controls) and with the reviewed label-order inductor terminal step (#80; with the fidelity control R0 and seven negative controls), and records why `klt lvs` (0.8.0, the version the committed records reproduce under; the claims pin moved to 0.9.2 in #416) cannot run this compare. Fails on any verdict drift |
+| `lvs.sh` | Re-runs the LVS evidence: derives the reference from `design/vco.spice`, runs IHP's own LVS runset as shipped (with control C1 and three negative controls) and with the reviewed label-order inductor terminal step (#80; with the fidelity control R0 and seven negative controls), and records why `klt lvs` (0.8.0, the version the committed records reproduce under; the claims pin moved to 0.9.2 in #416 and 0.10.10 in #635) cannot run this compare. Fails on any verdict drift |
 | `lvs/` | The derived LVS reference and its per-line trace, the runset's device-aware extraction, the compare of record and the run record (`PROVENANCE.md` §14) |
 | `erc.sh` | Re-runs the ERC supply-spec evidence (`klt erc` at klt 0.8.0, the version the committed record reproduces under): both supplies one electrical island, the guard-ring substrate tie checked, and the AC3 negative control (one `ptap1` bar deleted) rejected. Fails on any verdict drift (#330, `PROVENANCE.md` §16) |
 | `erc/` | The committed supply spec, the `klt erc` envelope of record and the negative-control record (`PROVENANCE.md` §16) |
@@ -182,15 +182,13 @@ mutates the shared PDK install (`PROVENANCE.md` §3).
     upstream report to IHP is drafted in §14.6, **not yet filed**.
   - *Engine*: IHP's own KLayout LVS runset (`sg13g2.lvs`, KLayout 0.30.12).
     It recognizes **all 42 devices** (plus the guard-ring `ptap1` tie), with
-    the same per-class census on both sides. `klt lvs` at klt 0.8.0
-    (and at current `main`; the claims pin is 0.9.2, where the census is
-    unchanged — 4 of 42, re-measured 2026-11-20) cannot run this compare: it
-    refuses the reference
-    (no inductor, varactor or HBT class for `sg13g2`), and its curated
-    extraction recognizes 4 of 42 devices
-    (`cap_cmim` 1, `rppd` 3; [klayout-tools#2849](https://github.com/2AMLogic/klayout-tools/issues/2849)).
-    So **no `klt lvs` report and no `power_connectivity` block exist** for
-    this block.
+    the same per-class census on both sides. The curated `sg13g2` extraction
+    recognized 4 of 42 devices at klt 0.8.0 and 0.9.2 (one `cap_cmim` and
+    three `rppd`). At 0.10.10 it also recognizes both inductors, for 6 of 42
+    (#635). The varactor and HBT classes are still missing, and `klt lvs`
+    still refuses the subcircuit-call reference. This block therefore lacks a
+    `klt lvs` report and its `power_connectivity` evidence.
+    [klayout-tools#2849](https://github.com/2AMLogic/klayout-tools/issues/2849)
   - *Reference*: `lvs/vco-reference.cir`, derived from `design/vco.spice` by
     `scripts/lvs_reference.py`. Its six transformations are listed and traced
     per line. The PDK symbols' own `lvs_format` mapping is cross-checked
@@ -222,8 +220,8 @@ Read `PROVENANCE.md` §11 before citing any of it as evidence.
 ```sh
 # curated deck + helpers: KLayout 0.30.12 on PATH for the helper scripts.
 # drc.sh provisions the tagged klt 0.8.0 wheel the committed records
-# reproduce under itself (the claims pin, .github/klt-version, is 0.9.2
-# since #416; the layout records regenerate under it via #266)
+# reproduce under itself (the claims pin, .github/klt-version, is 0.10.10
+# since #635; the layout records regenerate under it via #266)
 layout/scripts/native_drc_env.sh layout/build/native-drc-env   # Ubuntu 24.04: KLayout 0.30.12 wrapper
 export PATH="$PWD/layout/build/native-drc-env/bin:$PATH"
 export IHP_PDK_ROOT=~/share/pdk/ihp-sg13g2            # deck sha256:0620b737…
@@ -255,7 +253,7 @@ layout/lvs.sh
 `scripts/native_drc_env.sh` provisions, and provisions the tagged
 `klayout-tools==0.8.0` venv for its klt leg and for the newest-release leg
 (§14.5; both legs are the version the committed records reproduce under —
-0.8.0, not the 0.9.2 claims pin, until #266 regenerates them), if it is
+0.8.0, not the 0.10.10 claims pin, until #266 regenerates them), if it is
 missing. It lives under
 the gitignored `layout/build/`. If `xschem` is on `PATH`, the script also
 cross-checks the derived reference against xschem's own LVS-mode netlist. It
@@ -273,7 +271,7 @@ layout/erc.sh
 ```
 
 `erc.sh` provisions the tagged klt 0.8.0 wheel itself, the one the committed
-ERC record reproduces under (the claims pin is 0.9.2 since #416; the record
+ERC record reproduces under (the claims pin is 0.10.10 since #635; the record
 regenerates under it via #266) and never the host's, through
 `scripts/klt_release_env.sh` -- the record pin's one home, shared with
 `drc.sh` and `lvs.sh`; `KLT_RELEASE_ENV` names an environment you already

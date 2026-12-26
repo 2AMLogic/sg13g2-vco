@@ -122,8 +122,7 @@ if [ "$BASE_EXPLICIT" -eq 1 ]; then
   git log --format=%B "$MB..HEAD" >"$commitlog" 2>/dev/null || true
 fi
 
-klt signoff --manifest "$MANIFEST" --tiers-doc "$TIERS_DOC" --format json \
-  >"$tmp" 2>"$err"
+python3 -I "$REPORT_GATE" render klt >"$tmp" 2>"$err"
 rc=$?
 
 # Report payload gates before drift comparison: a failing manifest whose
