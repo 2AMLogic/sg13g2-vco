@@ -29,13 +29,13 @@ gen() { # gen <label> [generator args...]: runs the generator from an unrelated 
   OUT="${T}/${label}"
   (cd "${T}" && env ${GEN_ENV[@]+"${GEN_ENV[@]}"} python3 "${GEN}" "$@") > "${T}/gen-${label}.out" 2>&1
 }
-refused() { # refused <name> <rc> <label> <needle>: non-zero exit with the diagnostic, no deck written
+refused() { # refused <name> <rc> <label> <needle>: non-zero exit with the diagnostic, nothing written
   if [[ "$2" -ne 0 ]] && grep -q -- "$4" "${T}/gen-$3.out"; then pass "$1"
   else fail "$1: rc=$2, output: $(head -c 300 "${T}/gen-$3.out")"; fi
-  [[ ! -d "${OUT}" ]] && { pass "  ...wrote no directory"; return; }
+  if [[ ! -d "${OUT}" ]]; then pass "  ...wrote no directory"; return; fi
   local f
   for f in "${OUT}"/*; do [[ -e "${f}" ]] || continue; fail "  ...wrote $(basename "${f}")"; done
-  pass "  ...wrote no file"
+  fail "  ...left the directory ${OUT#"${T}/"} behind"
 }
 
 # ---- the fixture library: the v0.3.0 shape, the v0.3.0 card, pinned by its own digest -------
@@ -197,6 +197,27 @@ gen gridbad "${T}/gridbad" --grid "${UNITS}" "${T}/gbout" --nper 9 --varactor ov
   --svaricap-lib "${LIB}" --svaricap-spec "${T}/zero.json"; rc=$?
 refused "--grid with an unpinned library refuses before the first corner" "${rc}" gridbad "is not the expected"
 absent "  ...no plan is written" "${T}/gbout/grid-plan.csv"
+# the pair is validated and rendered ONCE per invocation and handed to every corner (issue #646):
+# the library is opened a single time for a two-corner grid, not once per corner
+OPENS="$(cd "${T}" && python3 - "${GEN}" "${LIB}" --grid "${UNITS}" "${T}/once" --nper 9 \
+          --only tt_typ_typ 125 --only ss_bcs_wcs 27 --varactor overlay "${PAIR[@]}" <<'PY'
+import contextlib, io, os, runpy, sys
+opens, lib = [], os.path.realpath(sys.argv[2])
+sys.argv = [sys.argv[1]] + sys.argv[3:]
+_open = io.open
+def counting_open(file, *a, **k):
+    if isinstance(file, (str, bytes, os.PathLike)) and os.path.realpath(os.fsdecode(file)) == lib:
+        opens.append(1)
+    return _open(file, *a, **k)
+io.open = counting_open
+with contextlib.redirect_stdout(io.StringIO()):
+    runpy.run_path(sys.argv[0], run_name="__main__")
+print(len(opens))
+PY
+)"
+eq "the grid renders the varactor pair once, not once per corner" "${OPENS}" "1"
+eq "  ...and still writes both corners' decks and provenance" \
+   "$(ls "${T}"/once/*C/svar_deck.spice "${T}"/once/*C/varactor-provenance.json | wc -l | tr -d ' ')" "4"
 gen full "${T}/full" --grid "${UNITS}" "${T}/fout" --nper 9; rc=$?
 eq "--grid without --only is the whole 135-corner grid" "$(tail -n +2 "${T}/fout/grid-plan.csv" | wc -l | tr -d ' ')" "135"
 eq "  ...the 125 C corner on its own carrier, not the fallback" \
