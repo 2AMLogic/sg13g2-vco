@@ -23,9 +23,11 @@ declared edits and requiring the stage-1 PDK body byte for byte.
 import copy, json, os, re, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.dirname(HERE))
+from supply_grid import read_supply_grid
+
 HOT = os.path.normpath(os.path.join(HERE, "..", "pvt-grid-hot125-rd"))
 BASE = os.path.join(HERE, "..", "remeasure-nonhot-post79", "request-remeasure-nonhot-post79.json")
-VCTRL_10 = [0.0, 0.3, 0.6, 0.9, 1.2, 1.65, 1.8, 2.4, 3.0, 3.3]
 
 
 def put(name, obj):
@@ -38,6 +40,7 @@ def put(name, obj):
             f.write("\n")
 
 
+rails, vctrl, points = read_supply_grid()
 base = json.load(open(BASE))
 assert base["analysis"] == {"kind": "tran", "args": "1p 10n 0 2p"} and len(base["corners"]["process"]) == 45
 by_name = {p["name"]: p for p in base["corners"]["process"]}
@@ -45,12 +48,6 @@ nodeset = json.loads(subprocess.check_output([sys.executable, os.path.join(HOT, 
 hint = [{"match": {}, "values": nodeset}]
 diff_mv = float(re.search(r'^OSC_IC_DIFF_MV="([^"]*)"',
                           open(os.path.join(HERE, "..", "..", "osc_bench.sh")).read(), re.M).group(1))
-
-script = 'source "%s/supply_stage2.sh"; s2_check_enumeration || exit 2; echo "${S2_RAILS}"; s2_enumerate' % (
-    os.path.normpath(os.path.join(HERE, "..", "..")))
-lines = subprocess.check_output(["bash", "-c", script], cwd=HERE).decode().split("\n")
-rails, points = lines[0].split(), [l.split() for l in lines[1:] if l.strip()]
-assert len(points) == 18 and len(rails) == 2, (len(points), rails)
 
 put("sg13g2_inductor_em.spice", open(os.path.join(HOT, "sg13g2_inductor_em.spice")).read())
 put("svar_rd125.spice", open(os.path.join(HOT, "svar_rd125.spice")).read())
@@ -100,9 +97,9 @@ for rail in rails:
         req["engine_version"] = "47"
         req["options"]["nodeset"] = hint
         req["corners"]["process"] = [by_name[n] for n in names]
-        req["corners"]["supply_v"] = {"vct": VCTRL_10}
+        req["corners"]["supply_v"] = {"vct": vctrl}
         req["corners"]["temperature_c"] = [int(t) for t in temps]
-        units += len(names) * len(VCTRL_10) * len(temps)
+        units += len(names) * len(vctrl) * len(temps)
         put("request-stage2-rail%s-%s.json" % (rail.replace(".", "p"), "hot125-rd" if hot else "tneg40p27"), req)
 assert units == 180, units
 print("wrote %d bodies and request-stage2-rail{2p970,3p630}-{tneg40p27,hot125-rd}.json (%d units)" % (len(bodies), units))

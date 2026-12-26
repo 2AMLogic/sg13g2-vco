@@ -37,10 +37,12 @@ import copy, json, os, re, subprocess, sys
 from importlib import util as importlib_util
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.dirname(HERE))
+from supply_grid import read_supply_grid
+
 HOT = os.path.normpath(os.path.join(HERE, "..", "pvt-grid-hot125-rd"))
 STAGE2 = os.path.normpath(os.path.join(HERE, "..", "supply-stage2-post79"))
 BASE = os.path.join(HERE, "..", "remeasure-nonhot-post79", "request-remeasure-nonhot-post79.json")
-VCTRL_10 = [0.0, 0.3, 0.6, 0.9, 1.2, 1.65, 1.8, 2.4, 3.0, 3.3]
 
 INC_IND = ".include sg13g2_inductor_em.spice\n"
 INC_RD125 = ".include svar_rd125.spice\n"
@@ -90,17 +92,12 @@ def on_overlay(pdk_body):
     return text
 
 
+rails, vctrl, points = read_supply_grid()
 base = json.load(open(BASE))
 assert base["analysis"] == {"kind": "tran", "args": "1p 10n 0 2p"} and len(base["corners"]["process"]) == 45
 by_name = {p["name"]: p for p in base["corners"]["process"]}
 nodeset = json.loads(subprocess.check_output([sys.executable, os.path.join(HOT, "gen_nodeset.py")]))
 hint = [{"match": {}, "values": nodeset}]
-
-script = 'source "%s/supply_stage2.sh"; s2_check_enumeration || exit 2; echo "${S2_RAILS}"; s2_enumerate' % (
-    os.path.normpath(os.path.join(HERE, "..", "..")))
-lines = subprocess.check_output(["bash", "-c", script], cwd=HERE).decode().split("\n")
-rails, points = lines[0].split(), [l.split() for l in lines[1:] if l.strip()]
-assert len(points) == 18 and len(rails) == 2, (len(points), rails)
 
 put("sg13g2_inductor_em.spice", open(os.path.join(STAGE2, "sg13g2_inductor_em.spice")).read())
 put("svar_overlay.spice", overlaid_subckt(open(os.path.join(STAGE2, "svar_rd125.spice")).read(), overlay_module()))
@@ -127,9 +124,9 @@ for rail in rails:
         req["measurements"] += copy.deepcopy(TAIL_MEAS)
         req["options"]["nodeset"] = hint
         req["corners"]["process"] = [by_name[n] for n in names]
-        req["corners"]["supply_v"] = {"vct": VCTRL_10}
+        req["corners"]["supply_v"] = {"vct": vctrl}
         req["corners"]["temperature_c"] = [int(t) for t in temps]
-        units += len(names) * len(VCTRL_10) * len(temps)
+        units += len(names) * len(vctrl) * len(temps)
         put("request-stage3-rail%s-%s.json" % (rail.replace(".", "p"), "hot125" if hot else "tneg40p27"), req)
 assert units == 2520, units
 print("wrote svar_overlay.spice, %d bodies and request-stage3-rail{2p970,3p630}-{tneg40p27,hot125}.json (%d units)"
