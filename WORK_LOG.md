@@ -11,6 +11,18 @@ Guide maintenance PRs are excluded.
 
 ## Entries
 
+### 2026-12-26
+
+- **PR #642**: chore(loom): resync installed Loom to v0.20.186
+- **PR #640**: DR-006 device bench on P1-P5 and the small control, TT/+27 C: built and submitted; the fleet launched none of its 26 units (#637)
+- **Issue #637** (closed): sim: small substrate-varactor device bench on P1-P5 plus the small control, TT/+27 C (DR-006 item 3)
+
+### 2026-12-25
+
+- **PR #639**: chore(loom): resync installed Loom to v0.20.184
+- **PR #638**: Measure the V(TAIL) cycle extrema in the DR-009 stage-3 requests and grade row 7 compliance
+- **Issue #634** (closed): Measure the V(TAIL) cycle minimum in the DR-009 stage-3 requests so row 7 compliance can be graded
+
 ### 2026-12-24
 
 - **PR #632**: Probe the phase-noise deck at 125 °C with the sanctioned varactor overlay at one corner (#629)
