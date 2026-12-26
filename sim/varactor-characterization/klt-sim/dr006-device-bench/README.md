@@ -96,8 +96,11 @@ No arguments: it regenerates and checks the decks, submits the three requests to
 comes back under `sim/varactor-characterization/records/<record id>/`, append-only, with the raw unit
 directories in the fleet artifact store. Every unit runs on the fleet; no ngspice is launched on the dispatch
 host. The collector reads member directories from klt’s set manifest and archives the submit-time snapshot. Each missing
-cell or reference point is listed in `missing.csv` with connection, bias and frequency. Grading requires matching
-deck and overlay hashes, a TT/+27 °C unit and a passing reference check at every required point. The script exits 1 for a partial record.
+cell or reference point is listed in `missing.csv` with connection, bias and frequency. Fleet measurements require
+a batch report whose job ID matches the request in the set manifest. Grading checks the deck and overlay hashes
+even when klt omits their paths, the TT/+27 °C corner, and the reference at each frequency and bias.
+When a reference fails, the affected observations stay visible as `open` in `admittance.csv` and `junction.csv`.
+The script exits 1 for a partial fleet record.
 If the run has raw outputs, collection uses `sim/store-evidence.sh` with `KLT_ARTIFACT_BROKER`.
 A failed upload leaves the archive and tables in the work directory. Collection can be retried there.
 
@@ -105,7 +108,7 @@ A failed upload leaves the archive and tables in the work directory. Collection 
 |---|---|
 | `run_bench.sh generate` | rewrite and check the decks and requests |
 | `run_bench.sh check` | `klt sim --dry-run` on each request: composes the units, runs nothing |
-| `run_bench.sh probe WORKDIR` | the host rule's single-corner debug probe: two one-unit requests on this host's engine, source 1.65 V, strictly one after another. Its reduced tables land under `local-probe/`. The raw reports, decks and logs go to the artifact store. |
+| `run_bench.sh probe WORKDIR` | two one-unit debug requests on this host’s engine at source 1.65 V. Failures return klt’s exit status and leave diagnostics in the work directory. Collection can publish fleet results when probe reports are missing or unreadable. |
 | `run_bench.sh submit WORKDIR` | snapshot inputs in `WORKDIR/inputs` and submit from there. Each submission needs a fresh `WORKDIR/run`. |
 | `run_bench.sh attach WORKDIR` | a job the fleet accepted but did not launch stays queued; this waits on it by job id and submits nothing |
 | `run_bench.sh collect WORKDIR` | `WORKDIR/run` and `WORKDIR/probe` to a new record |

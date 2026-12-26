@@ -6,7 +6,8 @@
 writes admittance.csv, junction.csv, endpoints.csv, known-answer.csv, missing.csv, control-comparison.csv,
 report-integrity.csv and summary.md into RECORD_DIR, the directory run_bench.sh collected: reports/<request>.json
 for each request (substrate-a and substrate-b, the substrate-connected deck's bias axis in two jobs; tied), as the
-fleet returned them; decks/request-*.json and their body-*.spice netlists, checked against the reports by sha256; and
+fleet returned them, with the submitted jobs in fleet/set-manifest.json; decks/request-*.json and their
+body-*.spice netlists, checked against the reports by sha256; and
 decks/svar_overlay.spice, the deck-local varactor. Every number is read from those files; the only restated
 things are algebra and the two committed references named below.
 
@@ -198,13 +199,65 @@ def vctrl_of(connection, source):
     return source if connection == SUBSTRATE else round(RAIL_V - source, 6)
 
 
-def read_report(record, name, where="reports"):
-    """One request's klt report (the fleet's under reports/, a local probe's under local-probe/), or None."""
-    path = os.path.join(record, where, name + ".json")
-    if not os.path.isfile(path):
-        return None
-    with open(path) as f:
-        return json.load(f)
+def read_reports(paths):
+    """Read each report independently so a broken file leaves the other requests usable."""
+    reports, errors = dict.fromkeys(paths), {}
+    for name, path in paths.items():
+        try:
+            report = json.loads(path.read_text())
+            if not (isinstance(report, dict) and isinstance(report.get("environment"), dict)
+                    and isinstance(report.get("corners"), list)
+                    and all(isinstance(corner, dict) for corner in report["corners"])):
+                raise ValueError("expected a klt report with an environment and corners")
+        except FileNotFoundError:
+            continue
+        except (OSError, ValueError) as exc:
+            errors[name] = "unreadable klt report"
+            log(f"reduce_bench.py: {errors[name]} {path}: {exc}")
+        else:
+            reports[name] = report
+    return reports, errors
+
+
+def batch_jobs(record):
+    """Get the job IDs for unsharded bench requests from the submitted set manifest."""
+    path = Path(record, "fleet", "set-manifest.json")
+    try:
+        manifest = json.loads(path.read_text())
+    except FileNotFoundError:
+        return {}
+    except (OSError, ValueError) as exc:
+        log(f"reduce_bench.py: unreadable batch manifest {path}: {exc}")
+        return {}
+
+    members = manifest.get("requests") if isinstance(manifest, dict) else None
+    jobs = {}
+    if not isinstance(members, list):
+        return jobs
+    for member in members:
+        if not isinstance(member, dict) or not isinstance(member.get("request"), str):
+            continue
+        request = Path(member["request"]).name
+        ids = member.get("job_ids")
+        job = ids[0] if isinstance(ids, list) and len(ids) == 1 else None
+        jobs[request] = job if request not in jobs and isinstance(job, str) and job else None
+    return jobs
+
+
+def backend_of(report):
+    backend = report["environment"].get("backend")
+    return backend.get("resolved") if isinstance(backend, dict) else None
+
+
+def fleet_origin_error(report, job):
+    if backend_of(report) != "batch":
+        return "report backend is not batch"
+    if job is None:
+        return "no unique submitted job in fleet manifest"
+    remote = report["environment"].get("remote")
+    if not isinstance(remote, dict) or remote.get("job_id") != job:
+        return "report job ID does not match submitted job"
+    return None
 
 
 def integrity_rows(record, reports, requests):
@@ -215,14 +268,25 @@ def integrity_rows(record, reports, requests):
         if report is None:
             rows.append([name, connection, "", "", "", "no report", "", "", "", "", ""])
             continue
-        env = report.get("environment", {})
+        env = report["environment"]
         body = env.get("netlist_sha256")
         members = env.get("netlist_closure", [])
-        closure = {os.path.basename(m.get("path", "")): m.get("sha256") for m in members}
         deck_file = f"body-{connection}.spice"
-        for file, in_report in ((deck_file, body), ("svar_overlay.spice", closure.get("svar_overlay.spice"))):
+        for file in (deck_file, "svar_overlay.spice"):
             on_disk = sha256(os.path.join(record, "decks", file))
-            matches = len(members) == 2 and closure.get(file) == on_disk and in_report == on_disk
+            closure = []
+            for member in members if isinstance(members, list) else ():
+                if not isinstance(member, dict):
+                    continue
+                path, digest = member.get("path"), member.get("sha256")
+                if isinstance(path, str) and os.path.basename(path) == file:
+                    closure.append(digest)
+                elif path is None and member.get("scope") == "external" and digest == on_disk:
+                    closure.append(digest)
+            # klt omits paths for files outside the checkout. The two closure
+            # digests still identify the body and its overlay independently.
+            in_report = body if file == deck_file else (closure[0] if len(closure) == 1 else None)
+            matches = isinstance(members, list) and len(members) == 2 and closure == [on_disk] and in_report == on_disk
             rows.append([name, connection, file, in_report or "", on_disk, "match" if matches else "MISMATCH",
                          report.get("status", ""), report.get("passed", ""), report.get("failed", ""),
                          report.get("errored", ""), report.get("corner_count", "")])
@@ -234,10 +298,10 @@ def geometries(deck):
 
 
 def unit_measurements(report, name, source, invalid):
+    if name in invalid:
+        return {}, invalid[name]
     if report is None:
         return {}, f"report missing: no reports/{name}.json"
-    if name in invalid:
-        return {}, "report deck or overlay mismatch"
     corners = [c for c in report.get("corners", []) if c.get("supply_v") == {"vct": source}
                and c.get("process") == "mos_tt" and c.get("temperature_c") == 27]
     if len(corners) != 1:
@@ -245,7 +309,10 @@ def unit_measurements(report, name, source, invalid):
     corner = corners[0]
     if corner.get("status") != "pass":
         return {}, f"unit {corner.get('status')}"
-    return {m["name"]: m for m in corner.get("measurements", [])}, None
+    measurements = corner.get("measurements")
+    if not isinstance(measurements, list):
+        return {}, "unit measurements unavailable"
+    return {m["name"]: m for m in measurements if isinstance(m, dict) and isinstance(m.get("name"), str)}, None
 
 
 def ratio(numerator, denominator):
@@ -289,7 +356,7 @@ def check_reference(connection, source, vctrl, f, point, network):
 
 def collect(decks, reports, requests, invalid):
     """Keep valid observations and identify every missing or ungradable coordinate."""
-    points, known, missing = {}, [], []
+    points, known, failures = {}, [], {}
     for name, connection, sweep in requests:
         network = reference_network(decks[connection])
         for source in sweep:
@@ -297,12 +364,12 @@ def collect(decks, reports, requests, invalid):
             measurements, unit_error = unit_measurements(reports[name], name, source, invalid)
             for key in CELLS + [REF]:
                 for f in FREQS:
-                    coord = [name, key, source, vctrl, ghz(f), connection]
+                    coord = (connection, key, source, f)
                     if unit_error:
-                        missing.append(coord + [unit_error])
+                        failures[coord] = (name, unit_error)
                         continue
                     point, error = admittance(measurements, key, f)
-                    points[connection, key, source, f] = point
+                    points[coord] = point
                     if key == REF and point[2] is not None:
                         check = check_reference(connection, source, vctrl, f, point, network)
                         known.append(check)
@@ -311,18 +378,24 @@ def collect(decks, reports, requests, invalid):
                     elif f == F_EVAL_HZ and vctrl == LOW and point[4] == 0:
                         error = "endpoint ratio undefined at zero denominator capacitance"
                     if error:
-                        missing.append(coord + [error])
-    return points, known, missing
+                        failures[coord] = (name, error)
+    checked = {(c, k, s, f) for c, k, s, f in points
+               if (c, k, s, f) not in failures and (c, REF, s, f) not in failures}
+    missing = [[name, key, source, vctrl_of(connection, source), ghz(f), connection, reason]
+               for (connection, key, source, f), (name, reason) in failures.items()]
+    return points, known, missing, checked
 
 
-def junction_table(points, inst, card, vctrls=None):
+def junction_table(points, checked, inst, card, vctrls=None):
     """J(Vctrl) at F_EVAL_HZ for every cell, over the oscillator Vctrl values named (the sweep by default)."""
     rows = []
     for key in CELLS:
         j_card, j_eff = card_junction(inst[key], card)
         for vctrl in GEN.BIASES if vctrls is None else vctrls:
-            sub, tied = (points.get((SUBSTRATE, key, vctrl, F_EVAL_HZ)),
-                         points.get((TIED, key, vctrl_of(TIED, vctrl), F_EVAL_HZ)))
+            tied_source = vctrl_of(TIED, vctrl)
+            sub_coord = (SUBSTRATE, key, vctrl, F_EVAL_HZ)
+            tied_coord = (TIED, key, tied_source, F_EVAL_HZ)
+            sub, tied = points.get(sub_coord), points.get(tied_coord)
             c_sub, q_sub = sub[4:] if sub else (None, None)
             c_tied, q_tied = tied[4:] if tied else (None, None)
             j = gj = qj = None
@@ -331,8 +404,8 @@ def junction_table(points, inst, card, vctrls=None):
                 gj = sub[2] - tied[2]
                 if gj > 0:
                     qj = ratio(2 * math.pi * F_EVAL_HZ * j, gj)
-            status = "open" if None in (j, q_sub, q_tied) else "pass"
-            rows.append([key, vctrl, vctrl_of(TIED, vctrl), c_sub, q_sub, c_tied, q_tied, j, gj,
+            status = "pass" if sub_coord in checked and tied_coord in checked else "open"
+            rows.append([key, vctrl, tied_source, c_sub, q_sub, c_tied, q_tied, j, gj,
                          fmt(j * 1e15, "%.4f") if j is not None else "", qj, fmt(j_card * 1e15, "%.4f"),
                          fmt(j_eff * 1e15, "%.4f"), status])
     return rows
@@ -388,9 +461,17 @@ def write_csv(path, header, rows):
         writer.writerows(rows)
 
 
-def write_tables(record, points, junction, endpoints, known, missing, control, integrity, clear, probe_text=""):
-    write_csv(os.path.join(record, "admittance.csv"), ADMITTANCE_HEADER,
-              [[c, k, s, vctrl_of(c, s), f] + list(p) + ["open" if None in p else "pass"] for (c, k, s, f), p in sorted(points.items())])
+def write_admittance(record, points, checked):
+    rows = []
+    for coord, point in sorted(points.items()):
+        connection, cell, source, f = coord
+        status = "pass" if coord in checked else "open"
+        rows.append([connection, cell, source, vctrl_of(connection, source), f, *point, status])
+    write_csv(os.path.join(record, "admittance.csv"), ADMITTANCE_HEADER, rows)
+
+
+def write_tables(record, points, checked, junction, endpoints, known, missing, control, integrity, clear, probe_text=""):
+    write_admittance(record, points, checked)
     write_csv(os.path.join(record, "junction.csv"), JUNCTION_HEADER, junction)
     write_csv(os.path.join(record, "endpoints.csv"),
               ["cell", "c_sub_3p3_f", "c_sub_0_f", "r_eff", "c_tied_3p3_f", "c_tied_0_f", "r_int", "q_sub_3p3",
@@ -436,8 +517,7 @@ def write_tables(record, points, junction, endpoints, known, missing, control, i
 
 PROBE_TEXT = """## Local pre-flight probe (this host's engine; not fleet evidence; nothing above uses it)
 
-One unit per connection at source {sources} V (oscillator Vctrl {vctrls} V for the substrate-connected deck), run
-with `klt sim --backend local` before the submit. Known answer: {good} of {total} reference points within {tol} % of |Y|.
+{description} Known answer: {good} of {total} reference points within {tol} % of |Y|.
 
 | Cell | C_sub (fF) | Q_sub | C_tied (fF) | Q_tied | J (fF) | Card J, series R, 5 GHz (fF) |
 |---|---:|---:|---:|---:|---:|---:|
@@ -446,37 +526,61 @@ with `klt sim --backend local` before the submit. Known answer: {good} of {total
 
 def probe(decks, record, inst, card, probe_dir):
     """Reduce raw probe reports from the work directory, outside the fleet record."""
-    reports = {n: read_report(probe_dir, "report", n) for n in NAMES}
-    if not any(reports.values()):
+    reports, _ = read_reports({n: Path(probe_dir, n, "report.json") for n in NAMES})
+    requests = []
+    for name, connection, sweep in REQUESTS:
+        report = reports[name]
+        if report is None:
+            continue
+        corners = report["corners"]
+        if backend_of(report) != "local" or len(corners) != 1:
+            log(f"reduce_bench.py: ignoring {name} probe without a single local unit")
+            continue
+        sources = [b for b in sweep if corners[0].get("supply_v") == {"vct": b}]
+        if sources:
+            requests.append((name, connection, sources))
+    invalid = {row[0]: "report deck or overlay mismatch"
+               for row in integrity_rows(record, reports, requests) if row[5] == "MISMATCH"}
+    points, known, _, checked = collect(decks, reports, requests, invalid)
+    if not points:
         return
-    biases = sorted({float(c["supply_v"]["vct"]) for r in reports.values() if r for c in r["corners"]})
-    requests = [(n, c, [b for b in biases if b in sweep]) for n, c, sweep in REQUESTS]
-    invalid = {row[0] for row in integrity_rows(record, reports, requests) if row[5] == "MISMATCH"}
-    points, known, _ = collect(decks, reports, requests, invalid)
-    junction = [j for j in junction_table(points, inst, card, biases) if j[13] == "pass"]
+    axes = {c: {s for conn, _, s, _ in points if c == conn} for c in CONNECTIONS}
+    paired = axes[SUBSTRATE] & {vctrl_of(TIED, s) for s in axes[TIED]}
+    junction = junction_table(points, checked, inst, card, sorted(paired))
     out = os.path.join(record, PROBE)
     os.makedirs(out, exist_ok=True)
-    write_csv(os.path.join(out, "admittance.csv"), ADMITTANCE_HEADER,
-              [[c, k, s, vctrl_of(c, s), f] + list(p) + ["open" if None in p else "pass"] for (c, k, s, f), p in sorted(points.items())])
+    write_admittance(out, points, checked)
     write_csv(os.path.join(out, "known-answer.csv"), KNOWN_HEADER, known)
     write_csv(os.path.join(out, "junction.csv"), JUNCTION_HEADER, junction)
     env = []
-    for name, report in reports.items():
-        if report is None:
+    for name, connection, _ in requests:
+        if name in invalid or not axes[connection]:
             continue
-        e = report.get("environment", {})
-        build = e.get("engine_build") or {}
-        env.append([name, (e.get("backend") or {}).get("resolved"), e.get("engine_host"), e.get("engine_version"),
+        report = reports[name]
+        e = report["environment"]
+        build = e["engine_build"] if isinstance(e.get("engine_build"), dict) else {}
+        provenance = report["provenance"] if isinstance(report.get("provenance"), dict) else {}
+        osdi = e["osdi_preload"] if isinstance(e.get("osdi_preload"), list) else []
+        env.append([name, backend_of(report), e.get("engine_host"), e.get("engine_version"),
                     build.get("binary_sha256"), e.get("netlist_sha256"),
-                    "/".join(o.get("sha256") or "?" for o in e.get("osdi_preload", [])),
-                    (report.get("provenance") or {}).get("klt_version")])
+                    "/".join(str(o.get("sha256") or "?") for o in osdi if isinstance(o, dict)),
+                    provenance.get("klt_version")])
     write_csv(os.path.join(out, "provenance.csv"),
               ["request", "backend", "engine_host", "engine_version", "ngspice_binary_sha256", "netlist_sha256",
                "mosvar_osdi_sha256", "klt_version"], env)
-    text = PROBE_TEXT.format(sources=", ".join("%g" % b for b in biases),
-                             vctrls=", ".join("%g" % vctrl_of(SUBSTRATE, b) for b in biases),
+    sources = ", ".join("%g" % b for b in sorted(axes[SUBSTRATE] | axes[TIED]))
+    if all(axes.values()):
+        vctrls = ", ".join("%g" % b for b in sorted(axes[SUBSTRATE]))
+        description = (f"One unit per connection at source {sources} V (oscillator Vctrl {vctrls} V for the "
+                       "substrate-connected deck), run\nwith `klt sim --backend local` before the submit.")
+    else:
+        connection = SUBSTRATE if axes[SUBSTRATE] else TIED
+        description = f"The {connection} probe returned measurements at source {sources} V."
+    text = PROBE_TEXT.format(description=description,
                              good=sum(1 for k in known if max(k[10], k[11]) <= TOL), total=len(known), tol=TOL)
     for row in junction:
+        if row[13] != "pass":
+            continue
         text += "| %s | %.4f | %.2f | %.4f | %.2f | %s | %s |\n" % (
             row[0], row[3] * 1e15, row[4], row[5] * 1e15, row[6], row[9], row[12])
     Path(out, "summary.md").write_text(text)
@@ -491,17 +595,26 @@ def main(record, probe_dir=None):
         sys.exit("reduce_bench.py: the two decks do not instantiate the same six cells")
     overlay = read(Path(record, "decks", "svar_overlay.spice"))
     card = re.search(r"(?m)^\.model dsubw d .*$", overlay).group(0)
-    reports = {n: read_report(record, n) for n, _, _ in requests}
+    reports, invalid = read_reports({n: Path(record, "reports", f"{n}.json") for n, _, _ in requests})
+    jobs = batch_jobs(record)
+    for name, report in reports.items():
+        if report is not None:
+            error = fleet_origin_error(report, jobs.get(f"request-{name}.json"))
+            if error:
+                invalid[name] = error
     integrity = integrity_rows(record, reports, requests)
-    invalid = {row[0] for row in integrity if row[5] == "MISMATCH"}
-    points, known, missing = collect(decks, reports, requests, invalid)
-    junction = junction_table(points, inst, card)
+    for row in integrity:
+        if row[5] == "MISMATCH":
+            invalid.setdefault(row[0], "report deck or overlay mismatch")
+    points, known, missing, checked = collect(decks, reports, requests, invalid)
+    junction = junction_table(points, checked, inst, card)
     endpoints = endpoints_table(points, missing, clear)
     if probe_dir is not None:
         probe(decks, record, inst, card, probe_dir)
     probe_summary = Path(record, PROBE, "summary.md")
-    write_tables(record, points, junction, endpoints, known, missing, control_comparison(points), integrity,
-                 clear, probe_summary.read_text() if probe_summary.exists() else "")
+    control = control_comparison({(c, k, s, f): p for (c, k, s, f), p in points.items() if (c, REF, s, f) in checked})
+    write_tables(record, points, checked, junction, endpoints, known, missing, control, integrity, clear,
+                 probe_summary.read_text() if probe_summary.exists() else "")
     bad = [k for k in known if max(k[10], k[11]) > TOL]
     log("reduce_bench.py: %d admittance points, %d missing or failed, known answer %d of %d within %g %%"
         % (len(points), len(missing), len(known) - len(bad), len(known), TOL))

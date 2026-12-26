@@ -85,7 +85,7 @@ check() {
 }
 
 probe() {
-  local work="$1" r c rc
+  local work="$1" r c dir rc total=0
   klt_cmd
   [[ -n "${PDK_ROOT:-}" ]] || { echo "run_bench.sh: the probe needs PDK_ROOT for osdi_preload (source sim/env.sh)" >&2; return 2; }
   for r in "${PROBE_REQUESTS[@]}"; do
@@ -93,16 +93,25 @@ probe() {
       echo "run_bench.sh: DR006_PROBE_VCTRL=${PROBE_VCTRL} is not a bias of request-${r}.json" >&2
       return 2
     fi
-    mkdir -p "${work}/probe/${r}"
+    dir="${work}/probe/${r}"
+    mkdir -p "${dir}"
     c="${r%%-*}"   # substrate-a -> substrate
-    cp "${HERE}/body-${c}.spice" "${HERE}/svar_overlay.spice" "${work}/probe/${r}/"
-    jq --argjson v "${PROBE_VCTRL}" '.corners.supply_v.vct = [$v]' "${HERE}/request-${r}.json" > "${work}/probe/${r}/request.json"
+    cp "${HERE}/body-${c}.spice" "${HERE}/svar_overlay.spice" "${dir}/"
+    jq --argjson v "${PROBE_VCTRL}" '.corners.supply_v.vct = [$v]' "${HERE}/request-${r}.json" > "${dir}/request.json"
     rc=0
-    "${KLT[@]}" sim --backend local --format json "${work}/probe/${r}/request.json" \
-        -o "${work}/probe/${r}/out" > "${work}/probe/${r}/report.json" 2> "${work}/probe/${r}/stderr.log" || rc=$?
+    if "${KLT[@]}" sim --backend local --format json "${dir}/request.json" \
+        -o "${dir}/out" > "${dir}/result.json" 2> "${dir}/stderr.log"; then
+      mv "${dir}/result.json" "${dir}/report.json"
+    else
+      rc=$?
+      rm -f "${dir}/report.json"
+      if [[ "${total}" -eq 0 ]]; then
+        total="${rc}"
+      fi
+    fi
     echo "probe ${r}: one unit at ${PROBE_VCTRL} V, klt sim exit ${rc}"
   done
-  return 0
+  return "${total}"
 }
 
 submit() {
@@ -137,7 +146,7 @@ member_field() {
     [.requests[] | select((.request | split("/") | last) == $request)] |
     if length != 1 then error("expected one manifest entry for " + $request)
     elif $field == "dir" then .[0].dir | split("/") | last | select(test("^[[:alnum:]_-][[:alnum:]_.-]*$"))
-    else .[0].job_ids[0] end' "${manifest}"
+    else .[0].job_ids | select(length == 1) | .[0] | strings | select(length > 0) end' "${manifest}"
 }
 
 attach() {
@@ -219,13 +228,13 @@ collect() {
       archives+=("${archive}")
     done
   done
-  if [[ -d "${work}/probe" ]]; then
+  python3 -I -B "${HERE}/reduce_bench.py" "${rec}" --probe-dir "${work}/probe" || reduced=$?
+  [[ -s "${rec}/summary.md" ]] || { echo "run_bench.sh: reduction failed in ${rec}" >&2; return 1; }
+  if [[ -d "${rec}/local-probe" ]]; then
     archive="${stage}/local-probe.out.tar.gz"
     archive_directory "${work}/probe" "${archive}"
     archives+=("${archive}")
   fi
-  python3 -I -B "${HERE}/reduce_bench.py" "${rec}" --probe-dir "${work}/probe" || reduced=$?
-  [[ -s "${rec}/summary.md" ]] || { echo "run_bench.sh: reduction failed in ${rec}" >&2; return 1; }
   if [[ ${#archives[@]} -gt 0 ]]; then
     "${SIM_DIR}/store-evidence.sh" "${EXPERIMENT}" "${rid}" "${archives[@]}" || return 1
   fi

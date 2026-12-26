@@ -165,6 +165,9 @@ if args == ["--version"]:
     print("klt", os.environ["BENCH_PIN"])
 elif "--dry-run" in args:
     sys.exit(17)
+elif args[:3] == ["sim", "--backend", "local"]:
+    print("fixture: osdi_preload file not found", file=sys.stderr)
+    sys.exit(23)
 elif "--batch-set" in args:
     run = Path(args[args.index("-o") + 1])
     members = []
@@ -238,7 +241,9 @@ class ReduceBenchTests(unittest.TestCase):
             corners.append({"corner_id": "mos_tt/%.3fV/27C" % source, "status": "pass",
                             "supply_v": {"vct": source}, "process": "mos_tt", "temperature_c": 27, "measurements": measurements})
         return {"status": "pass", "corner_count": len(corners), "passed": len(corners), "failed": 0, "errored": 0,
-                "environment": {"netlist_sha256": deck_sha, "netlist_closure": [
+                "environment": {"backend": {"resolved": "batch"}, "engine_host": "worker",
+                                "remote": {"job_id": name, "provider": "aws-batch-fleet"},
+                                "netlist_sha256": deck_sha, "netlist_closure": [
                     {"path": f"body-{connection}.spice", "sha256": deck_sha}, {"path": "svar_overlay.spice", "sha256": overlay_sha}]},
                 "corners": corners}
 
@@ -261,6 +266,12 @@ class ReduceBenchTests(unittest.TestCase):
             reports[name] = self.report(name, connection, biases, deck_sha, overlay_sha)
         if mutate:
             mutate(reports)
+        fleet = Path(record, "fleet")
+        fleet.mkdir()
+        (fleet / "set-manifest.json").write_text(json.dumps({"requests": [
+            {"request": f"/submit/inputs/request-{name}.json", "dir": f"/submit/run/request-{name}",
+             "job_id": name, "job_ids": [name]} for name in reports
+        ]}))
         for name, rep in reports.items():
             if rep is not None:
                 with open(os.path.join(reports_dir, name + ".json"), "w") as f:
@@ -274,6 +285,7 @@ class ReduceBenchTests(unittest.TestCase):
                 rep = self.report(name, connection, [1.65], deck_sha, overlay_sha)
                 rep["environment"].update(engine_host="local", engine_version="47", backend={"resolved": "local"},
                                           osdi_preload=[{"sha256": "1" * 64}])
+                del rep["environment"]["remote"]
                 os.mkdir(os.path.join(probe_dir, name))
                 with open(os.path.join(probe_dir, name, "report.json"), "w") as f:
                     json.dump(rep, f)
@@ -378,15 +390,72 @@ class ReduceBenchTests(unittest.TestCase):
 
     def test_wrong_reference_fails_the_known_answer(self):
         def perturb(reports):
-            m = next(m for m in reports["tied"]["corners"][3]["measurements"] if m["name"] == "zre_ref_5g")
-            m["value"] *= 1.05          # Re Z is a small part of |Z| at 5 GHz: 1 % of it would stay inside 0.1 %
+            corner = reports["substrate-b"]["corners"][-1]
+            m = next(m for m in corner["measurements"] if m["name"] == "zim_ref_5g")
+            m["value"] *= 2
         with tempfile.TemporaryDirectory() as tmp:
             record = self.record(tmp, perturb)
             self.assertEqual(self.reduce.main(record), 1)
-            bad = [k for k in self.rows(record, "known-answer.csv") if float(k["g_err_pct_of_y"]) > 0.1]
-            self.assertEqual([(k["connection"], k["source_v"], k["f_ghz"]) for k in bad], [("tied", "0.9", "5.00")])
+            bad = [k for k in self.rows(record, "known-answer.csv")
+                   if max(float(k["g_err_pct_of_y"]), float(k["b_err_pct_of_y"])) > 0.1]
+            self.assertEqual([(k["connection"], k["source_v"], k["f_ghz"]) for k in bad], [("substrate", "3.3", "5.00")])
             self.assertEqual(self.rows(record, "missing.csv")[0]["reason"], "known-answer reference outside tolerance")
             self.assertEqual({r["verdict"] for r in self.rows(record, "endpoints.csv")}, {"open"})
+            admittance = self.rows(record, "admittance.csv")
+            unverified = [r for r in admittance if r["status"] == "open"]
+            self.assertEqual({r["cell"] for r in unverified}, set(self.cells) | {"ref"})
+            self.assertEqual({(r["connection"], r["source_v"], float(r["f_hz"])) for r in unverified},
+                             {("substrate", "3.3", 5e9)})
+            self.assertTrue(all(r["z_im_ohm"] and r["c_f"] for r in unverified))
+            junction = self.rows(record, "junction.csv")
+            self.assertEqual({r["vctrl_v"] for r in junction if r["status"] == "open"}, {"3.3"})
+            self.assertTrue(all(r["j_f"] for r in junction))
+
+    def test_external_closure_requires_both_digests_and_top_level_netlist(self):
+        def external(reports):
+            for report in reports.values():
+                # klt 0.9.2 sim_staging.netlist_closure for a snapshot outside the checkout.
+                for entry in report["environment"]["netlist_closure"]:
+                    entry.update(path=None, scope="external")
+        with tempfile.TemporaryDirectory() as tmp:
+            record = self.record(tmp, external)
+            self.assertEqual(self.reduce.main(record), 0)
+            self.assertEqual({r["check"] for r in self.rows(record, "report-integrity.csv")}, {"match"})
+            path = Path(record, "reports", "tied.json")
+            report = json.loads(path.read_text())
+            env = report["environment"]
+            original = env["netlist_closure"][1]["sha256"]
+            env["netlist_closure"][1]["sha256"] = env["netlist_sha256"]
+            path.write_text(json.dumps(report))
+            self.assertEqual(self.reduce.main(record), 1)
+            env["netlist_closure"][1]["sha256"] = original
+            env["netlist_sha256"] = "0" * 64
+            path.write_text(json.dumps(report))
+            self.assertEqual(self.reduce.main(record), 1)
+            self.assertEqual({r["verdict"] for r in self.rows(record, "endpoints.csv")}, {"open"})
+
+    def test_fleet_reports_require_batch_backend_and_submitted_job(self):
+        for backend, job, reason in (
+            ("local", "substrate-a", "report backend is not batch"),
+            ("batch", "substrate-b", "report job ID does not match submitted job"),
+            ("batch", None, "report job ID does not match submitted job"),
+        ):
+            with self.subTest(backend=backend, job=job), tempfile.TemporaryDirectory() as tmp:
+                def mutate(reports):
+                    reports["substrate-a"]["environment"].update(backend={"resolved": backend}, remote={"job_id": job})
+                record = self.record(tmp, mutate)
+                self.assertEqual(self.reduce.main(record), 1)
+                self.assertEqual({r["reason"] for r in self.rows(record, "missing.csv")}, {reason})
+                self.assertEqual({r["verdict"] for r in self.rows(record, "endpoints.csv")}, {"open"})
+                self.assertFalse(any(r["connection"] == "substrate" and float(r["source_v"]) <= 1.65
+                                     for r in self.rows(record, "admittance.csv")))
+        with tempfile.TemporaryDirectory() as tmp:
+            record = self.record(tmp)
+            Path(record, "fleet", "set-manifest.json").unlink()
+            self.assertEqual(self.reduce.main(record), 1)
+            self.assertEqual({r["reason"] for r in self.rows(record, "missing.csv")},
+                             {"no unique submitted job in fleet manifest"})
+            self.assertEqual(self.rows(record, "admittance.csv"), [])
 
     def test_report_of_another_deck_is_a_mismatch(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -498,6 +567,26 @@ class ReduceBenchTests(unittest.TestCase):
             with tarfile.open(work / ("collect-" + record.name) / "local-probe.out.tar.gz") as archive:
                 self.assertIn("./tied/report.json", archive.getnames())
 
+            # A failed optional probe (or old empty JSON from that failure) needs no artifact upload.
+            (work / "probe").rename(work / "valid-probe")
+            for filename in self.gen.outputs():
+                shutil.copy(record / "decks" / filename, bench / filename)
+            del env["KLT_ARTIFACT_BROKER"]
+            env["PDK_ROOT"] = str(work / "missing-pdk")
+            result = run("probe")
+            self.assertEqual(result.returncode, 23, result.stderr)
+            for name, stale in (("substrate-a", ""), ("tied", "{broken")):
+                probe = work / "probe" / name
+                self.assertIn("osdi_preload file not found", (probe / "stderr.log").read_text())
+                self.assertFalse((probe / "report.json").exists())
+                (probe / "report.json").write_text(stale)
+            result = run("collect")
+            self.assertEqual(result.returncode, 0, result.stderr)
+            replay, = [p for p in records.iterdir() if p.is_dir() and p != record]
+            self.assertFalse((replay / "local-probe").exists())
+            for filename in ("admittance.csv", "junction.csv", "endpoints.csv"):
+                self.assertEqual((record / filename).read_bytes(), (replay / filename).read_bytes())
+
     def test_deck_pair_must_agree(self):
         with tempfile.TemporaryDirectory() as tmp:
             record = self.record(tmp)
@@ -525,6 +614,18 @@ class ReduceBenchTests(unittest.TestCase):
             with open(os.path.join(probed, "summary.md")) as f:
                 self.assertIn("## Local pre-flight probe (this host's engine; not fleet evidence; nothing above uses it)", f.read())
             self.assertNotIn("Local pre-flight probe", Path(plain, "summary.md").read_text())
+
+    def test_unreadable_probe_preserves_the_other_connection_and_fleet_rows(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            record = self.record(tmp, probe=["substrate-a", "tied"])
+            probe = Path(tmp, "work", "probe")
+            (probe / "substrate-a" / "report.json").write_text("{}")
+            self.assertEqual(self.reduce.main(record, probe), 0)
+            self.assertEqual(len(self.rows(record, "admittance.csv")), 2548)
+            local = self.rows(record, "local-probe/admittance.csv")
+            self.assertEqual(len(local), 7 * 14)
+            self.assertEqual({point["connection"] for point in local}, {"tied"})
+            self.assertEqual(self.rows(record, "local-probe/junction.csv"), [])
 
 
 if __name__ == "__main__":
