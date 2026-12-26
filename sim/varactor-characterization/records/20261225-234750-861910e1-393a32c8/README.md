@@ -8,10 +8,10 @@
   to the ten clearing corners by anything here.
 - **Result: 0 of 26 fleet units measured. Every cell is `open` against the threshold, which is neither a pass nor
   a fail.** The batch fleet accepted the jobs and launched none of them. The admittance, C, J, loss and `r_eff` of
-  every cell at every bias are missing, and `missing.csv` lists the three requests with that reason.
+  every cell at every bias are missing. `missing.csv` lists all 364 expected points per cell and 364 reference points.
 - **What was measured: two units, on this host's engine.** A pre-flight probe of one unit per connection at one
   bias (1.65 V) ran with `klt sim --backend local` before the submit. It shows the bench works on the real
-  varactor model and that its J is the card's junction; it is not fleet evidence and no verdict reads it.
+  varactor model and that its measured J agrees with the model at this bias. Only fleet data enters a threshold verdict.
 
 ## What ran
 
@@ -26,15 +26,15 @@
 
 **The four jobs were still `pending` when this record was collected (23:47Z) and were not cancelled: this host
 has no profile that can.** Each holds a launch reservation on the fleet's shared budget. They should be
-cancelled, or left to launch and read back with `run_bench.sh attach`. All four carry superseded requests (below).
+cancelled or read back by job ID with the corresponding original inputs.
 
-**The requests in `decks/` are the bench as committed, and were not submitted.** They differ from the second
-submit's in two things only. The bias axis of the substrate-connected deck is split in two requests,
-`substrate-a` (0 to 1.65 V) and `substrate-b` (1.8 to 3.3 V), and the corner timeouts are 480 s and 120 s. The
-reason is in the second submit's own stderr: klt bounds a job by timeout x units + 120 s, and thirteen units at
-900 s exceeded the fleet's 3600 s whole-job ceiling. The decks are byte-identical to that submit's, and the
-measurements too. A third submit was not made: on a fleet that had launched nothing for an hour it would only
-have added three more reservations. One `run_bench.sh` runs the committed form when the fleet has capacity.
+The requests in `decks/` come from commit `22f4e450`, made eight seconds before the 23:26:50Z submission.
+Their filenames, two 13-unit sweeps and 900 s timeouts agree with the manifest and submit log. Each request
+resolves its relative netlist and overlay inside the archive. No fleet report was returned to attest their hashes.
+
+The subsequent three-request bench at `861910e1` split the substrate-connected axis at 1.65 V and set the
+substrate and tied corner timeouts to 480 s and 120 s respectively. This put each job within the 3600 s
+whole-job ceiling. That revision was never submitted.
 
 The first submit (22:47Z) carried the bench before two findings of this session: a 12-point bias axis without
 1.65 V, and a 120 s corner timeout, which the substrate-connected operating point does not fit (below).
@@ -88,7 +88,7 @@ Source: `local-probe/junction.csv`. The last column is the card's own figure for
 calculation, and DR-006's J column (8.41 / 9.29 / 10.16 / 11.04 / 11.33 / 8.73 fF, without the series
 resistance) is the same calculation.
 
-- **J is the card's junction.** Measured J equals the card's series-R figure to four decimals in all six cells,
+- **J is the card's junction.** Measured J agrees with the card's series-R figure within 0.0001 fF in all six cells,
   at the one bias measured. So the subtraction pairs the core correctly, the core reads the same from its gate
   side and its well side, and the well-to-substrate junction sits at 3.3 V reverse bias as the DR-006 screen
   assumes. That is one bias: the endpoints, where `r_eff` is read, were not measured.
@@ -107,7 +107,6 @@ ngspice-47: every run fell through dynamic and true gmin stepping to source step
 140 to 211 s per unit on this host. With only the
 `dsubw` card removed from a scratch copy the same deck solved in about a second, so the reverse-biased junction
 is what makes it hard. Giving every corner its exact operating point as `.nodeset` cards was tried and did not
-hard. Giving every corner its exact operating point as `.nodeset` cards was tried and did not
 help. No solver option is set and the deck is not altered; the corner timeout is 480 s, and that is why the
 substrate-connected axis is two requests. An earlier probe, with a 120 s corner timeout, had one such unit
 killed. klt reports the gmin-stepping warnings as a `nonconvergence` warning diagnostic on the unit; the unit
@@ -115,7 +114,7 @@ passes.
 
 ## Provenance
 
-- **Tree that ran:** commit `861910e1` (the record id's), clean. The decks and requests below are its bytes.
+- **Collection checkout** `861910e1`. The archived fleet inputs below are from the submission checkout `22f4e450`.
 - **PDK:** IHP-Open-PDK v0.3.0 (`sim/pdk.json`), `PDK_ROOT` = `/home/ubuntu/share/pdk`. Loaded by the decks,
   by content digest: `cornerMOShv.lib` (section `mos_tt`) `5a1f862dc304fdfe2fb9758b15d54809a688d83c3ce981dad2e8473b3e93481a`;
   `sg13g2_svaricaphv_mod.lib`, the stock v0.3.0 bytes that it includes, `1462f67e80da7f5fa6f6b51efb0eb0e4dc7ef2da28d8bfde95a19ce2a780580a`.
@@ -123,13 +122,12 @@ passes.
   the PDK subcircuit with only `dsubw`'s `vj` changed from 0.1 to 0.3357 (IHP-Open-PDK PR #1102, merge commit
   `0243d867c6b7493526b141d2e4d74afa027e5b8e`, applied by `sim/tools/svaricap_overlay.py`). It is identical to
   `sim/oscillator-core/klt-sim/supply-stage3/svar_overlay.spice`. `$PDK_ROOT` is never written.
-- **Decks and requests:** `substrate-a.spice` and `substrate-b.spice` (the same deck)
-  `7660931815c454dda77fccded7b58f1957f437a0226bfc03d73f1cd269984773`; `tied.spice`
-  `57d8a86d7abb54898ea923e0ef05e1c952473d1d78755c4c36ad66445b9497fd`; `substrate-a.request.json`
-  `3f1aa57fa8fefda44c92f3e45ad42f7fb225819548620940ac44034352f42148`; `substrate-b.request.json`
-  `ef11425c7ab948cd2c6faf861997f84ee572959f74be57f468ad2b1056409531`; `tied.request.json`
-  `6016a530e37c8ca5ce43e019bbea579ff01c6e15315e3d01a4de23edf75cd556`.
-- **OSDI binary:** `libs.tech/ngspice/osdi/mosvar.osdi`, the PDK's prebuilt file, sha256
+- **Archived input digests (SHA-256)**
+  - `body-substrate.spice` `7660931815c454dda77fccded7b58f1957f437a0226bfc03d73f1cd269984773`
+  - `body-tied.spice` `57d8a86d7abb54898ea923e0ef05e1c952473d1d78755c4c36ad66445b9497fd`
+  - `request-substrate.json` `9bb5032dc9ffa0661856891df8cebdbd5a39a6de8a7d0ddac640702517517450`
+  - `request-tied.json` `9efbf9d9c41ae361a539714ed74ca3e561f0f41b608b0c04b63e6245865d2304`
+- **OSDI binary:** `libs.tech/ngspice/osdi/mosvar.osdi`, the binary loaded on the probe host, sha256
   `25e64a374ab523dbfeb7ffed75dcb8b086ee10f06120a9074bd68b92d7b0fb41`, as the two probe reports record it
   (`local-probe/provenance.csv`). The fleet requests name the same file under `$PDK_ROOT` on the runner; none ran.
 - **klt 0.9.2** (`.github/klt-version`), commit `046ba74652fc096bd97071fc3237f7159dd40183`.
@@ -141,14 +139,20 @@ passes.
 
 | Path | Contents |
 |---|---|
-| `decks/` | the two decks, the three requests and the deck-local overlay, as committed |
+| `decks/` | the two 23:26Z requests with their decks and overlay |
 | `reports/` | empty: the fleet returned nothing |
 | `fleet/` | the 23:26Z submit: batch-set summary, set manifest (job ids), status and stderr |
-| `missing.csv` | the three requests, each with the reason its points are missing |
+| `missing.csv` | each missing cell or reference point with request, connection, source bias, oscillator bias, frequency and reason |
 | `endpoints.csv`, `junction.csv`, `admittance.csv`, `known-answer.csv`, `control-comparison.csv` | the fleet tables: headers and `open` rows only |
 | `report-integrity.csv` | no report for each request |
-| `local-probe/` | the two probe reports, their corner decks and ngspice logs, and the same tables for the probe |
+| `local-probe/` | measured probe tables, summary and provenance |
 | `summary.md` | the tables as `reduce_bench.py` prints them |
+
+The raw probe reports, resolved corner decks and ngspice logs were staged outside Git. During review,
+`sim/store-evidence.sh` reported that `KLT_ARTIFACT_BROKER` was unset. Upload of `local-probe.out.tar.gz`
+(SHA-256 `e778b7ed71010bcd47f20bc95fcdf6033c9ae3a2a297dd78a7005329ffc327ec`) and its manifest
+remain pending. The six original files are recoverable from this PR's reviewed commit `3c40d662` under
+this record's `local-probe/` directory.
 
 ## What this does not show
 

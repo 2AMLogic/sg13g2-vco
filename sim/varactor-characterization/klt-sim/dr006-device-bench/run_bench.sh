@@ -72,19 +72,20 @@ check() {
   klt_cmd
   tmp="$(mktemp -d)"
   for r in "${REQUESTS[@]}"; do
-    if ! "${KLT[@]}" sim --dry-run --format json "${HERE}/request-${r}.json" > "${tmp}/${r}.json" 2> "${tmp}/${r}.err"; then
+    if "${KLT[@]}" sim --dry-run --format json "${HERE}/request-${r}.json" > "${tmp}/${r}.json" 2> "${tmp}/${r}.err"; then
+      printf '%s: %s units, %s\n' "${r}" "$(jq -r '.unit_count' "${tmp}/${r}.json")" "$(jq -r '.status' "${tmp}/${r}.json")"
+    else
       rc=$?
       head -c 600 "${tmp}/${r}.err" >&2
       break
     fi
-    printf '%s: %s units, %s\n' "${r}" "$(jq -r '.unit_count' "${tmp}/${r}.json")" "$(jq -r '.status' "${tmp}/${r}.json")"
   done
   rm -rf "${tmp}"
   return "${rc}"
 }
 
 probe() {
-  local work="$1" r rc
+  local work="$1" r c rc
   klt_cmd
   [[ -n "${PDK_ROOT:-}" ]] || { echo "run_bench.sh: the probe needs PDK_ROOT for osdi_preload (source sim/env.sh)" >&2; return 2; }
   for r in "${PROBE_REQUESTS[@]}"; do
@@ -105,11 +106,20 @@ probe() {
 }
 
 submit() {
-  local work="$1" rc=0
+  local work="$1" r rc=0
   local -a files=()
-  for r in "${REQUESTS[@]}"; do files+=("${HERE}/request-${r}.json"); done
   klt_cmd
-  mkdir -p "${work}/run"
+  mkdir -p "${work}"
+  work="$(cd "${work}" && pwd)"
+  # A work directory owns one submission. A retry must not overwrite its inputs or reports.
+  mkdir "${work}/run"
+  mkdir "${work}/inputs"
+  cp "${HERE}"/body-{substrate,tied}.spice "${HERE}/svar_overlay.spice" "${work}/inputs/"
+  for r in "${REQUESTS[@]}"; do
+    cp "${HERE}/request-${r}.json" "${work}/inputs/"
+    files+=("${work}/inputs/request-${r}.json")
+  done
+  python3 -I -B "${HERE}/gen_requests.py" --out "${work}/inputs" --check
   echo "submitting ${#files[@]} requests to the batch fleet with: ${KLT[*]}"
   echo "started $(date -u +%Y-%m-%dT%H:%M:%SZ)" > "${work}/run/submit.status"
   "${KLT[@]}" sim --batch-set "${files[@]}" \
@@ -120,79 +130,107 @@ submit() {
   return 0   # the collection records what came back; a refused or failed submit is a result too
 }
 
+# Resolve a member by its submitted filename. klt's paths may name the submitting host.
+member_field() {
+  local manifest="$1" request="$2" field="$3"
+  jq -er --arg request "${request}" --arg field "${field}" '
+    [.requests[] | select((.request | split("/") | last) == $request)] |
+    if length != 1 then error("expected one manifest entry for " + $request)
+    elif $field == "dir" then .[0].dir | split("/") | last | select(test("^[[:alnum:]_-][[:alnum:]_.-]*$"))
+    else .[0].job_ids[0] end' "${manifest}"
+}
+
 attach() {
-  local work="$1" r id rc total=0
+  local work="$1" request file dir id rc total=0
   klt_cmd
-  for r in "${REQUESTS[@]}"; do
-    id="$(jq -r --arg r "${HERE}/request-${r}.json" '.requests[] | select(.request == $r) | .job_ids[0]' "${work}/run/set-manifest.json")"
-    [[ -n "${id}" && "${id}" != "null" ]] || { echo "run_bench.sh: no job id for ${r} in ${work}/run/set-manifest.json" >&2; return 2; }
-    mkdir -p "${work}/run/${r}"
+  [[ -d "${work}/inputs" ]] || { echo "missing submit-time snapshot: ${work}/inputs" >&2; return 1; }
+  for request in "${work}"/inputs/request-*.json; do
+    file="$(basename "${request}")"
+    dir="$(member_field "${work}/run/set-manifest.json" "${file}" dir)" || {
+      echo "run_bench.sh: no unique member directory for ${file}" >&2
+      total=1
+      continue
+    }
+    dir="${work}/run/${dir}"
+    id="$(member_field "${work}/run/set-manifest.json" "${file}" job_id)" || {
+      echo "run_bench.sh: no job id for ${file}" >&2
+      total=1
+      continue
+    }
+    mkdir -p "${dir}"
     rc=0
-    "${KLT[@]}" sim --attach "${id}" --backend batch --format json "${HERE}/request-${r}.json" \
-        -o "${work}/run/${r}" > "${work}/run/${r}/attach.json" 2> "${work}/run/${r}/attach.stderr" || rc=$?
+    "${KLT[@]}" sim --attach "${id}" --backend batch --format json "${request}" \
+        -o "${dir}" > "${dir}/attach.json" 2> "${dir}/attach.stderr" || rc=$?
     # the report is the stdout that has the corners; an error envelope is kept beside it, not as it
-    if jq -e '.corners' "${work}/run/${r}/attach.json" > /dev/null 2>&1; then
-      mv "${work}/run/${r}/attach.json" "${work}/run/${r}/report.json"
+    if jq -e '.corners' "${dir}/attach.json" > /dev/null 2>&1; then
+      mv "${dir}/attach.json" "${dir}/report.json"
     fi
-    echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) ${r}: job ${id}, attach exit ${rc}" >> "${work}/run/attach.status"
+    echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) ${file}: job ${id}, attach exit ${rc}" >> "${work}/run/attach.status"
     total=$((total + rc))
   done
-  cat "${work}/run/attach.status"
+  [[ ! -f "${work}/run/attach.status" ]] || cat "${work}/run/attach.status"
   return $((total > 0))
 }
 
-collect() {
-  local work="$1" rid rec r c unit archive reduced=0
-  rid="$(reserve_record_id "${ROOT}" "${EXPERIMENT_DIR}")" || { echo "run_bench.sh: no record id; nothing written" >&2; return 1; }
-  rec="${EXPERIMENT_DIR}/records/${rid}"
-  mkdir "${rec}" "${rec}/decks" "${rec}/reports" "${rec}/fleet"
-  cp "${work}/run/submit.status" "${work}/run/batch-set.json" "${work}/run/set-manifest.json" "${rec}/fleet/"
-  [[ ! -s "${work}/run/submit.stderr" ]] || cp "${work}/run/submit.stderr" "${rec}/fleet/"
-  [[ ! -s "${work}/run/attach.status" ]] || cp "${work}/run/attach.status" "${rec}/fleet/"
-  # the inputs by name, as the requests ran them: each deck, its request, and the deck-local overlay
-  cp "${HERE}/svar_overlay.spice" "${rec}/decks/svar_overlay.spice"
-  for r in "${REQUESTS[@]}"; do
-    c="${r%%-*}"      # substrate-a, substrate-b -> substrate
-    cp "${HERE}/body-${c}.spice" "${rec}/decks/${r}.spice"
-    cp "${HERE}/request-${r}.json" "${rec}/decks/${r}.request.json"
-    if [[ -s "${work}/run/${r}/report.json" ]]; then
-      cp "${work}/run/${r}/report.json" "${rec}/reports/${r}.json"
-    else
-      echo "not returned: ${r}" >&2
-      [[ ! -s "${work}/run/${r}/attach.stderr" ]] || cp "${work}/run/${r}/attach.stderr" "${rec}/fleet/${r}.attach.stderr"
-    fi
-  done
-  # the pre-flight probe, if one was run: this host's engine, one bias per connection
-  if [[ -d "${work}/probe" ]]; then
-    mkdir "${rec}/local-probe"
-    for r in "${PROBE_REQUESTS[@]}"; do
-      [[ ! -s "${work}/probe/${r}/report.json" ]] || cp "${work}/probe/${r}/report.json" "${rec}/local-probe/${r}.json"
-      [[ ! -s "${work}/probe/${r}/stderr.log" ]] || cp "${work}/probe/${r}/stderr.log" "${rec}/local-probe/${r}.stderr.log"
-      for unit in "${work}/probe/${r}/out"/mos_tt_*; do
-        [[ -d "${unit}" ]] || continue
-        cp "${unit}/corner.cir" "${rec}/local-probe/${r}.corner.cir"
-        cp "${unit}/ngspice.log" "${rec}/local-probe/${r}.ngspice.log"
-      done
-    done
-  fi
-  python3 -I -B "${HERE}/reduce_bench.py" "${rec}" || reduced=$?
+archive_directory() {
+  (cd "$1" && find . -type f | LC_ALL=C sort \
+      | tar --mtime='1970-01-01 00:00:00Z' --owner=0 --group=0 --numeric-owner \
+            --no-recursion -T - -cf - | gzip -n) > "$2"
+}
 
-  # the raw unit directories, one deterministic archive each, to the fleet artifact store
+collect() {
+  local work rid stage rec request file r dir unit archive reduced=0
   local -a archives=()
-  while IFS= read -r unit; do
-    archive="${work}/$(basename "$(dirname "${unit}")")__$(basename "${unit}").out.tar.gz"
-    (cd "${unit}" && find . -type f | LC_ALL=C sort \
-        | tar --mtime='1970-01-01 00:00:00Z' --owner=0 --group=0 --numeric-owner \
-              --no-recursion -T - -cf - | gzip -n > "${archive}")
+  work="$(cd "$1" && pwd)"
+  [[ -d "${work}/inputs" ]] || { echo "missing submit-time snapshot: ${work}/inputs" >&2; return 1; }
+  rid="$(reserve_record_id "${ROOT}" "${EXPERIMENT_DIR}")" || return 1
+  # Keep incomplete collections beside their raw inputs until the artifact store acknowledges the bytes.
+  stage="${work}/collect-${rid}"
+  rec="${stage}/record"
+  mkdir "${stage}" "${rec}" "${rec}/reports" "${rec}/fleet"
+  cp -R "${work}/inputs" "${rec}/decks"
+  cp "${work}/run/submit.status" "${work}/run/batch-set.json" "${rec}/fleet/"
+  for file in set-manifest.json submit.stderr attach.status; do
+    [[ ! -s "${work}/run/${file}" ]] || cp "${work}/run/${file}" "${rec}/fleet/"
+  done
+  for request in "${rec}"/decks/request-*.json; do
+    file="$(basename "${request}")"
+    r="${file#request-}"
+    r="${r%.json}"
+    # A submission refused before dispatch may have no manifest or report.
+    [[ -f "${rec}/fleet/set-manifest.json" ]] || continue
+    dir="$(member_field "${rec}/fleet/set-manifest.json" "${file}" dir)" || {
+      echo "run_bench.sh: no unique member directory for ${file}" >&2
+      continue
+    }
+    dir="${work}/run/${dir}"
+    if [[ -s "${dir}/report.json" ]]; then
+      cp "${dir}/report.json" "${rec}/reports/${r}.json"
+      # record_currency pairs reports/<name>.json with decks/<name>.spice.
+      cp "${rec}/decks/body-${r%%-*}.spice" "${rec}/decks/${r}.spice"
+    else
+      echo "not returned: ${file}" >&2
+      [[ ! -s "${dir}/attach.stderr" ]] || cp "${dir}/attach.stderr" "${rec}/fleet/${r}.attach.stderr"
+    fi
+    for unit in "${dir}"/mos_tt_*; do
+      [[ -d "${unit}" ]] || continue
+      archive="${stage}/${r}__$(basename "${unit}").out.tar.gz"
+      archive_directory "${unit}" "${archive}"
+      archives+=("${archive}")
+    done
+  done
+  if [[ -d "${work}/probe" ]]; then
+    archive="${stage}/local-probe.out.tar.gz"
+    archive_directory "${work}/probe" "${archive}"
     archives+=("${archive}")
-  done < <(find "${work}/run" -mindepth 2 -maxdepth 2 -type d -name 'mos_tt_*' | LC_ALL=C sort)
-  if [[ ${#archives[@]} -eq 0 ]]; then
-    echo "run_bench.sh: no unit directory came back; nothing to store"
-  else
-    "${SIM_DIR}/store-evidence.sh" "${EXPERIMENT}" "${rid}" "${archives[@]}" \
-      || { echo "run_bench.sh: evidence store failed; the record stands without a manifest" >&2; return 1; }
   fi
-  echo "record: ${rec#"${ROOT}"/}"
+  python3 -I -B "${HERE}/reduce_bench.py" "${rec}" --probe-dir "${work}/probe" || reduced=$?
+  [[ -s "${rec}/summary.md" ]] || { echo "run_bench.sh: reduction failed in ${rec}" >&2; return 1; }
+  if [[ ${#archives[@]} -gt 0 ]]; then
+    "${SIM_DIR}/store-evidence.sh" "${EXPERIMENT}" "${rid}" "${archives[@]}" || return 1
+  fi
+  mv "${rec}" "${EXPERIMENT_DIR}/records/${rid}"
+  echo "record: ${EXPERIMENT_DIR#"${ROOT}"/}/records/${rid}"
   # a record with a missing point is written in full; the exit code says so
   return "${reduced}"
 }

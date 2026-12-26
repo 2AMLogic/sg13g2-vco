@@ -7,8 +7,12 @@ import json
 import math
 import os
 import shutil
+import subprocess
+import tarfile
 import tempfile
 import unittest
+
+from pathlib import Path
 
 from _loader import ROOT, load_module, run_script
 
@@ -50,7 +54,7 @@ class GenRequestsTests(unittest.TestCase):
             self.assertIn("FAIL body-tied.spice", proc.stdout)
 
     def test_overlay_is_stage3_file_on_the_sanctioned_card(self):
-        self.assertEqual(self.read("svar_overlay.spice"), open(os.path.join(ROOT, STAGE3_OVERLAY)).read())
+        self.assertEqual(self.read("svar_overlay.spice"), Path(ROOT, STAGE3_OVERLAY).read_text())
         cards = [l for l in self.read("svar_overlay.spice").split("\n") if l.startswith(".model dsubw")]
         self.assertEqual(cards, [self.overlay.overlaid_card()])
         self.assertIn("vj = 0.3357", cards[0])
@@ -149,6 +153,49 @@ class GenRequestsTests(unittest.TestCase):
                 self.assertIn("\nIin_%s 0 h_%s dc 0 ac 1\n" % (key, key), text)
 
 
+# Exercise the actual shell entry points without a simulator, fleet reservation or broker.
+FAKE_KLT = """#!/usr/bin/env python3
+import json
+import os
+import sys
+from pathlib import Path
+
+args = sys.argv[1:]
+if args == ["--version"]:
+    print("klt", os.environ["BENCH_PIN"])
+elif "--dry-run" in args:
+    sys.exit(17)
+elif "--batch-set" in args:
+    run = Path(args[args.index("-o") + 1])
+    members = []
+    for request in map(Path, args[2:args.index("--max-in-flight")]):
+        assert request.parent == run.parent / "inputs"
+        name = request.stem.removeprefix("request-")
+        member = run / ("member-" + name)
+        member.mkdir()
+        members.append(dict(request=str(request), dir=str(member), job_ids=[name]))
+        if name != "tied":
+            (member / "report.json").write_bytes(Path(os.environ["BENCH_REPORTS"], name + ".json").read_bytes())
+    (run / "set-manifest.json").write_text(json.dumps(dict(requests=members[::-1])))
+    print("{}")
+elif "--attach" in args:
+    job = args[args.index("--attach") + 1]
+    request = Path(args[args.index("-o") - 1])
+    out = Path(args[args.index("-o") + 1])
+    assert out.name == "member-" + job and request.parent == out.parent.parent / "inputs"
+    if job == "tied":
+        print(Path(os.environ["BENCH_REPORTS"], job + ".json").read_text())
+    else:
+        print("{}")  # collection must still pick up the original successful report
+elif args[:2] == ["artifact", "put"]:
+    if "--manifest" in args:
+        assert Path(args[-1]).is_file()
+        Path(args[args.index("--manifest") + 1]).write_text('{"fixture": true}')
+else:
+    sys.exit(2)
+"""
+
+
 class ReduceBenchTests(unittest.TestCase):
     """A complete synthetic record whose admittances are designed, so every reduced quantity has a closed form."""
 
@@ -189,10 +236,10 @@ class ReduceBenchTests(unittest.TestCase):
                         measurements.append({"name": "z%s_%s_%s" % (part, key, self.gen.ftag(f)), "unit": "ohm",
                                              "value": value, "status": "pass"})
             corners.append({"corner_id": "mos_tt/%.3fV/27C" % source, "status": "pass",
-                            "supply_v": {"vct": source}, "temperature_c": 27, "measurements": measurements})
+                            "supply_v": {"vct": source}, "process": "mos_tt", "temperature_c": 27, "measurements": measurements})
         return {"status": "pass", "corner_count": len(corners), "passed": len(corners), "failed": 0, "errored": 0,
                 "environment": {"netlist_sha256": deck_sha, "netlist_closure": [
-                    {"path": name, "sha256": deck_sha}, {"path": "svar_overlay.spice", "sha256": overlay_sha}]},
+                    {"path": f"body-{connection}.spice", "sha256": deck_sha}, {"path": "svar_overlay.spice", "sha256": overlay_sha}]},
                 "corners": corners}
 
     def connection_of(self, name):
@@ -208,8 +255,9 @@ class ReduceBenchTests(unittest.TestCase):
         overlay_sha = self.reduce.sha256(os.path.join(decks, "svar_overlay.spice"))
         reports = {}
         for name, connection, biases in self.gen.REQUESTS:
-            shutil.copy(os.path.join(ROOT, BENCH, "body-%s.spice" % connection), os.path.join(decks, name + ".spice"))
-            deck_sha = self.reduce.sha256(os.path.join(decks, name + ".spice"))
+            shutil.copy(Path(ROOT, BENCH, f"request-{name}.json"), decks)
+            deck_path = shutil.copy(Path(ROOT, BENCH, f"body-{connection}.spice"), decks)
+            deck_sha = self.reduce.sha256(deck_path)
             reports[name] = self.report(name, connection, biases, deck_sha, overlay_sha)
         if mutate:
             mutate(reports)
@@ -218,14 +266,16 @@ class ReduceBenchTests(unittest.TestCase):
                 with open(os.path.join(reports_dir, name + ".json"), "w") as f:
                     json.dump(rep, f)
         if probe:
-            probe_dir = os.path.join(record, self.reduce.PROBE)
+            probe_dir = os.path.join(tmp, "work", "probe")
             os.makedirs(probe_dir)
             for name in probe:
                 connection = self.connection_of(name)
-                rep = self.report(name, connection, [1.65], "0" * 64, overlay_sha)
+                deck_sha = self.reduce.sha256(Path(decks, f"body-{connection}.spice"))
+                rep = self.report(name, connection, [1.65], deck_sha, overlay_sha)
                 rep["environment"].update(engine_host="local", engine_version="47", backend={"resolved": "local"},
                                           osdi_preload=[{"sha256": "1" * 64}])
-                with open(os.path.join(probe_dir, name + ".json"), "w") as f:
+                os.mkdir(os.path.join(probe_dir, name))
+                with open(os.path.join(probe_dir, name, "report.json"), "w") as f:
                     json.dump(rep, f)
         return record
 
@@ -299,24 +349,28 @@ class ReduceBenchTests(unittest.TestCase):
             record = self.record(tmp, self.missing_unit)
             self.assertEqual(self.reduce.main(record), 1)
             missing = self.rows(record, "missing.csv")
-            # one row for the dropped unit and one for the failed scalar, each naming its request and point
-            self.assertEqual(sorted((m["request"], m["source_v"], m["f_ghz"], m["reason"]) for m in missing),
-                             sorted([("substrate-b", "1.8", "", "unit not in the report"),
-                                     ("substrate-a", "0.0", "5.00", "measurement zim_p3_5g failed")]))
+            unit = [m for m in missing if m["request"] == "substrate-b"]
+            self.assertEqual(len(unit), 7 * 14)
+            self.assertEqual({m["source_v"] for m in unit}, {"1.8"})
+            self.assertEqual({m["connection"] for m in unit}, {"substrate"})
+            self.assertEqual({m["cell"] for m in unit}, set(self.cells) | {"ref"})
+            scalar, = [m for m in missing if m["request"] == "substrate-a"]
+            self.assertEqual((scalar["cell"], scalar["source_v"], scalar["f_ghz"], scalar["reason"]),
+                             ("p3", "0.0", "5.00", "measurement zim_p3_5g failed"))
             verdicts = {r["cell"]: (r["verdict"], r["missing_points"]) for r in self.rows(record, "endpoints.csv")}
             # J pairs every cell with the dropped unit, so every cell is open; p3 also has the failed scalar
-            self.assertEqual(verdicts["small"], ("open", "1"))
-            self.assertEqual(verdicts["p3"], ("open", "2"))
+            self.assertEqual(verdicts["small"], ("open", "14"))
+            self.assertEqual(verdicts["p3"], ("open", "15"))
             self.assertTrue(all(v[0] == "open" for v in verdicts.values()))
             with open(os.path.join(record, "summary.md")) as f:
-                self.assertIn("Missing or failed points: 2.", f.read())
+                self.assertIn("Missing or failed points: 99.", f.read())
 
     def test_no_report_leaves_every_cell_open(self):
         with tempfile.TemporaryDirectory() as tmp:
             record = self.record(tmp, lambda reports: reports.__setitem__("substrate-a", None))
             self.assertEqual(self.reduce.main(record), 1)
             missing = self.rows(record, "missing.csv")
-            self.assertEqual(len(missing), 1)
+            self.assertEqual(len(missing), 7 * 7 * 14)
             self.assertEqual(missing[0]["reason"], "report missing: no reports/substrate-a.json")
             self.assertTrue(all(r["verdict"] == "open" and r["r_eff"] == "" for r in self.rows(record, "endpoints.csv")))
             checks = [i["check"] for i in self.rows(record, "report-integrity.csv")]
@@ -331,19 +385,123 @@ class ReduceBenchTests(unittest.TestCase):
             self.assertEqual(self.reduce.main(record), 1)
             bad = [k for k in self.rows(record, "known-answer.csv") if float(k["g_err_pct_of_y"]) > 0.1]
             self.assertEqual([(k["connection"], k["source_v"], k["f_ghz"]) for k in bad], [("tied", "0.9", "5.00")])
-            self.assertEqual(self.rows(record, "missing.csv"), [])   # the data is all there; the check failed
+            self.assertEqual(self.rows(record, "missing.csv")[0]["reason"], "known-answer reference outside tolerance")
+            self.assertEqual({r["verdict"] for r in self.rows(record, "endpoints.csv")}, {"open"})
 
     def test_report_of_another_deck_is_a_mismatch(self):
         with tempfile.TemporaryDirectory() as tmp:
             record = self.record(tmp, lambda reports: reports["tied"]["environment"].__setitem__("netlist_sha256", "0" * 64))
-            self.reduce.main(record)
+            self.assertEqual(self.reduce.main(record), 1)
+            self.assertEqual({r["verdict"] for r in self.rows(record, "endpoints.csv")}, {"open"})
             checks = [i["check"] for i in self.rows(record, "report-integrity.csv")]
-            self.assertEqual(checks, ["match", "match", "match", "match", "MISMATCH", "MISMATCH"])
+            self.assertEqual(checks, ["match", "match", "match", "match", "MISMATCH", "match"])
+
+    def test_no_reports_names_every_coordinate_and_keeps_csv_schema(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            record = self.record(tmp, lambda reports: reports.update(dict.fromkeys(reports)))
+            self.assertEqual(self.reduce.main(record), 1)
+            missing = self.rows(record, "missing.csv")
+            coords = {(m["cell"], m["connection"], float(m["source_v"]), float(m["f_ghz"])) for m in missing}
+            self.assertEqual(len(coords), len(missing))
+            self.assertEqual(coords, {(cell, c, v, f / 1e9) for cell in [*self.cells, "ref"]
+                                      for c in self.gen.CONNECTIONS for v in self.gen.BIASES for f in self.gen.FREQS_HZ})
+            for row in self.rows(record, "junction.csv"):
+                self.assertNotIn(None, row)
+                self.assertEqual(row["status"], "open")
+            self.assertEqual({r["missing_points"] for r in self.rows(record, "endpoints.csv")}, {"364"})
+
+    def test_invalid_evidence_blocks_classification(self):
+        def missing_ref(report):
+            measurements = report["corners"][0]["measurements"]
+            measurements[:] = [m for m in measurements if m["name"] != "zim_ref_5g"]
+
+        for mutate in (lambda r: r["corners"][0].update(temperature_c=125),
+                       lambda r: r["corners"][0].update(process="mos_ff"),
+                       lambda r: r["environment"]["netlist_closure"][1].update(sha256="0" * 64),
+                       missing_ref):
+            with self.subTest(mutate=mutate), tempfile.TemporaryDirectory() as tmp:
+                record = self.record(tmp, lambda reports: mutate(reports["substrate-a"]))
+                self.assertEqual(self.reduce.main(record), 1)
+                self.assertEqual({r["verdict"] for r in self.rows(record, "endpoints.csv")}, {"open"})
+
+    def test_undefined_quantities_preserve_other_measurements(self):
+        def zero(reports):
+            for m in reports["substrate-a"]["corners"][0]["measurements"]:
+                if m["name"] in {"zre_small_5g", "zim_p1_5g", "zre_p2_5g", "zim_p2_5g"}:
+                    m["value"] = 0
+            for m in reports["tied"]["corners"][-1]["measurements"]:
+                if m["name"] == "zim_p3_5g":
+                    m["value"] = 0
+        with tempfile.TemporaryDirectory() as tmp:
+            record = self.record(tmp, zero)
+            self.assertEqual(self.reduce.main(record), 1)
+            endpoints = {r["cell"]: r for r in self.rows(record, "endpoints.csv")}
+            self.assertEqual(endpoints["small"]["q_sub_0"], "")
+            self.assertGreater(float(endpoints["small"]["c_sub_0_f"]), 0)
+            self.assertEqual(endpoints["p1"]["r_eff"], "")
+            self.assertEqual(float(endpoints["p1"]["c_sub_0_f"]), 0)
+            self.assertEqual(endpoints["p2"]["c_sub_0_f"], "")
+            self.assertEqual(endpoints["p3"]["r_int"], "")
+            self.assertEqual({k for k, r in endpoints.items() if r["verdict"] == "open"}, {"small", "p1", "p2", "p3"})
+            self.assertEqual({r["cell"] for r in self.rows(record, "missing.csv")}, {"small", "p1", "p2", "p3"})
+
+    def test_submit_attach_collect_with_manifest_and_frozen_inputs(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp, "checkout")
+            bench = root / BENCH
+            shutil.copytree(Path(ROOT, BENCH), bench)
+            for rel in (".github", "sim/lib.sh", "sim/testbench-common", "sim/tank-screen", "sim/tools",
+                        "sim/oscillator-core", "sim/store-evidence.sh"):
+                (root / rel).symlink_to(Path(ROOT, rel))
+            records = bench.parents[1] / "records"
+            records.mkdir()
+            ref = Path(self.reduce.TIED_RECORD)
+            (records / ref.name).symlink_to(ref)
+            fixture = Path(self.record(tmp, probe=["substrate-a", "tied"]))
+            work = Path(tmp, "work")
+            fake = Path(tmp, "klt")
+            fake.write_text(FAKE_KLT)
+            fake.chmod(0o755)
+            env = dict(os.environ, PATH=tmp + os.pathsep + os.environ["PATH"],
+                       BENCH_PIN=Path(ROOT, ".github/klt-version").read_text().strip(),
+                       BENCH_REPORTS=str(fixture / "reports"), KLT_ARTIFACT_BROKER="fixture")
+            def run(step):
+                return subprocess.run([str(bench / "run_bench.sh"), step, str(work)],
+                                      cwd=root, env=env, capture_output=True, text=True)
+
+            self.assertEqual(run("check").returncode, 17)
+            result = run("submit")
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertNotEqual(run("submit").returncode, 0)
+            # The checkout can change between dispatch, attach and collect.
+            (bench / "body-substrate.spice").write_text("* later checkout")
+            (bench / "request-tied.json").write_text("{}")
+            result = run("attach")
+            self.assertEqual(result.returncode, 0, result.stderr)
+            del env["KLT_ARTIFACT_BROKER"]
+            result = run("collect")
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("KLT_ARTIFACT_BROKER is unset", result.stderr)
+            self.assertFalse(any(path.is_dir() for path in records.iterdir()))
+            self.assertFalse((root / "manifests").exists())
+            env["KLT_ARTIFACT_BROKER"] = "fixture"
+            result = run("collect")
+            self.assertEqual(result.returncode, 0, result.stderr)
+            record, = [path for path in records.iterdir() if path.is_dir()]
+            self.assertEqual(len(self.rows(record, "admittance.csv")), 26 * 7 * 14)
+            self.assertEqual(self.rows(record, "endpoints.csv")[0]["verdict"], "meets")
+            for filename in self.gen.outputs():
+                self.assertEqual((record / "decks" / filename).read_bytes(), Path(ROOT, BENCH, filename).read_bytes())
+            self.assertFalse(list((record / "local-probe").glob("*.json")))
+            self.assertEqual(len(self.rows(record, "local-probe/junction.csv")), 6)
+            self.assertTrue(list((root / "manifests/artifacts").glob("*.manifest.json")))
+            with tarfile.open(work / ("collect-" + record.name) / "local-probe.out.tar.gz") as archive:
+                self.assertIn("./tied/report.json", archive.getnames())
 
     def test_deck_pair_must_agree(self):
         with tempfile.TemporaryDirectory() as tmp:
             record = self.record(tmp)
-            with open(os.path.join(record, "decks", "tied.spice"), "a") as f:
+            with open(os.path.join(record, "decks", "body-tied.spice"), "a") as f:
                 f.write("Xdut_extra h vct h vct svar_loc w=3.74e-6 l=0.3e-6 Nx=1\n")
             with self.assertRaises(SystemExit):
                 self.reduce.main(record)
@@ -353,7 +511,7 @@ class ReduceBenchTests(unittest.TestCase):
             plain = self.record(tmp)
             self.assertEqual(self.reduce.main(plain), 0)
             probed = self.record(tmp, probe=["substrate-a", "tied"], label="-probe")
-            self.assertEqual(self.reduce.main(probed), 0)
+            self.assertEqual(self.reduce.main(probed, Path(tmp, "work", "probe")), 0)
             for name in ("endpoints.csv", "junction.csv", "admittance.csv", "missing.csv"):
                 self.assertEqual(self.rows(plain, name), self.rows(probed, name), name)
             junction = self.rows(probed, os.path.join(self.reduce.PROBE, "junction.csv"))
@@ -366,8 +524,7 @@ class ReduceBenchTests(unittest.TestCase):
             self.assertEqual([p["engine_host"] for p in provenance], ["local", "local"])
             with open(os.path.join(probed, "summary.md")) as f:
                 self.assertIn("## Local pre-flight probe (this host's engine; not fleet evidence; nothing above uses it)", f.read())
-            with self.assertRaises(AssertionError):
-                self.assertIn("Local pre-flight probe", open(os.path.join(plain, "summary.md")).read())
+            self.assertNotIn("Local pre-flight probe", Path(plain, "summary.md").read_text())
 
 
 if __name__ == "__main__":

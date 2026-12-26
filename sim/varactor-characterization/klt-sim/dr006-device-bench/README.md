@@ -83,7 +83,7 @@ Y = 1 / Z, G = Re Y, B = Im Y, C = B / (2 pi f), Q = |B| / G: the impedance meth
 | `svar_overlay.spice`, `body-substrate.spice`, `body-tied.spice` | generated: the overlaid varactor and the two decks |
 | `request-substrate-a.json`, `request-substrate-b.json`, `request-tied.json` | generated: the three `klt sim` requests |
 | `run_bench.sh` | the cold start: generate, submit to the fleet, collect into a record |
-| `reduce_bench.py` | the reports of a record to CSV tables and `summary.md`; exit 1 on a missing point |
+| `reduce_bench.py` | the reports of a record to CSV tables and `summary.md`; exit 1 on missing or invalid evidence |
 
 ## Running it
 
@@ -95,17 +95,24 @@ No arguments: it regenerates and checks the decks, submits the three requests to
 `klt sim --batch-set` (the pinned klt in `.github/klt-version`, `--wait-for-capacity 600`), and collects what
 comes back under `sim/varactor-characterization/records/<record id>/`, append-only, with the raw unit
 directories in the fleet artifact store. Every unit runs on the fleet; no ngspice is launched on the dispatch
-host. The record is collected whatever the fleet did: a unit that did not run is a missing point, listed in
-`missing.csv`, and the cells it touches stay `open`. The script then exits 1, with the record written.
+host. The collector reads member directories from klt’s set manifest and archives the submit-time snapshot. Each missing
+cell or reference point is listed in `missing.csv` with connection, bias and frequency. Grading requires matching
+deck and overlay hashes, a TT/+27 °C unit and a passing reference check at every required point. The script exits 1 for a partial record.
+If the run has raw outputs, collection uses `sim/store-evidence.sh` with `KLT_ARTIFACT_BROKER`.
+A failed upload leaves the archive and tables in the work directory. Collection can be retried there.
 
 | Step | Use |
 |---|---|
 | `run_bench.sh generate` | rewrite and check the decks and requests |
 | `run_bench.sh check` | `klt sim --dry-run` on each request: composes the units, runs nothing |
-| `run_bench.sh probe WORKDIR` | the host rule's single-corner debug probe: two one-unit requests on this host's engine, source 1.65 V, strictly one after another. Kept in the record under `local-probe/`; no verdict reads it. |
-| `run_bench.sh submit WORKDIR` | submit; the returned tree lands in `WORKDIR/run` |
+| `run_bench.sh probe WORKDIR` | the host rule's single-corner debug probe: two one-unit requests on this host's engine, source 1.65 V, strictly one after another. Its reduced tables land under `local-probe/`. The raw reports, decks and logs go to the artifact store. |
+| `run_bench.sh submit WORKDIR` | snapshot inputs in `WORKDIR/inputs` and submit from there. Each submission needs a fresh `WORKDIR/run`. |
 | `run_bench.sh attach WORKDIR` | a job the fleet accepted but did not launch stays queued; this waits on it by job id and submits nothing |
 | `run_bench.sh collect WORKDIR` | `WORKDIR/run` and `WORKDIR/probe` to a new record |
+
+For a work directory from before submit-time snapshots, restore the original request files, both
+`body-*.spice` decks and `svar_overlay.spice` into `WORKDIR/inputs/` before attaching or collecting.
+The 23:26Z submission’s files are archived together under its record’s `decks/` directory.
 
 `check` and `probe` need `PDK_ROOT` (`source sim/env.sh`).
 
@@ -125,5 +132,5 @@ requests; the well-tied request, at 120 s a corner, stays whole. `gen_requests.p
 
 `records/20261225-234750-861910e1-393a32c8/README.md` is the narrative. In short: the fleet accepted the jobs
 and launched none within the capacity wait, so no cell has an `r_eff`, a C, a J or a loss at either endpoint,
-and whether any of P1-P5 meets 1.427 is not known. The two-unit probe measured J equal to the card's series-R
-figure to four decimals in all six cells at its one bias, with the known answer at 28 of 28 points.
+and whether any of P1-P5 meets 1.427 is not known. The two-unit probe measured J within 0.0001 fF of the card's series-R
+figure in all six cells at its one bias, with the known answer at 28 of 28 points.

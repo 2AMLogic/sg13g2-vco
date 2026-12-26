@@ -1,11 +1,11 @@
 | Cell | C_sub, 3.3 V (fF) | C_sub, 0 V (fF) | r_eff | Q_sub, 3.3 V | Q_sub, 0 V | G_sub, 3.3 V (uS) | G_sub, 0 V (uS) | Against r_eff >= 1.427 |
 |---|---:|---:|---:|---:|---:|---:|---:|---|
-| small | open | open |  |  |  |  |  | open (3 missing) |
-| p1 | open | open |  |  |  |  |  | open (3 missing) |
-| p2 | open | open |  |  |  |  |  | open (3 missing) |
-| p3 | open | open |  |  |  |  |  | open (3 missing) |
-| p4 | open | open |  |  |  |  |  | open (3 missing) |
-| p5 | open | open |  |  |  |  |  | open (3 missing) |
+| small | open | open |  |  |  |  |  | open (364 missing) |
+| p1 | open | open |  |  |  |  |  | open (364 missing) |
+| p2 | open | open |  |  |  |  |  | open (364 missing) |
+| p3 | open | open |  |  |  |  |  | open (364 missing) |
+| p4 | open | open |  |  |  |  |  | open (364 missing) |
+| p5 | open | open |  |  |  |  |  | open (364 missing) |
 
 | Cell | C_tied, 3.3 V (fF) | C_tied, 0 V (fF) | r_int | Card J (fF) | Card J, series R, 5 GHz (fF) | J, 3.3 V (fF) | J, 0 V (fF) | J over the sweep (fF) |
 |---|---:|---:|---:|---:|---:|---:|---:|---|
@@ -16,9 +16,9 @@
 | p4 | open | open |  |  |  | open | open | open |
 | p5 | open | open |  |  |  | open | open | open |
 
-Known-answer check: 0 of 0 reference points within 0.1 % of |Y|; worst nan %.
+Known-answer check: no reference points available.
 
-Missing or failed points: 3.
+Missing or failed points: 2548.
 
 | Control | f (GHz) | C, this run (F) | C, reference (F) | diff (%) | Q, this run | Q, reference | diff (%) | Reference |
 |---|---:|---:|---:|---:|---:|---:|---:|---|

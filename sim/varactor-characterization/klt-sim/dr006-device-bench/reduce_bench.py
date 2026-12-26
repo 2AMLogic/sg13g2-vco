@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Reduce the DR-006 device bench (issue #637): the klt reports of a record to CSV tables and a summary.
 
-    reduce_bench.py RECORD_DIR
+    reduce_bench.py RECORD_DIR [--probe-dir WORKDIR/probe]
 
 writes admittance.csv, junction.csv, endpoints.csv, known-answer.csv, missing.csv, control-comparison.csv,
 report-integrity.csv and summary.md into RECORD_DIR, the directory run_bench.sh collected: reports/<request>.json
 for each request (substrate-a and substrate-b, the substrate-connected deck's bias axis in two jobs; tied), as the
-fleet returned them; decks/<request>.spice, the netlists the reports name, by sha256; and
+fleet returned them; decks/request-*.json and their body-*.spice netlists, checked against the reports by sha256; and
 decks/svar_overlay.spice, the deck-local varactor. Every number is read from those files; the only restated
 things are algebra and the two committed references named below.
 
@@ -33,13 +33,13 @@ every measured frequency to TOL, as a percentage of |Y|.
 Controls. The well-tied `small` against the committed record TIED_RECORD (mos_tt, 27 C, the same source voltages
 and frequencies); the substrate-connected `small` at 5 GHz against DR-006's card figures for it.
 
-Local pre-flight probe. If the record carries local-probe/{substrate,tied}.json (run_bench.sh `probe`: two
-one-unit requests on this host's engine, one bias each), their tables go under local-probe/ and a section of
-summary.md says what they are. Nothing in the verdict tables reads them.
+Local pre-flight probe. With --probe-dir WORKDIR/probe, read the two one-unit reports from the working
+directory. Write their reduced tables and summary under local-probe/. Fleet grading uses only reports/.
 
 Exit 0 when every point is present and finite and the known answer holds; 1 otherwise, after writing everything:
 failures are listed in missing.csv and known-answer.csv, never dropped.
 """
+import argparse
 import ast
 import csv
 import hashlib
@@ -48,6 +48,7 @@ import math
 import os
 import re
 import sys
+from pathlib import Path
 from importlib import util as importlib_util
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -140,21 +141,22 @@ def sha256(path):
         return hashlib.sha256(f.read()).hexdigest()
 
 
-def read_decks(record):
-    """The record's deck files by request name (each substrate request carries the same deck), plus the overlay."""
-    decks = {}
-    for name in NAMES + ["svar_overlay"]:
-        path = os.path.join(record, "decks", name + ".spice")
-        if not os.path.isfile(path):
-            sys.exit("reduce_bench.py: %s is missing from the record" % path)
-        decks[name] = read(path)
-    if decks["substrate-a"] != decks["substrate-b"]:
-        sys.exit("reduce_bench.py: the two substrate-connected requests did not run the same deck")
-    return decks
-
-
-def deck_of(decks, connection):
-    return decks[next(n for n, c, _ in REQUESTS if c == connection)]
+def submitted_requests(record):
+    """Read the archived axes, including the first run's unsplit substrate request."""
+    requests = []
+    coverage = {c: [] for c in CONNECTIONS}
+    for path in sorted((Path(record) / "decks").glob("request-*.json")):
+        req = json.loads(path.read_text())
+        name = path.stem[len("request-"):]
+        connection = name.split("-")[0]
+        if connection not in coverage or req["netlist"] != f"body-{connection}.spice":
+            sys.exit(f"unexpected bench netlist in {path}")
+        sweep = req["corners"]["supply_v"]["vct"]
+        coverage[connection].extend(sweep)
+        requests.append((name, connection, sweep))
+    if any(sorted(sweep) != GEN.BIASES for sweep in coverage.values()):
+        sys.exit("archived requests must cover each commissioned bias exactly once per connection")
+    return requests
 
 
 def instances(deck):
@@ -205,22 +207,23 @@ def read_report(record, name, where="reports"):
         return json.load(f)
 
 
-def integrity_rows(record, reports):
+def integrity_rows(record, reports, requests):
     """What each report says it ran, against the record's own deck files."""
     rows = []
-    for name, connection, _ in REQUESTS:
+    for name, connection, _ in requests:
         report = reports[name]
         if report is None:
             rows.append([name, connection, "", "", "", "no report", "", "", "", "", ""])
             continue
         env = report.get("environment", {})
         body = env.get("netlist_sha256")
-        closure = [m.get("sha256") for m in env.get("netlist_closure", [])]
-        others = [s for s in closure if s != body]
-        overlay = others[0] if len(others) == 1 else None
-        for file, in_report in (("%s.spice" % name, body), ("svar_overlay.spice", overlay)):
+        members = env.get("netlist_closure", [])
+        closure = {os.path.basename(m.get("path", "")): m.get("sha256") for m in members}
+        deck_file = f"body-{connection}.spice"
+        for file, in_report in ((deck_file, body), ("svar_overlay.spice", closure.get("svar_overlay.spice"))):
             on_disk = sha256(os.path.join(record, "decks", file))
-            rows.append([name, connection, file, in_report or "", on_disk, "match" if in_report == on_disk else "MISMATCH",
+            matches = len(members) == 2 and closure.get(file) == on_disk and in_report == on_disk
+            rows.append([name, connection, file, in_report or "", on_disk, "match" if matches else "MISMATCH",
                          report.get("status", ""), report.get("passed", ""), report.get("failed", ""),
                          report.get("errored", ""), report.get("corner_count", "")])
     return rows
@@ -230,46 +233,85 @@ def geometries(deck):
     return sorted(tuple(re.findall(r"\b(?:w|l|Nx)=\S+", line)) for line in instances(deck).values())
 
 
-def collect(decks, reports, where="reports", biases=None):
-    """The admittance of every present point, the known-answer rows and the list of missing points."""
+def unit_measurements(report, name, source, invalid):
+    if report is None:
+        return {}, f"report missing: no reports/{name}.json"
+    if name in invalid:
+        return {}, "report deck or overlay mismatch"
+    corners = [c for c in report.get("corners", []) if c.get("supply_v") == {"vct": source}
+               and c.get("process") == "mos_tt" and c.get("temperature_c") == 27]
+    if len(corners) != 1:
+        return {}, f"expected one mos_tt/+27 C unit, found {len(corners)}"
+    corner = corners[0]
+    if corner.get("status") != "pass":
+        return {}, f"unit {corner.get('status')}"
+    return {m["name"]: m for m in corner.get("measurements", [])}, None
+
+
+def ratio(numerator, denominator):
+    if numerator is None or not denominator:
+        return None
+    value = numerator / denominator
+    return value if finite(value) else None
+
+
+def admittance(measurements, cell, f):
+    """Return the measured Z and derived G, B, C and Q, retaining defined quantities."""
+    z = []
+    errors = []
+    for part in ("re", "im"):
+        label = f"z{part}_{cell}_{TAG[f]}"
+        m = measurements.get(label, {})
+        if m.get("status") != "pass" or not finite(m.get("value")):
+            errors.append(f"measurement {label} {m.get('status', 'not returned')}")
+            z.append(None)
+        else:
+            z.append(m["value"])
+    undefined = (*z, None, None, None, None)
+    if errors:
+        return undefined, ", ".join(errors)
+    if not any(z):
+        return undefined, "Y undefined at zero impedance"
+    y = 1 / complex(*z)
+    if not finite(y.real) or not finite(y.imag):
+        return undefined, "non-finite admittance"
+    q = ratio(abs(y.imag), y.real)
+    point = (*z, y.real, y.imag, y.imag / (2 * math.pi * f), q)
+    return point, "Q undefined for the measured conductance" if q is None else None
+
+
+def check_reference(connection, source, vctrl, f, point, network):
+    ycf = 1 / z_reference(f, *network)
+    gerr = abs(point[2] - ycf.real) / abs(ycf) * 100
+    berr = abs(point[3] - ycf.imag) / abs(ycf) * 100
+    return [connection, source, vctrl, ghz(f), *point[:4], ycf.real, ycf.imag, gerr, berr, TOL]
+
+
+def collect(decks, reports, requests, invalid):
+    """Keep valid observations and identify every missing or ungradable coordinate."""
     points, known, missing = {}, [], []
-    for name, connection, sweep in REQUESTS:
-        report = reports[name]
-        if report is None:
-            missing.append([name, "", "", "", "", "report missing: no %s/%s.json" % (where, name)])
-            continue
-        R, L, C = reference_network(decks[name])
-        corners = {round(float(c["supply_v"]["vct"]), 6): c for c in report.get("corners", [])}
-        for source in sweep if biases is None else [b for b in biases if b in sweep]:
+    for name, connection, sweep in requests:
+        network = reference_network(decks[connection])
+        for source in sweep:
             vctrl = vctrl_of(connection, source)
-            corner = corners.get(round(source, 6))
-            if corner is None:
-                missing.append([name, "", source, vctrl, "", "unit not in the report"])
-                continue
-            values = {}
-            for m in corner.get("measurements", []):
-                if corner.get("status") != "pass":
-                    values[m["name"]] = (None, "unit %s" % corner.get("status"))
-                elif m.get("status") != "pass" or not finite(m.get("value")):
-                    values[m["name"]] = (None, "measurement %s %s" % (m["name"], m.get("status")))
-                else:
-                    values[m["name"]] = (float(m["value"]), None)
+            measurements, unit_error = unit_measurements(reports[name], name, source, invalid)
             for key in CELLS + [REF]:
                 for f in FREQS:
-                    (zre, why_re), (zim, why_im) = (values.get("z%s_%s_%s" % (p, key, TAG[f]), (None, "not returned"))
-                                                    for p in ("re", "im"))
-                    if zre is None or zim is None:
-                        missing.append([name, key, source, vctrl, ghz(f),
-                                        "; ".join(w for w in (why_re, why_im) if w)])
+                    coord = [name, key, source, vctrl, ghz(f), connection]
+                    if unit_error:
+                        missing.append(coord + [unit_error])
                         continue
-                    y = 1 / complex(zre, zim)
-                    g, b = y.real, y.imag
-                    points[(connection, key, source, f)] = (zre, zim, g, b, b / (2 * math.pi * f), abs(b) / g)
-                    if key == REF:
-                        ycf = 1 / z_reference(f, R, L, C)
-                        scale = abs(ycf)
-                        known.append([connection, source, vctrl, ghz(f), zre, zim, g, b, ycf.real, ycf.imag,
-                                      abs(g - ycf.real) / scale * 100, abs(b - ycf.imag) / scale * 100, TOL])
+                    point, error = admittance(measurements, key, f)
+                    points[connection, key, source, f] = point
+                    if key == REF and point[2] is not None:
+                        check = check_reference(connection, source, vctrl, f, point, network)
+                        known.append(check)
+                        if max(check[10:12]) > TOL:
+                            error = "known-answer reference outside tolerance"
+                    elif f == F_EVAL_HZ and vctrl == LOW and point[4] == 0:
+                        error = "endpoint ratio undefined at zero denominator capacitance"
+                    if error:
+                        missing.append(coord + [error])
     return points, known, missing
 
 
@@ -281,26 +323,32 @@ def junction_table(points, inst, card, vctrls=None):
         for vctrl in GEN.BIASES if vctrls is None else vctrls:
             sub, tied = (points.get((SUBSTRATE, key, vctrl, F_EVAL_HZ)),
                          points.get((TIED, key, vctrl_of(TIED, vctrl), F_EVAL_HZ)))
-            row = [key, vctrl, vctrl_of(TIED, vctrl), fmt(j_card * 1e15, "%.4f"), fmt(j_eff * 1e15, "%.4f")]
-            if sub is None or tied is None:
-                rows.append(row[:3] + [""] * 9 + row[3:] + ["open"])
-                continue
-            j, gj = sub[4] - tied[4], sub[2] - tied[2]
-            rows.append(row[:3] + [sub[4], sub[5], tied[4], tied[5], j, gj, fmt(j * 1e15, "%.4f"),
-                                   2 * math.pi * F_EVAL_HZ * j / gj if gj > 0 else float("nan")] + row[3:] + ["pass"])
+            c_sub, q_sub = sub[4:] if sub else (None, None)
+            c_tied, q_tied = tied[4:] if tied else (None, None)
+            j = gj = qj = None
+            if c_sub is not None and c_tied is not None:
+                j = c_sub - c_tied
+                gj = sub[2] - tied[2]
+                if gj > 0:
+                    qj = ratio(2 * math.pi * F_EVAL_HZ * j, gj)
+            status = "open" if None in (j, q_sub, q_tied) else "pass"
+            rows.append([key, vctrl, vctrl_of(TIED, vctrl), c_sub, q_sub, c_tied, q_tied, j, gj,
+                         fmt(j * 1e15, "%.4f") if j is not None else "", qj, fmt(j_card * 1e15, "%.4f"),
+                         fmt(j_eff * 1e15, "%.4f"), status])
     return rows
 
 
-def endpoints_table(points, junction, missing, clear):
+def endpoints_table(points, missing, clear):
     rows = []
     for key in CELLS:
         hi, lo = points.get((SUBSTRATE, key, HIGH, F_EVAL_HZ)), points.get((SUBSTRATE, key, LOW, F_EVAL_HZ))
         thi, tlo = points.get((TIED, key, 0.0, F_EVAL_HZ)), points.get((TIED, key, RAIL_V, F_EVAL_HZ))
-        gaps = [m for m in missing if m[1] in ("", key)]
-        r_eff = hi[4] / lo[4] if hi and lo else None
-        verdict = "open" if gaps else ("meets" if r_eff >= clear else "misses")
+        gaps = {(m[0], m[2], m[4]) for m in missing if m[1] in (REF, key)}
+        r_eff = ratio(hi and hi[4], lo and lo[4])
+        r_int = ratio(thi and thi[4], tlo and tlo[4])
+        verdict = "open" if gaps or r_eff is None or r_int is None else ("meets" if r_eff >= clear else "misses")
         rows.append([key, hi and hi[4], lo and lo[4], r_eff, thi and thi[4], tlo and tlo[4],
-                     thi and tlo and thi[4] / tlo[4], hi and hi[5], lo and lo[5], hi and hi[2], lo and lo[2],
+                     r_int, hi and hi[5], lo and lo[5], hi and hi[2], lo and lo[2],
                      verdict, len(gaps)])
     return rows
 
@@ -315,19 +363,19 @@ def control_comparison(points):
     for source in COMMITTED_BIASES:
         for f in COMMITTED_FREQS:
             r, mine = ref.get((source, f)), points.get((TIED, "small", source, f))
-            if r is None or mine is None:
+            if r is None or mine is None or mine[4] is None:
                 continue
             c_ref, q_ref = float(r["c_%dghz_f" % (f / 1e9)]), float(r["q_%dghz" % (f / 1e9)])
             rows.append(["well-tied small, source %.1f V" % source, ghz(f), mine[4], c_ref, (mine[4] / c_ref - 1) * 100,
-                         mine[5], q_ref, (mine[5] / q_ref - 1) * 100, os.path.basename(TIED_RECORD)])
+                         mine[5], q_ref, (mine[5] / q_ref - 1) * 100 if mine[5] is not None else None, os.path.basename(TIED_RECORD)])
     for vctrl, c_ref in zip((HIGH, LOW), DR006_SMALL_FF):
         mine = points.get((SUBSTRATE, "small", vctrl, F_EVAL_HZ))
-        if mine is not None:
+        if mine and mine[4] is not None:
             rows.append(["substrate-connected small, Vctrl %.1f V" % vctrl, ghz(F_EVAL_HZ), mine[4], c_ref * 1e-15,
                          (mine[4] / (c_ref * 1e-15) - 1) * 100, mine[5], "", "", "DR-006 card figure"])
     hi, lo = points.get((SUBSTRATE, "small", HIGH, F_EVAL_HZ)), points.get((SUBSTRATE, "small", LOW, F_EVAL_HZ))
-    if hi and lo:
-        r_eff = hi[4] / lo[4]
+    r_eff = ratio(hi and hi[4], lo and lo[4])
+    if r_eff is not None:
         rows.append(["substrate-connected small, r_eff", ghz(F_EVAL_HZ), r_eff, DR006_SMALL_RATIO,
                      (r_eff / DR006_SMALL_RATIO - 1) * 100, "", "", "", "DR-006 card figure"])
     return rows
@@ -342,13 +390,13 @@ def write_csv(path, header, rows):
 
 def write_tables(record, points, junction, endpoints, known, missing, control, integrity, clear, probe_text=""):
     write_csv(os.path.join(record, "admittance.csv"), ADMITTANCE_HEADER,
-              [[c, k, s, vctrl_of(c, s), f] + list(p) + ["pass"] for (c, k, s, f), p in sorted(points.items())])
+              [[c, k, s, vctrl_of(c, s), f] + list(p) + ["open" if None in p else "pass"] for (c, k, s, f), p in sorted(points.items())])
     write_csv(os.path.join(record, "junction.csv"), JUNCTION_HEADER, junction)
     write_csv(os.path.join(record, "endpoints.csv"),
               ["cell", "c_sub_3p3_f", "c_sub_0_f", "r_eff", "c_tied_3p3_f", "c_tied_0_f", "r_int", "q_sub_3p3",
                "q_sub_0", "g_sub_3p3_s", "g_sub_0_s", "verdict", "missing_points"], endpoints)
     write_csv(os.path.join(record, "known-answer.csv"), KNOWN_HEADER, known)
-    write_csv(os.path.join(record, "missing.csv"), ["request", "cell", "source_v", "vctrl_v", "f_ghz", "reason"], missing)
+    write_csv(os.path.join(record, "missing.csv"), ["request", "cell", "source_v", "vctrl_v", "f_ghz", "connection", "reason"], missing)
     write_csv(os.path.join(record, "control-comparison.csv"),
               ["what", "f_ghz", "c_this_f", "c_ref_f", "c_diff_pct", "q_this", "q_ref", "q_diff_pct", "reference"], control)
     write_csv(os.path.join(record, "report-integrity.csv"),
@@ -370,9 +418,12 @@ def write_tables(record, points, junction, endpoints, known, missing, control, i
             f.write("| %s | %s | %s | %s | %s | %s | %s | %s | %s |\n" % (
                 key, ff(e[4]), ff(e[5]), fmt(e[6], "%.4f"), rows[0][11] if rows else "", rows[0][12] if rows else "",
                 by.get(HIGH, "open"), by.get(LOW, "open"), "%.4f..%.4f" % (min(vals), max(vals)) if vals else "open"))
-        worst = max([max(k[10], k[11]) for k in known], default=float("nan"))
-        f.write("\nKnown-answer check: %d of %d reference points within %g %% of |Y|; worst %.4g %%.\n\n"
-                % (sum(1 for k in known if max(k[10], k[11]) <= TOL), len(known), TOL, worst))
+        if known:
+            errors = [max(k[10:12]) for k in known]
+            f.write("\nKnown-answer check: %d of %d reference points within %g %% of |Y|; worst %.4g %%.\n\n"
+                    % (sum(err <= TOL for err in errors), len(errors), TOL, max(errors)))
+        else:
+            f.write("\nKnown-answer check: no reference points available.\n\n")
         f.write("Missing or failed points: %d.\n\n" % len(missing))
         f.write("| Control | f (GHz) | C, this run (F) | C, reference (F) | diff (%) | Q, this run | Q, reference | diff (%)"
                 " | Reference |\n|---|---:|---:|---:|---:|---:|---:|---:|---|\n")
@@ -393,19 +444,20 @@ with `klt sim --backend local` before the submit. Known answer: {good} of {total
 """
 
 
-def probe(decks, record, inst, card):
-    """Tables for the local pre-flight probe (local-probe/*.json), if the record carries one: two one-unit
-    requests run on this host's engine before a fleet submit, evidence that the deck runs on the real model and
-    never an input to the verdict tables. Returns the summary's section for it."""
-    reports = {n: read_report(record, n, PROBE) for n in NAMES}
+def probe(decks, record, inst, card, probe_dir):
+    """Reduce raw probe reports from the work directory, outside the fleet record."""
+    reports = {n: read_report(probe_dir, "report", n) for n in NAMES}
     if not any(reports.values()):
-        return ""
-    biases = sorted({round(float(c["supply_v"]["vct"]), 6) for r in reports.values() if r for c in r["corners"]})
-    points, known, _ = collect(decks, reports, PROBE, biases)
-    junction = [j for j in junction_table(points, inst, card, [vctrl_of(SUBSTRATE, b) for b in biases]) if j[13] == "pass"]
+        return
+    biases = sorted({float(c["supply_v"]["vct"]) for r in reports.values() if r for c in r["corners"]})
+    requests = [(n, c, [b for b in biases if b in sweep]) for n, c, sweep in REQUESTS]
+    invalid = {row[0] for row in integrity_rows(record, reports, requests) if row[5] == "MISMATCH"}
+    points, known, _ = collect(decks, reports, requests, invalid)
+    junction = [j for j in junction_table(points, inst, card, biases) if j[13] == "pass"]
     out = os.path.join(record, PROBE)
+    os.makedirs(out, exist_ok=True)
     write_csv(os.path.join(out, "admittance.csv"), ADMITTANCE_HEADER,
-              [[c, k, s, vctrl_of(c, s), f] + list(p) + ["pass"] for (c, k, s, f), p in sorted(points.items())])
+              [[c, k, s, vctrl_of(c, s), f] + list(p) + ["open" if None in p else "pass"] for (c, k, s, f), p in sorted(points.items())])
     write_csv(os.path.join(out, "known-answer.csv"), KNOWN_HEADER, known)
     write_csv(os.path.join(out, "junction.csv"), JUNCTION_HEADER, junction)
     env = []
@@ -427,23 +479,29 @@ def probe(decks, record, inst, card):
     for row in junction:
         text += "| %s | %.4f | %.2f | %.4f | %.2f | %s | %s |\n" % (
             row[0], row[3] * 1e15, row[4], row[5] * 1e15, row[6], row[9], row[12])
-    return text
+    Path(out, "summary.md").write_text(text)
 
 
-def main(record):
+def main(record, probe_dir=None):
     clear = r_clear()
-    decks = read_decks(record)
-    inst = instances(deck_of(decks, SUBSTRATE))
-    if sorted(inst) != sorted(CELLS) or geometries(deck_of(decks, TIED)) != geometries(deck_of(decks, SUBSTRATE)):
+    requests = submitted_requests(record)
+    decks = {c: read(Path(record, "decks", f"body-{c}.spice")) for c in CONNECTIONS}
+    inst = instances(decks[SUBSTRATE])
+    if sorted(inst) != sorted(CELLS) or geometries(decks[TIED]) != geometries(decks[SUBSTRATE]):
         sys.exit("reduce_bench.py: the two decks do not instantiate the same six cells")
-    card = re.search(r"(?m)^\.model dsubw d .*$", decks["svar_overlay"]).group(0)
-    reports = {n: read_report(record, n) for n in NAMES}
-    points, known, missing = collect(decks, reports)
+    overlay = read(Path(record, "decks", "svar_overlay.spice"))
+    card = re.search(r"(?m)^\.model dsubw d .*$", overlay).group(0)
+    reports = {n: read_report(record, n) for n, _, _ in requests}
+    integrity = integrity_rows(record, reports, requests)
+    invalid = {row[0] for row in integrity if row[5] == "MISMATCH"}
+    points, known, missing = collect(decks, reports, requests, invalid)
     junction = junction_table(points, inst, card)
-    endpoints = endpoints_table(points, junction, missing, clear)
-    control = control_comparison(points)
-    write_tables(record, points, junction, endpoints, known, missing, control, integrity_rows(record, reports), clear,
-                 probe(decks, record, inst, card))
+    endpoints = endpoints_table(points, missing, clear)
+    if probe_dir is not None:
+        probe(decks, record, inst, card, probe_dir)
+    probe_summary = Path(record, PROBE, "summary.md")
+    write_tables(record, points, junction, endpoints, known, missing, control_comparison(points), integrity,
+                 clear, probe_summary.read_text() if probe_summary.exists() else "")
     bad = [k for k in known if max(k[10], k[11]) > TOL]
     log("reduce_bench.py: %d admittance points, %d missing or failed, known answer %d of %d within %g %%"
         % (len(points), len(missing), len(known) - len(bad), len(known), TOL))
@@ -451,6 +509,8 @@ def main(record):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2:
-        sys.exit(__doc__)
-    sys.exit(main(sys.argv[1]))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("record")
+    parser.add_argument("--probe-dir")
+    args = parser.parse_args()
+    sys.exit(main(args.record, args.probe_dir))

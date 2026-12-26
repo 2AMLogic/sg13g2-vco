@@ -46,7 +46,7 @@ See [`klt-sim/dr006-device-bench/README.md`](klt-sim/dr006-device-bench/README.m
 **Result (record `20261225-234750-861910e1-393a32c8`): 0 of 26 fleet units measured; every cell is `open`
 against the threshold, which is neither a pass nor a fail.** The fleet accepted the jobs and launched none
 within the capacity wait. A two-unit pre-flight probe on the dispatch host's engine, one bias (1.65 V) per
-connection, measured J equal to the card's series-R figure to four decimals in all six cells, with the
+connection, measured J within 0.0001 fF of the card's series-R figure in all six cells, with the
 known-answer check at 28 of 28 points. No `r_eff`, C, J or loss at either endpoint exists for any cell, so
 whether P1-P5 meet 1.427 is not known, and no cell is put forward for the ten clearing corners.
 `sim/varactor-characterization/klt-sim/dr006-device-bench/run_bench.sh` finishes the bench when the fleet has
