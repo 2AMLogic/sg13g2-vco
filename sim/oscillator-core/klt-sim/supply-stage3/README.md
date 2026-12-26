@@ -44,17 +44,21 @@ for r in request-stage3-*.json; do
 done
 ```
 
-Read `status`, `warnings` and `published_runner` in each file before the submit:
+Read `status`, `warnings` and `published_runner` in each file before the submit, record the runner's `klt` and
+ngspice versions with it, and require all three:
 
-- `status: valid`, `warnings: []` and `published_runner.status: match` mean the client and the published runner are
-  on one major.minor and the `engine_version: "47"` pin is satisfiable before launch. Under the default
-  `batch.runner_version_check: enforce` a skewed client is refused before any upload (`batch_runner_version_mismatch`).
-- `published_runner.images[].klt_version` and `.ngspice_version` are the runner's versions; record both with the
-  submit.
+- `status: valid` and `warnings: []`.
+- `published_runner.status: match`: the client and the published runner are on one major.minor. This is the
+  `klt` skew gate only — it says nothing about the simulator. Under the default `batch.runner_version_check:
+  enforce` a skewed client is refused before any upload (`batch_runner_version_mismatch`).
+- `published_runner.images[].ngspice_version` readable and equal to the request's `engine_version` (`47`) for every
+  image of the request's PDK and region. An image whose pointer publishes no ngspice version reads `null` here,
+  and the pin is then deferred to the runner instead of refused before launch: a `valid` dry run with `match` and a
+  `null` ngspice version has **not** shown that the fleet can run this deck. Do not submit on that reading.
 - `published_runner.status: unknown` with `images: []` means the pointer could not be read, not that the runner
   matches. The read has a 5 s budget and degrades to a stderr warning, so a loaded worker can report `unknown`
   ([klayout-tools#11336](https://github.com/2AMLogic/klayout-tools/issues/11336)); re-run the dry run and submit
-  only once it reads `match`.
+  only once it reads `match` with a readable ngspice version.
 
 At `0.10.10` on 2026-12-26 all four requests dry-ran `valid` with no warnings against runner klt `0.10.0` and
 ngspice `47` (us-east-1, variants `sky130A`, `gf180mcuD`, `gf180mcuC`, `ihp-sg13g2`): 840 / 420 / 840 / 420 units
@@ -115,7 +119,34 @@ closures. All four decks have changed since, and the two 125 °C requests were r
 
 - Do not `--resume` into `evidence/`. The command at the top submits fresh into `evidence-overlay/`.
 - The reproduction commands in `retry-20261211/README.md` name the old requests and resume the old directory. The
-  commands in this file replace them; its merge and grade procedure otherwise stands.
+  commands in this file replace them, including collection, which the retry page writes for its own paths; its
+  grading and escalation procedure otherwise stands.
+
+### Collecting what the current command writes
+
+The tuning command above writes one report directory per request under `evidence-overlay/`, named after the request
+file without `.json`. The stage-2 reports it is merged with keep their own names, and the two stages name the 125 °C
+requests differently: stage 2's carry the `-rd` suffix (`request-stage2-rail<R>-hot125-rd`), stage 3's do not
+(`request-stage3-rail<R>-hot125`). From `sim/oscillator-core`, once the submit has produced the four reports:
+
+```bash
+reports=()
+for stage in 2 3; do
+  if [[ $stage == 2 ]]; then grid=klt-sim/supply-stage2-post79/evidence; hot=hot125-rd
+  else grid=klt-sim/supply-stage3/evidence-overlay; hot=hot125; fi
+  for rail in 2.970 3.630; do
+    for sweep in tneg40p27 "$hot"; do
+      name="request-stage${stage}-rail${rail/./p}-$sweep"
+      reports+=("$grid/$name/report.json:$name:47+nodeset:5-10:$rail")
+    done
+  done
+done
+python3 -I merge_fleet_units.py EMPTY "$work/units.csv" --expect 2700 "${reports[@]}"
+python3 -I grade_fleet_grid.py "$work/units.csv" "$work/graded.csv"
+```
+
+The nominal baseline and the eight stage-2 ladder grades come from the December 6 closeout record, as in the retry
+README; this merge has not been run, since no stage-3 units are measured yet.
 - `evidence/` and `retry-20261211/` stay as they are.
 
 ## The card shift, and how the escalation comparison handles it
