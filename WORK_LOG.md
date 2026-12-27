@@ -13,6 +13,19 @@ Guide maintenance PRs are excluded.
 
 ### 2026-12-26
 
+- **PR #653**: refactor(sim): share one port-noise median between the local and fleet ISF reducers
+- **PR #654**: chore(loom): resync installed Loom to v0.20.187
+- **PR #651**: Fold the row 7 compliance fields into the fleet curve lookup (#643)
+- **PR #648**: refactor(sim): use the declared Vctrl axis in supply fleet requests
+- **PR #644**: Move the klt pin and the stage-3 submit commands from 0.9.2 to 0.10.10 (#635)
+- **PR #647**: refactor(pn): take the sweep preview's grid size from the generated plan alone
+- **PR #650**: Render the deck-local varactor once per phase-noise generator run
+- **Issue #652** (closed): Share the port-noise median between the local and fleet ISF reducers
+- **Issue #643** (closed): Fold the optional row-7 compliance fields into the fleet curve lookup
+- **Issue #645** (closed): Use the declared Vctrl axis in the stage-2 and stage-3 fleet requests
+- **Issue #635** (closed): Move the klt pin and the stage-3 submit command from 0.9.2 to a 0.10.x release
+- **Issue #641** (closed): Remove the hard-coded grid sizing from the phase-noise sweep preview
+- **Issue #646** (closed): Reuse the validated varactor model across phase-noise corners
 - **PR #642**: chore(loom): resync installed Loom to v0.20.186
 - **PR #640**: DR-006 device bench on P1-P5 and the small control, TT/+27 C: built and submitted; the fleet launched none of its 26 units (#637)
 - **Issue #637** (closed): sim: small substrate-varactor device bench on P1-P5 plus the small control, TT/+27 C (DR-006 item 3)
@@ -388,12 +401,4 @@ Guide maintenance PRs are excluded.
 - **Issue #273** (closed): test flake: record-id-selftest concurrent distinct count fails on sim-append-only
 - **PR #271**: chore(signoff): vendor klt 0.8.0 tiers checklist and re-render t1-report
 - **Issue #270** (closed): T1 grading: re-vendor the v0.8.0 checklist doc (signoff/design-evidence-tiers.md is still klt v0.6.0's) and re-render t1-report.json
-
-### 2026-10-27
-
-- **PR #269**: docs(friction): rerun runnable ledger workarounds at 0.8.0 and dry-run supply_v requests
-- **Issue #264** (closed): Bump klayout-tools pin 0.6.0, 0.7.0, 70dee3b679a6 → 0.8.0
-- **PR #265**: build: bump klayout-tools pin to 0.8.0 and re-verify friction ledger
-- **PR #262**: feat(signoff): generate and gate the T1 item 8 characterization report
-- **Issue #261** (closed): T1 item 8 (characterization report): aggregate the 12 ratified rows into one current characterization record
 
