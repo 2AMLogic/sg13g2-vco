@@ -399,22 +399,6 @@ ngspice_model_error_lines() {
   grep -niE "${NGSPICE_MODEL_ERROR_PATTERN}" "$1"
 }
 
-# mint_record_id <repo_root>
-# Print a candidate RECORD_ID: <UTC timestamp>-<short git SHA>-<suffix>
-# (<git SHA> is "nogit" outside a git checkout; <suffix> is 8 random hex
-# digits). This only PROPOSES an id -- it reserves nothing, so two callers can
-# get the same one. Runners must use reserve_record_id below.
-# Test hooks (frozen values): SIM_RECORD_TS, SIM_RECORD_SHA, and
-# SIM_RECORD_SUFFIX (honoured by reserve_record_id's first attempt only).
-mint_record_id() {
-  local repo_root="$1"
-  local git_sha ts suffix
-  git_sha="${SIM_RECORD_SHA:-$(git -C "${repo_root}" rev-parse --short HEAD 2>/dev/null || echo nogit)}"
-  ts="${SIM_RECORD_TS:-$(date -u +%Y%m%d-%H%M%S)}"
-  suffix="${_RECORD_SUFFIX_OVERRIDE:-$(printf '%04x%04x' "${RANDOM}" "${RANDOM}")}"
-  echo "${ts}-${git_sha}-${suffix}"
-}
-
 # reserve_record_id <repo_root> <experiment_dir>
 # Mint a RECORD_ID and atomically reserve it: first an O_EXCL lock file
 # (<experiment_dir>/corners/.<id>.lock, via noclobber) decides the single
@@ -426,19 +410,26 @@ mint_record_id() {
 # reserved id on stdout. Nothing is ever deleted: a rejected reservation dir
 # we created stays behind (empty) rather than being recycled. Callers must
 # open no output before this returns success.
+# Each attempt mints <UTC timestamp>-<short git SHA>-<suffix> (<git SHA> is
+# "nogit" outside a git checkout; <suffix> is 8 random hex digits).
+# Test hooks (frozen values): SIM_RECORD_TS, SIM_RECORD_SHA, and
+# SIM_RECORD_SUFFIX (honoured by the first attempt only).
 # Diagnostic hook: when SIM_RECORD_TRACE names a file, every attempt appends one
 # line "pid=<pid> attempt=<n> id=<id> mkdir=<ok|exists> bash=<version>" to it
 # (single O_APPEND write, so concurrent callers do not interleave). Off by
 # default; used by sim/tests/test-reserve-record-id.sh to explain a failure.
 reserve_record_id() {
   local repo_root="$1" exp_dir="$2"
-  local attempt=0 id
-  _RECORD_SUFFIX_OVERRIDE="${SIM_RECORD_SUFFIX:-}"
+  local attempt=0 id git_sha ts suffix first_suffix
+  first_suffix="${SIM_RECORD_SUFFIX:-}"
   mkdir -p "${exp_dir}/corners" || { echo "reserve_record_id: cannot create ${exp_dir}/corners" >&2; return 1; }
   while [ "${attempt}" -lt 50 ]; do
     attempt=$((attempt + 1))
-    id="$(mint_record_id "${repo_root}")"
-    _RECORD_SUFFIX_OVERRIDE=""
+    git_sha="${SIM_RECORD_SHA:-$(git -C "${repo_root}" rev-parse --short HEAD 2>/dev/null || echo nogit)}"
+    ts="${SIM_RECORD_TS:-$(date -u +%Y%m%d-%H%M%S)}"
+    suffix="${first_suffix:-$(printf '%04x%04x' "${RANDOM}" "${RANDOM}")}"
+    first_suffix=""
+    id="${ts}-${git_sha}-${suffix}"
     # Ownership is decided by an O_EXCL create (bash noclobber), which does not
     # depend on the installed mkdir (uutils mkdir has been seen to succeed for
     # several concurrent callers). Only the lock winner goes on to mkdir; locks
