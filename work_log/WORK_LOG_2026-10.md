@@ -2,6 +2,14 @@
 
 Sections moved byte-for-byte from [WORK_LOG.md](../WORK_LOG.md) by `loom-daemon work-docs archive`.
 
+### 2026-10-27
+
+- **PR #269**: docs(friction): rerun runnable ledger workarounds at 0.8.0 and dry-run supply_v requests
+- **Issue #264** (closed): Bump klayout-tools pin 0.6.0, 0.7.0, 70dee3b679a6 → 0.8.0
+- **PR #265**: build: bump klayout-tools pin to 0.8.0 and re-verify friction ledger
+- **PR #262**: feat(signoff): generate and gate the T1 item 8 characterization report
+- **Issue #261** (closed): T1 item 8 (characterization report): aggregate the 12 ratified rows into one current characterization record
+
 ### 2026-10-23
 
 - **PR #258**: feat(sim): store tank A/B outputs as per-unit archives and commit live manifest
