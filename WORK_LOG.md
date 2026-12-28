@@ -11,6 +11,15 @@ Guide maintenance PRs are excluded.
 
 ## Entries
 
+### 2026-12-28
+
+- **PR #660**: chore(loom): resync installed Loom to v0.20.196
+
+### 2026-12-27
+
+- **Issue #658** (closed): Keep record ID formatting inside the reservation loop
+- **PR #659**: refactor(sim): keep record ID formatting inside the reservation loop
+
 ### 2026-12-26
 
 - **PR #653**: refactor(sim): share one port-noise median between the local and fleet ISF reducers
@@ -394,11 +403,4 @@ Guide maintenance PRs are excluded.
 - **Issue #280** (closed): sim: pinned VCO C-grid with the prescaler load: 0 of 162 corners in band, 125 C does not start, OSDI varactor runs on the fleet
 - **PR #277**: design: add vco_core subcircuit, symbol and device-equivalence guard
 - **Issue #276** (closed): design: export the VCO core as a subcircuit with a symbol (the pinned vco.spice is a flat bench, not instantiable)
-
-### 2026-10-28
-
-- **PR #274**: test(sim): capture per-caller output in the concurrent record-id self-test
-- **Issue #273** (closed): test flake: record-id-selftest concurrent distinct count fails on sim-append-only
-- **PR #271**: chore(signoff): vendor klt 0.8.0 tiers checklist and re-render t1-report
-- **Issue #270** (closed): T1 grading: re-vendor the v0.8.0 checklist doc (signoff/design-evidence-tiers.md is still klt v0.6.0's) and re-render t1-report.json
 
