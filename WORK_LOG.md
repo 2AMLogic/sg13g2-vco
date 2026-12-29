@@ -11,6 +11,12 @@ Guide maintenance PRs are excluded.
 
 ## Entries
 
+### 2026-12-29
+
+- **PR #665**: chore(loom): resync installed Loom to v0.20.203
+- **PR #663**: chore(loom): resync installed Loom to v0.20.200
+- **PR #662**: chore(loom): resync installed Loom to v0.20.199
+
 ### 2026-12-28
 
 - **PR #660**: chore(loom): resync installed Loom to v0.20.196
