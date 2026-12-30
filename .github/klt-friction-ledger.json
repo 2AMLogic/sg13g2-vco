@@ -449,8 +449,8 @@
     {
       "number": 11336,
       "gap": "klt sim batch: the published image-pointer read has a fixed 5 s budget and any timeout degrades to published_runner unknown, so a loaded client host's dry run carries no runner identity and its warning cannot say why.",
-      "status": "open",
-      "status_checked_on": "2026-12-26",
+      "status": "closed",
+      "status_checked_on": "2026-12-30",
       "klt_version_verified": "0.10.10",
       "workarounds": [
         "sim/oscillator-core/klt-sim/supply-stage3/README.md"
@@ -471,14 +471,25 @@
     {
       "number": 11337,
       "gap": "klt signoff: the deck_drift disclosure makes the --manifest render host-dependent for a klayout-engine report whose deck is an absolute path from the producing host: state current with a running hash where that path exists, unverifiable with null elsewhere, so the byte-compared verdict of record depends on the grading machine.",
-      "status": "open",
-      "status_checked_on": "2026-12-26",
+      "status": "closed",
+      "status_checked_on": "2026-12-30",
       "klt_version_verified": "0.10.10",
       "workarounds": [
         ".github/scripts/signoff_report.py",
         "signoff/README.md"
       ],
       "note": "Filed 2026-12-26 from issue #635. The first regen at 0.10.10 ran on a worker carrying the producing host's PDK install at the recorded path and recorded state current / sha256:0620b737... on items 2 and 3; CI, which has no PDK, rendered unverifiable / null and failed the byte-drift gate by exactly those four lines. Workaround at 0.10.10: the checker and guarded regen share signoff_report.py render, which records the clone-only values of those two host-dependent fields for the native DRC citation. Direct klt signoff still reports the worker's actual deck comparison. Retire when the render resolves a klayout-engine deck only through a $PDK_ROOT token or --pdk-root, or keeps the host-resolved hash out of the byte-compared record."
+    },
+    {
+      "number": 10053,
+      "gap": "klt sim --batch-set: a member accepted but not launched within the capacity wait stays queued; --capacity-retries can withdraw and resubmit it only against a provisioner offering queued-only withdrawal.",
+      "status": "open",
+      "status_checked_on": "2026-12-30",
+      "klt_version_verified": "0.10.10",
+      "workarounds": [
+        "sim/varactor-characterization/klt-sim/dr006-device-bench/README.md"
+      ],
+      "note": "Cited by the not_launched message kept in record 20261230-042021-fec629a5-0593443c (issue #664, fleet/attempt-1). Workaround: klt sim --cancel on each queued job, then submit again from a fresh work directory."
     }
   ]
 }

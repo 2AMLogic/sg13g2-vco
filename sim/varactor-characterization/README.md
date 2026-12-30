@@ -43,17 +43,26 @@ threshold: the directed `r_eff` = C_sub(3.3 V) / C_sub(0 V) at 5 GHz, `meets` at
 two connections by device state, C_sub(Vctrl) - C_tied(3.3 V - Vctrl), never at equal source voltage (#483).
 See [`klt-sim/dr006-device-bench/README.md`](klt-sim/dr006-device-bench/README.md).
 
-**Result (record `20261225-234750-861910e1-393a32c8`): 0 of 26 fleet units measured; every cell is `open`
-against the threshold, which is neither a pass nor a fail.** The fleet accepted the jobs and launched none
-within the capacity wait. A two-unit pre-flight probe on the dispatch host's engine, one bias (1.65 V) per
-connection, measured J within 0.0001 fF of the card's series-R figure in all six cells, with the
-known-answer check at 28 of 28 points. No `r_eff`, C, J or loss at either endpoint exists for any cell, so
-whether P1-P5 meet 1.427 is not known, and no cell is put forward for the ten clearing corners.
-`sim/varactor-characterization/klt-sim/dr006-device-bench/run_bench.sh` finishes the bench when the fleet has
-capacity.
+**Result (record [`20261230-042021-fec629a5-0593443c`](records/20261230-042021-fec629a5-0593443c/README.md)):
+26 of 26 fleet units measured. P1, P2, P3 and P5 meet the device threshold; `small` and P4 miss.** At 5 GHz, TT /
++27 C, substrate-connected:
+
+| Cell | C_sub 3.3 V / 0 V (fF) | r_eff | against 1.427 | Q 3.3 V / 0 V | G 3.3 V / 0 V (uS) |
+|---|---|---:|---|---|---|
+| small (control) | 18.812 / 13.929 | 1.3506 | misses | 22.05 / 20.33 | 26.8 / 21.5 |
+| p1 | 30.105 / 20.376 | 1.4775 | meets | 18.07 / 22.69 | 52.3 / 28.2 |
+| p2 | 41.210 / 26.789 | 1.5383 | meets | 11.46 / 18.25 | 113.0 / 46.1 |
+| p3 | 51.838 / 33.125 | 1.5649 | meets | 7.39 / 13.29 | 220.5 / 78.3 |
+| p4 | 26.771 / 18.855 | 1.4198 | misses | 16.75 / 15.29 | 50.2 / 38.7 |
+| p5 | 27.414 / 18.486 | 1.4830 | meets | 19.15 / 21.17 | 45.0 / 27.4 |
+
+J is flat over the bias sweep (small 8.360 to p4 11.217 fF) and matches the card's series-R figure within 0.00022 fF, and the
+well-tied control reproduces the committed record to within 0.00043 % in C and 0.0011 % in Q. This is a device screen at one corner: no
+bank, loaded Q or centre is evaluated, and no cell is admitted to the ten clearing corners by it. The earlier
+record `20261225-234750-861910e1-393a32c8` (0 of 26 units, every cell `open`) is preserved.
 
 **Two bench facts worth keeping.** The substrate-connected deck's DC operating point needs source stepping on
-ngspice-47, two to four minutes a unit (the reverse-biased `dsubw` junction; an exact `.nodeset` hint did not
+ngspice-47, two to four minutes a unit on a dispatch host and about 0.3 s on the fleet runner (the reverse-biased `dsubw` junction; an exact `.nodeset` hint did not
 help). And klt bounds a batch job by corner timeout x units, against the fleet's 3600 s ceiling, which is why
 that connection's bias axis is two requests.
 

@@ -1,0 +1,82 @@
+{
+  "schema_version": 1,
+  "status": "error",
+  "request_count": 3,
+  "max_in_flight": 3,
+  "submitted": 3,
+  "refused": 3,
+  "refused_codes": [
+    "not_launched"
+  ],
+  "requests": [
+    {
+      "index": 0,
+      "request": "/home/ubuntu/GitHub/sg13g2-vco/.loom/worktrees/issue-664/sim/build/varactor-characterization/dr006-device-bench-664/inputs/request-substrate-a.json",
+      "status": "error",
+      "exit_code": 4,
+      "job_id": "klt-sim-d1776523d836",
+      "job_ids": [
+        "klt-sim-d1776523d836"
+      ],
+      "report": null,
+      "error": {
+        "message": "batch job klt-sim-d1776523d836 was accepted but did not launch within 600s (still pending) -- check it with klt sim --job-status klt-sim-d1776523d836; cancel it with klt sim --cancel klt-sim-d1776523d836, then submit the request again -- a set's --capacity-retries does this itself only when the fleet's provisioner supports queued-only withdrawal (cancel-queued, klayout-tools#10053)",
+        "code": "not_launched"
+      },
+      "shards": [
+        {
+          "job_id": "klt-sim-d1776523d836",
+          "last_state": "pending",
+          "interrupted_observations": 0
+        }
+      ],
+      "expected_report": "/home/ubuntu/GitHub/sg13g2-vco/.loom/worktrees/issue-664/sim/build/varactor-characterization/dr006-device-bench-664/run/request-substrate-a/report.json"
+    },
+    {
+      "index": 1,
+      "request": "/home/ubuntu/GitHub/sg13g2-vco/.loom/worktrees/issue-664/sim/build/varactor-characterization/dr006-device-bench-664/inputs/request-substrate-b.json",
+      "status": "error",
+      "exit_code": 4,
+      "job_id": "klt-sim-5ee2d5c7a9ef",
+      "job_ids": [
+        "klt-sim-5ee2d5c7a9ef"
+      ],
+      "report": null,
+      "error": {
+        "message": "batch job klt-sim-5ee2d5c7a9ef was accepted but did not launch within 600s (still pending) -- check it with klt sim --job-status klt-sim-5ee2d5c7a9ef; cancel it with klt sim --cancel klt-sim-5ee2d5c7a9ef, then submit the request again -- a set's --capacity-retries does this itself only when the fleet's provisioner supports queued-only withdrawal (cancel-queued, klayout-tools#10053)",
+        "code": "not_launched"
+      },
+      "shards": [
+        {
+          "job_id": "klt-sim-5ee2d5c7a9ef",
+          "last_state": "pending",
+          "interrupted_observations": 0
+        }
+      ],
+      "expected_report": "/home/ubuntu/GitHub/sg13g2-vco/.loom/worktrees/issue-664/sim/build/varactor-characterization/dr006-device-bench-664/run/request-substrate-b/report.json"
+    },
+    {
+      "index": 2,
+      "request": "/home/ubuntu/GitHub/sg13g2-vco/.loom/worktrees/issue-664/sim/build/varactor-characterization/dr006-device-bench-664/inputs/request-tied.json",
+      "status": "error",
+      "exit_code": 4,
+      "job_id": "klt-sim-363ccf56a1d9",
+      "job_ids": [
+        "klt-sim-363ccf56a1d9"
+      ],
+      "report": null,
+      "error": {
+        "message": "batch job klt-sim-363ccf56a1d9 was accepted but did not launch within 600s (still pending) -- check it with klt sim --job-status klt-sim-363ccf56a1d9; cancel it with klt sim --cancel klt-sim-363ccf56a1d9, then submit the request again -- a set's --capacity-retries does this itself only when the fleet's provisioner supports queued-only withdrawal (cancel-queued, klayout-tools#10053)",
+        "code": "not_launched"
+      },
+      "shards": [
+        {
+          "job_id": "klt-sim-363ccf56a1d9",
+          "last_state": "pending",
+          "interrupted_observations": 0
+        }
+      ],
+      "expected_report": "/home/ubuntu/GitHub/sg13g2-vco/.loom/worktrees/issue-664/sim/build/varactor-characterization/dr006-device-bench-664/run/request-tied/report.json"
+    }
+  ]
+}

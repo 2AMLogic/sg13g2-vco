@@ -1,0 +1,76 @@
+klt: batch job klt-sim-5ee2d5c7a9ef submitting to s3://<bucket>/jobs/klt-sim-5ee2d5c7a9ef
+klt: batch job klt-sim-363ccf56a1d9 submitting to s3://<bucket>/jobs/klt-sim-363ccf56a1d9
+klt: batch job klt-sim-d1776523d836 submitting to s3://<bucket>/jobs/klt-sim-d1776523d836
+klt sim: batch job klt-sim-5ee2d5c7a9ef (/home/ubuntu/GitHub/sg13g2-vco/.loom/worktrees/issue-664/sim/build/varactor-characterization/dr006-device-bench-664/inputs/request-substrate-b.json): submitted
+klt sim: batch job klt-sim-363ccf56a1d9 (/home/ubuntu/GitHub/sg13g2-vco/.loom/worktrees/issue-664/sim/build/varactor-characterization/dr006-device-bench-664/inputs/request-tied.json): submitted
+klt sim: batch job klt-sim-d1776523d836 (/home/ubuntu/GitHub/sg13g2-vco/.loom/worktrees/issue-664/sim/build/varactor-characterization/dr006-device-bench-664/inputs/request-substrate-a.json): submitted
+Exception in thread Thread-1 (_worker):
+Traceback (most recent call last):
+  File "/home/ubuntu/.cache/uv/archive-v0/KQSaIHdrNDZnhlp_/lib/python3.14/site-packages/klayout_tools/sim_batch.py", line 3003, in _run_batch
+    corners, engine_version, environment = _resume_or_submit_one_job(
+                                           ~~~~~~~~~~~~~~~~~~~~~~~~~^
+        config=config,
+        ^^^^^^^^^^^^^^
+    ...<21 lines>...
+        request_dir=request_dir,
+        ^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/ubuntu/.cache/uv/archive-v0/KQSaIHdrNDZnhlp_/lib/python3.14/site-packages/klayout_tools/sim_batch_reattach.py", line 314, in _resume_or_submit_one_job
+    return _run_batch_job(
+        config=config, job_id=new_job_id(), attach=False, **job_kwargs
+    )
+  File "/home/ubuntu/.cache/uv/archive-v0/KQSaIHdrNDZnhlp_/lib/python3.14/site-packages/klayout_tools/sim_batch.py", line 2664, in _run_batch_job
+    observed = launch_job(
+        config, job_id, runner=runner, on_phase=notify, **(launch_kwargs or {})
+    )
+  File "/home/ubuntu/.cache/uv/archive-v0/KQSaIHdrNDZnhlp_/lib/python3.14/site-packages/klayout_tools/sim_batch.py", line 1266, in launch_job
+    result = _run_checked(
+        run,
+    ...<4 lines>...
+        redact=config.bucket,
+    )
+  File "/home/ubuntu/.cache/uv/archive-v0/KQSaIHdrNDZnhlp_/lib/python3.14/site-packages/klayout_tools/sim_batch_transport.py", line 415, in _run_checked
+    raise BatchError(
+    ...<2 lines>...
+    )
+klayout_tools.sim_batch_contract.BatchError: batch-fleet-provision.sh launch failed (exit 1): error: cannot confirm this launch's vCPU reservation under _records/_admission/inflight/ (preparation of the preflight hold payload failed (exit 1): no output on stderr) — refusing to launch under BATCH_MAX_VCPU=1024 (batch-fleet.md §vCPU budget)
+WARNING: could not release the vCPU reservation 2026-12-30T03:51:15Z.40171351771411692 in 3 attempts — other launches may keep counting it until reconciliation (non-fatal)
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/home/ubuntu/.cache/uv/archive-v0/KQSaIHdrNDZnhlp_/lib/python3.14/site-packages/klayout_tools/sim_set.py", line 214, in _run_one
+    report = run_with_capacity_retries(
+        run_attempt,
+    ...<5 lines>...
+        sleep,
+    )
+  File "/home/ubuntu/.cache/uv/archive-v0/KQSaIHdrNDZnhlp_/lib/python3.14/site-packages/klayout_tools/sim_set_member.py", line 276, in run_with_capacity_retries
+    report = attempt(capacity_retry, previous_report)
+  File "/home/ubuntu/.cache/uv/archive-v0/KQSaIHdrNDZnhlp_/lib/python3.14/site-packages/klayout_tools/sim_set.py", line 205, in run_attempt
+    return member_run(
+        path,
+    ...<2 lines>...
+        **attempt_kwargs(attach or {}, run_kwargs, resume),
+    )
+  File "/home/ubuntu/.cache/uv/archive-v0/KQSaIHdrNDZnhlp_/lib/python3.14/site-packages/klayout_tools/output_lock.py", line 391, in wrapper
+    return fn(*args, _ownership=stack, **kwargs)
+  File "/home/ubuntu/.cache/uv/archive-v0/KQSaIHdrNDZnhlp_/lib/python3.14/site-packages/klayout_tools/sim.py", line 1646, in run_sim
+    return _run_sim_corners(
+        request_path,
+    ...<20 lines>...
+        _ownership=_ownership,
+    )
+Traceback (most recent call last):
+Exception in threading.excepthook:
+Exception ignored in thread started by <bound method Thread._bootstrap of <Thread(Thread-1 (_worker), started daemon 137667949885120)>>:
+Exception ignored in sys.unraisablehook: <built-in function unraisablehook>
+Exception in thread Thread-3 (_worker):
+Exception in threading.excepthook:
+Exception ignored in thread started by <bound method Thread._bootstrap of <Thread(Thread-3 (_worker), started daemon 137667861804736)>>:
+Exception ignored in sys.unraisablehook: <built-in function unraisablehook>
+Exception in thread Thread-2 (_worker):
+Exception in threading.excepthook:
+Exception ignored in thread started by <bound method Thread._bootstrap of <Thread(Thread-2 (_worker), started daemon 137667941492416)>>:
+Exception ignored in sys.unraisablehook: <built-in function unraisablehook>

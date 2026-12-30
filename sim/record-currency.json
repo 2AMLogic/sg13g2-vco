@@ -2,7 +2,7 @@
   "counts": {
     "current": 1,
     "superseded": 0,
-    "unknown": 44
+    "unknown": 45
   },
   "records": [
     {
@@ -635,6 +635,30 @@
       "path": "sim/varactor-characterization/records/20261225-234750-861910e1-393a32c8",
       "reason": "component/model characterization or synthetic comparison: not derived from design/vco.spice and no documented source provenance; currency does not apply.",
       "record_id": "20261225-234750-861910e1-393a32c8",
+      "state": "unknown"
+    },
+    {
+      "basis": "not-applicable",
+      "deck_integrity": {
+        "checked": 3,
+        "matched": 3,
+        "mismatched": [],
+        "unpaired": 0,
+        "unpaired_decks": [
+          "sim/varactor-characterization/records/20261230-042021-fec629a5-0593443c/decks/body-substrate.spice",
+          "sim/varactor-characterization/records/20261230-042021-fec629a5-0593443c/decks/body-tied.spice",
+          "sim/varactor-characterization/records/20261230-042021-fec629a5-0593443c/decks/svar_overlay.spice"
+        ]
+      },
+      "design_netlist_sha256": null,
+      "family": "sim/varactor-characterization",
+      "file_count": 30,
+      "filename_commit": {
+        "id": "fec629a5"
+      },
+      "path": "sim/varactor-characterization/records/20261230-042021-fec629a5-0593443c",
+      "reason": "component/model characterization or synthetic comparison: not derived from design/vco.spice and no documented source provenance; currency does not apply.",
+      "record_id": "20261230-042021-fec629a5-0593443c",
       "state": "unknown"
     }
   ],

@@ -6,11 +6,9 @@ substrate-connected, admittance against frequency and bias at TT / +27 C, both b
 cell is then read against DR-006's device threshold, the directed `r_eff` >= 1.427 at 5 GHz. It replaces nothing
 in the retired 270-corner campaign (#198) and grades no `spec/target-spec.md` row.
 
-**Status: built, dry-run valid, and run once against the fleet, which launched none of it.** The record,
-`sim/varactor-characterization/records/20261225-234750-861910e1-393a32c8/`, holds 0 of 26 fleet units: every
-cell is `open`, neither a pass nor a fail. Its two-unit pre-flight probe on this host's engine shows the deck
-runs on the real varactor model and measures the card's junction. One command finishes the bench when the
-fleet has capacity.
+**Status: measured.** Record `sim/varactor-characterization/records/20261230-042021-fec629a5-0593443c/` holds all 26 fleet units: P1, P2, P3 and
+P5 meet the 1.427 device threshold at 5 GHz (`r_eff` 1.4775, 1.5383, 1.5649, 1.4830); `small` (1.3506) and P4
+(1.4198) miss. The earlier record `20261225-234750-861910e1-393a32c8` holds 0 of 26, with its local pre-flight probe.
 
 ## Cells
 
@@ -133,7 +131,9 @@ requests; the well-tied request, at 120 s a corner, stays whole. `gen_requests.p
 
 ## The record, and what it does not show
 
-`records/20261225-234750-861910e1-393a32c8/README.md` is the narrative. In short: the fleet accepted the jobs
-and launched none within the capacity wait, so no cell has an `r_eff`, a C, a J or a loss at either endpoint,
-and whether any of P1-P5 meets 1.427 is not known. The two-unit probe measured J within 0.0001 fF of the card's series-R
-figure in all six cells at its one bias, with the known answer at 28 of 28 points.
+`records/20261230-042021-fec629a5-0593443c/README.md` is the narrative and has the endpoint table: capacitance, ratio, Q and G. It is one
+corner and a device screen only; no bank, fixed C, loaded Q or centre is evaluated, and whether the corrected
+diode card matches silicon is not something it can show.
+
+If the fleet accepts a job but does not launch it within the wait, a longer `DR006_CAPACITY_WAIT_S` helps a slow
+launch, and `klt sim --cancel <job id>` withdraws a queued job before a resubmission.
