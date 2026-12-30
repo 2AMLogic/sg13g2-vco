@@ -220,7 +220,12 @@ awk 'FNR != 1 || NR == 1' "$base-stage2-margin-summary.csv" "$work/margin-summar
   "$work/graded.csv" "$work/all-margin-summary.csv" "$work/escalation.csv"
 ```
 
-## Status: 2026-12-10 submit, **0 of 2520 units measured** (pre-#628 decks)
+## Status: 2026-12-30, **367 of 2520 units measured, nothing graded**
+
+[`attempt-20261230/`](attempt-20261230/README.md) holds the partial collection, the live shard maps and how to continue.
+No row-6 ladder has been measured.
+
+## History: 2026-12-10 submit, **0 of 2520 units measured** (pre-#628 decks)
 
 The submit made **48 shards**: 46 launched and failed, and **2 never launched** (`klt-sim-7984b23f98cf`, request
 `request-stage3-rail2p970-hot125-rd`; `klt-sim-a88a58943798`, request `request-stage3-rail3p630-tneg40p27`). Both stayed
