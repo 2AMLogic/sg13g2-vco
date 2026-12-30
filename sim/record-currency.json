@@ -1,6 +1,6 @@
 {
   "counts": {
-    "current": 1,
+    "current": 2,
     "superseded": 0,
     "unknown": 45
   },
@@ -436,6 +436,19 @@
       "path": "sim/oscillator-core/records/20261206-204103-682295e6-pvt-grid-closeout-margin-summary.csv",
       "reason": "explicit design_netlist_sha256 equals the current design/vco.spice.",
       "record_id": "20261206-204103-682295e6",
+      "state": "current"
+    },
+    {
+      "basis": "explicit-source-hash+snapshot",
+      "design_netlist_sha256": "090983d6ee9e901a40e3d51bfb01f45742425d6190c3724da13ef4d18be49404",
+      "family": "sim/oscillator-core",
+      "file_count": 10,
+      "filename_commit": {
+        "id": "c8734a40"
+      },
+      "path": "sim/oscillator-core/records/20261230-164647-c8734a40-41b84142-supply-stage3-all-margin-summary.csv",
+      "reason": "explicit design_netlist_sha256 equals the current design/vco.spice.",
+      "record_id": "20261230-164647-c8734a40-41b84142",
       "state": "current"
     },
     {

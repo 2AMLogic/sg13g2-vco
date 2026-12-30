@@ -815,6 +815,11 @@ row 7 swing goes MET → NOT MET at 2.970 V / 125 °C, row 1 worsens on the whol
 rails. Row 4 and row-7 compliance remain `INSUFFICIENT` on that path. The
 stage-3 decision is a superseding decision record's to make.
 
+**Stage 3 (issue #595, DR-009, proposed).** The off-nominal grid is complete
+(2700 units, 66 row-6 comparisons): [`records/20261230-164647-c8734a40-41b84142-supply-stage3.md`](records/20261230-164647-c8734a40-41b84142-supply-stage3.md) reports
+`ESCALATION_REQUIRED`, with row 1 NOT MET at all 270 curves and row 7 swing
+NOT MET at all 45 points of 2.970 V / 125 °C.
+
 ```
 sim/oscillator-core/run_supply_stage2.sh --list     # the 18 points, no PDK
 sim/oscillator-core/report_supply_stage2.sh --stage2-osc records/<s2-id> \

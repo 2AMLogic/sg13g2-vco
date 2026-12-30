@@ -146,7 +146,7 @@ python3 -I grade_fleet_grid.py "$work/units.csv" "$work/graded.csv"
 ```
 
 The nominal baseline and the eight stage-2 ladder grades come from the December 6 closeout record, as in the retry
-README; this merge has not been run, since no stage-3 units are measured yet.
+README.
 - `evidence/` and `retry-20261211/` stay as they are.
 
 ## The card shift, and how the escalation comparison handles it
@@ -220,10 +220,11 @@ awk 'FNR != 1 || NR == 1' "$base-stage2-margin-summary.csv" "$work/margin-summar
   "$work/graded.csv" "$work/all-margin-summary.csv" "$work/escalation.csv"
 ```
 
-## Status: 2026-12-30, **367 of 2520 units measured, nothing graded**
+## Status: 2026-12-30, **complete: 2520 of 2520 units and 58 of 58 ladders measured and graded**
 
-[`attempt-20261230/`](attempt-20261230/README.md) holds the partial collection, the live shard maps and how to continue.
-No row-6 ladder has been measured.
+The grade and escalation report are in [`../../records/20261230-164647-c8734a40-41b84142-supply-stage3.md`](../../records/20261230-164647-c8734a40-41b84142-supply-stage3.md).
+[`attempt-20261230/`](attempt-20261230/README.md) is the earlier partial collection of the same day; its
+"to continue" instructions are spent.
 
 ## History: 2026-12-10 submit, **0 of 2520 units measured** (pre-#628 decks)
 
@@ -260,7 +261,4 @@ The three jobs are confirmed client/runner mismatch failures; for the other 43 t
 the two `batch_no_capacity` refusals are a separate matter. At `0.10.10` the client reads the published runner before
 any upload (above), so a skew is refused on the worker instead of after launch.
 
-Still owed, all on the decks in this directory: the submit into a fresh output directory (the submission and host
-placement decisions are #595 and #601; at `0.10.10` the published runner reads `match` with ngspice 47, so the runner
-no longer blocks it), the stage-3 margin ladders, `grade_fleet_grid.py`, and the stage-3 escalation report
-with the 125 °C reading above.
+The work listed as owed at that time is recorded in the status section above.
