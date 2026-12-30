@@ -1,0 +1,1027 @@
+{
+ "netlist": "body-substrate.spice",
+ "engine": "ngspice",
+ "models": {
+  "pdk": "ihp-sg13g2",
+  "lib": "libs.tech/ngspice/models/cornerMOShv.lib"
+ },
+ "corners": {
+  "process": [
+   {
+    "name": "mos_tt",
+    "sections": [
+     {
+      "section": "mos_tt",
+      "lib": "libs.tech/ngspice/models/cornerMOShv.lib"
+     }
+    ]
+   }
+  ],
+  "supply_v": {
+   "vct": [
+    1.8,
+    2.1,
+    2.4,
+    2.7,
+    3.0,
+    3.3
+   ]
+  },
+  "temperature_c": [
+   27
+  ]
+ },
+ "analysis": {
+  "kind": "ac",
+  "args": "lin 201 1e8 2.01e10"
+ },
+ "measurements": [
+  {
+   "name": "zre_small_0p5g",
+   "unit": "ohm",
+   "spice": ".meas ac zre_small_0p5g FIND vre(h_small) AT=0.5e9"
+  },
+  {
+   "name": "zim_small_0p5g",
+   "unit": "ohm",
+   "spice": ".meas ac zim_small_0p5g FIND vim(h_small) AT=0.5e9"
+  },
+  {
+   "name": "zre_small_1g",
+   "unit": "ohm",
+   "spice": ".meas ac zre_small_1g FIND vre(h_small) AT=1e9"
+  },
+  {
+   "name": "zim_small_1g",
+   "unit": "ohm",
+   "spice": ".meas ac zim_small_1g FIND vim(h_small) AT=1e9"
+  },
+  {
+   "name": "zre_small_2g",
+   "unit": "ohm",
+   "spice": ".meas ac zre_small_2g FIND vre(h_small) AT=2e9"
+  },
+  {
+   "name": "zim_small_2g",
+   "unit": "ohm",
+   "spice": ".meas ac zim_small_2g FIND vim(h_small) AT=2e9"
+  },
+  {
+   "name": "zre_small_3g",
+   "unit": "ohm",
+   "spice": ".meas ac zre_small_3g FIND vre(h_small) AT=3e9"
+  },
+  {
+   "name": "zim_small_3g",
+   "unit": "ohm",
+   "spice": ".meas ac zim_small_3g FIND vim(h_small) AT=3e9"
+  },
+  {
+   "name": "zre_small_4g",
+   "unit": "ohm",
+   "spice": ".meas ac zre_small_4g FIND vre(h_small) AT=4e9"
+  },
+  {
+   "name": "zim_small_4g",
+   "unit": "ohm",
+   "spice": ".meas ac zim_small_4g FIND vim(h_small) AT=4e9"
+  },
+  {
+   "name": "zre_small_4p5g",
+   "unit": "ohm",
+   "spice": ".meas ac zre_small_4p5g FIND vre(h_small) AT=4.5e9"
+  },
+  {
+   "name": "zim_small_4p5g",
+   "unit": "ohm",
+   "spice": ".meas ac zim_small_4p5g FIND vim(h_small) AT=4.5e9"
+  },
+  {
+   "name": "zre_small_5g",
+   "unit": "ohm",
+   "spice": ".meas ac zre_small_5g FIND vre(h_small) AT=5e9"
+  },
+  {
+   "name": "zim_small_5g",
+   "unit": "ohm",
+   "spice": ".meas ac zim_small_5g FIND vim(h_small) AT=5e9"
+  },
+  {
+   "name": "zre_small_5p5g",
+   "unit": "ohm",
+   "spice": ".meas ac zre_small_5p5g FIND vre(h_small) AT=5.5e9"
+  },
+  {
+   "name": "zim_small_5p5g",
+   "unit": "ohm",
+   "spice": ".meas ac zim_small_5p5g FIND vim(h_small) AT=5.5e9"
+  },
+  {
+   "name": "zre_small_6g",
+   "unit": "ohm",
+   "spice": ".meas ac zre_small_6g FIND vre(h_small) AT=6e9"
+  },
+  {
+   "name": "zim_small_6g",
+   "unit": "ohm",
+   "spice": ".meas ac zim_small_6g FIND vim(h_small) AT=6e9"
+  },
+  {
+   "name": "zre_small_7g",
+   "unit": "ohm",
+   "spice": ".meas ac zre_small_7g FIND vre(h_small) AT=7e9"
+  },
+  {
+   "name": "zim_small_7g",
+   "unit": "ohm",
+   "spice": ".meas ac zim_small_7g FIND vim(h_small) AT=7e9"
+  },
+  {
+   "name": "zre_small_8g",
+   "unit": "ohm",
+   "spice": ".meas ac zre_small_8g FIND vre(h_small) AT=8e9"
+  },
+  {
+   "name": "zim_small_8g",
+   "unit": "ohm",
+   "spice": ".meas ac zim_small_8g FIND vim(h_small) AT=8e9"
+  },
+  {
+   "name": "zre_small_10g",
+   "unit": "ohm",
+   "spice": ".meas ac zre_small_10g FIND vre(h_small) AT=10e9"
+  },
+  {
+   "name": "zim_small_10g",
+   "unit": "ohm",
+   "spice": ".meas ac zim_small_10g FIND vim(h_small) AT=10e9"
+  },
+  {
+   "name": "zre_small_15g",
+   "unit": "ohm",
+   "spice": ".meas ac zre_small_15g FIND vre(h_small) AT=15e9"
+  },
+  {
+   "name": "zim_small_15g",
+   "unit": "ohm",
+   "spice": ".meas ac zim_small_15g FIND vim(h_small) AT=15e9"
+  },
+  {
+   "name": "zre_small_20g",
+   "unit": "ohm",
+   "spice": ".meas ac zre_small_20g FIND vre(h_small) AT=20e9"
+  },
+  {
+   "name": "zim_small_20g",
+   "unit": "ohm",
+   "spice": ".meas ac zim_small_20g FIND vim(h_small) AT=20e9"
+  },
+  {
+   "name": "zre_p1_0p5g",
+   "unit": "ohm",
+   "spice": ".meas ac zre_p1_0p5g FIND vre(h_p1) AT=0.5e9"
+  },
+  {
+   "name": "zim_p1_0p5g",
+   "unit": "ohm",
+   "spice": ".meas ac zim_p1_0p5g FIND vim(h_p1) AT=0.5e9"
+  },
+  {
+   "name": "zre_p1_1g",
+   "unit": "ohm",
+   "spice": ".meas ac zre_p1_1g FIND vre(h_p1) AT=1e9"
+  },
+  {
+   "name": "zim_p1_1g",
+   "unit": "ohm",
+   "spice": ".meas ac zim_p1_1g FIND vim(h_p1) AT=1e9"
+  },
+  {
+   "name": "zre_p1_2g",
+   "unit": "ohm",
+   "spice": ".meas ac zre_p1_2g FIND vre(h_p1) AT=2e9"
+  },
+  {
+   "name": "zim_p1_2g",
+   "unit": "ohm",
+   "spice": ".meas ac zim_p1_2g FIND vim(h_p1) AT=2e9"
+  },
+  {
+   "name": "zre_p1_3g",
+   "unit": "ohm",
+   "spice": ".meas ac zre_p1_3g FIND vre(h_p1) AT=3e9"
+  },
+  {
+   "name": "zim_p1_3g",
+   "unit": "ohm",
+   "spice": ".meas ac zim_p1_3g FIND vim(h_p1) AT=3e9"
+  },
+  {
+   "name": "zre_p1_4g",
+   "unit": "ohm",
+   "spice": ".meas ac zre_p1_4g FIND vre(h_p1) AT=4e9"
+  },
+  {
+   "name": "zim_p1_4g",
+   "unit": "ohm",
+   "spice": ".meas ac zim_p1_4g FIND vim(h_p1) AT=4e9"
+  },
+  {
+   "name": "zre_p1_4p5g",
+   "unit": "ohm",
+   "spice": ".meas ac zre_p1_4p5g FIND vre(h_p1) AT=4.5e9"
+  },
+  {
+   "name": "zim_p1_4p5g",
+   "unit": "ohm",
+   "spice": ".meas ac zim_p1_4p5g FIND vim(h_p1) AT=4.5e9"
+  },
+  {
+   "name": "zre_p1_5g",
+   "unit": "ohm",
+   "spice": ".meas ac zre_p1_5g FIND vre(h_p1) AT=5e9"
+  },
+  {
+   "name": "zim_p1_5g",
+   "unit": "ohm",
+   "spice": ".meas ac zim_p1_5g FIND vim(h_p1) AT=5e9"
+  },
+  {
+   "name": "zre_p1_5p5g",
+   "unit": "ohm",
+   "spice": ".meas ac zre_p1_5p5g FIND vre(h_p1) AT=5.5e9"
+  },
+  {
+   "name": "zim_p1_5p5g",
+   "unit": "ohm",
+   "spice": ".meas ac zim_p1_5p5g FIND vim(h_p1) AT=5.5e9"
+  },
+  {
+   "name": "zre_p1_6g",
+   "unit": "ohm",
+   "spice": ".meas ac zre_p1_6g FIND vre(h_p1) AT=6e9"
+  },
+  {
+   "name": "zim_p1_6g",
+   "unit": "ohm",
+   "spice": ".meas ac zim_p1_6g FIND vim(h_p1) AT=6e9"
+  },
+  {
+   "name": "zre_p1_7g",
+   "unit": "ohm",
+   "spice": ".meas ac zre_p1_7g FIND vre(h_p1) AT=7e9"
+  },
+  {
+   "name": "zim_p1_7g",
+   "unit": "ohm",
+   "spice": ".meas ac zim_p1_7g FIND vim(h_p1) AT=7e9"
+  },
+  {
+   "name": "zre_p1_8g",
+   "unit": "ohm",
+   "spice": ".meas ac zre_p1_8g FIND vre(h_p1) AT=8e9"
+  },
+  {
+   "name": "zim_p1_8g",
+   "unit": "ohm",
+   "spice": ".meas ac zim_p1_8g FIND vim(h_p1) AT=8e9"
+  },
+  {
+   "name": "zre_p1_10g",
+   "unit": "ohm",
+   "spice": ".meas ac zre_p1_10g FIND vre(h_p1) AT=10e9"
+  },
+  {
+   "name": "zim_p1_10g",
+   "unit": "ohm",
+   "spice": ".meas ac zim_p1_10g FIND vim(h_p1) AT=10e9"
+  },
+  {
+   "name": "zre_p1_15g",
+   "unit": "ohm",
+   "spice": ".meas ac zre_p1_15g FIND vre(h_p1) AT=15e9"
+  },
+  {
+   "name": "zim_p1_15g",
+   "unit": "ohm",
+   "spice": ".meas ac zim_p1_15g FIND vim(h_p1) AT=15e9"
+  },
+  {
+   "name": "zre_p1_20g",
+   "unit": "ohm",
+   "spice": ".meas ac zre_p1_20g FIND vre(h_p1) AT=20e9"
+  },
+  {
+   "name": "zim_p1_20g",
+   "unit": "ohm",
+   "spice": ".meas ac zim_p1_20g FIND vim(h_p1) AT=20e9"
+  },
+  {
+   "name": "zre_p2_0p5g",
+   "unit": "ohm",
+   "spice": ".meas ac zre_p2_0p5g FIND vre(h_p2) AT=0.5e9"
+  },
+  {
+   "name": "zim_p2_0p5g",
+   "unit": "ohm",
+   "spice": ".meas ac zim_p2_0p5g FIND vim(h_p2) AT=0.5e9"
+  },
+  {
+   "name": "zre_p2_1g",
+   "unit": "ohm",
+   "spice": ".meas ac zre_p2_1g FIND vre(h_p2) AT=1e9"
+  },
+  {
+   "name": "zim_p2_1g",
+   "unit": "ohm",
+   "spice": ".meas ac zim_p2_1g FIND vim(h_p2) AT=1e9"
+  },
+  {
+   "name": "zre_p2_2g",
+   "unit": "ohm",
+   "spice": ".meas ac zre_p2_2g FIND vre(h_p2) AT=2e9"
+  },
+  {
+   "name": "zim_p2_2g",
+   "unit": "ohm",
+   "spice": ".meas ac zim_p2_2g FIND vim(h_p2) AT=2e9"
+  },
+  {
+   "name": "zre_p2_3g",
+   "unit": "ohm",
+   "spice": ".meas ac zre_p2_3g FIND vre(h_p2) AT=3e9"
+  },
+  {
+   "name": "zim_p2_3g",
+   "unit": "ohm",
+   "spice": ".meas ac zim_p2_3g FIND vim(h_p2) AT=3e9"
+  },
+  {
+   "name": "zre_p2_4g",
+   "unit": "ohm",
+   "spice": ".meas ac zre_p2_4g FIND vre(h_p2) AT=4e9"
+  },
+  {
+   "name": "zim_p2_4g",
+   "unit": "ohm",
+   "spice": ".meas ac zim_p2_4g FIND vim(h_p2) AT=4e9"
+  },
+  {
+   "name": "zre_p2_4p5g",
+   "unit": "ohm",
+   "spice": ".meas ac zre_p2_4p5g FIND vre(h_p2) AT=4.5e9"
+  },
+  {
+   "name": "zim_p2_4p5g",
+   "unit": "ohm",
+   "spice": ".meas ac zim_p2_4p5g FIND vim(h_p2) AT=4.5e9"
+  },
+  {
+   "name": "zre_p2_5g",
+   "unit": "ohm",
+   "spice": ".meas ac zre_p2_5g FIND vre(h_p2) AT=5e9"
+  },
+  {
+   "name": "zim_p2_5g",
+   "unit": "ohm",
+   "spice": ".meas ac zim_p2_5g FIND vim(h_p2) AT=5e9"
+  },
+  {
+   "name": "zre_p2_5p5g",
+   "unit": "ohm",
+   "spice": ".meas ac zre_p2_5p5g FIND vre(h_p2) AT=5.5e9"
+  },
+  {
+   "name": "zim_p2_5p5g",
+   "unit": "ohm",
+   "spice": ".meas ac zim_p2_5p5g FIND vim(h_p2) AT=5.5e9"
+  },
+  {
+   "name": "zre_p2_6g",
+   "unit": "ohm",
+   "spice": ".meas ac zre_p2_6g FIND vre(h_p2) AT=6e9"
+  },
+  {
+   "name": "zim_p2_6g",
+   "unit": "ohm",
+   "spice": ".meas ac zim_p2_6g FIND vim(h_p2) AT=6e9"
+  },
+  {
+   "name": "zre_p2_7g",
+   "unit": "ohm",
+   "spice": ".meas ac zre_p2_7g FIND vre(h_p2) AT=7e9"
+  },
+  {
+   "name": "zim_p2_7g",
+   "unit": "ohm",
+   "spice": ".meas ac zim_p2_7g FIND vim(h_p2) AT=7e9"
+  },
+  {
+   "name": "zre_p2_8g",
+   "unit": "ohm",
+   "spice": ".meas ac zre_p2_8g FIND vre(h_p2) AT=8e9"
+  },
+  {
+   "name": "zim_p2_8g",
+   "unit": "ohm",
+   "spice": ".meas ac zim_p2_8g FIND vim(h_p2) AT=8e9"
+  },
+  {
+   "name": "zre_p2_10g",
+   "unit": "ohm",
+   "spice": ".meas ac zre_p2_10g FIND vre(h_p2) AT=10e9"
+  },
+  {
+   "name": "zim_p2_10g",
+   "unit": "ohm",
+   "spice": ".meas ac zim_p2_10g FIND vim(h_p2) AT=10e9"
+  },
+  {
+   "name": "zre_p2_15g",
+   "unit": "ohm",
+   "spice": ".meas ac zre_p2_15g FIND vre(h_p2) AT=15e9"
+  },
+  {
+   "name": "zim_p2_15g",
+   "unit": "ohm",
+   "spice": ".meas ac zim_p2_15g FIND vim(h_p2) AT=15e9"
+  },
+  {
+   "name": "zre_p2_20g",
+   "unit": "ohm",
+   "spice": ".meas ac zre_p2_20g FIND vre(h_p2) AT=20e9"
+  },
+  {
+   "name": "zim_p2_20g",
+   "unit": "ohm",
+   "spice": ".meas ac zim_p2_20g FIND vim(h_p2) AT=20e9"
+  },
+  {
+   "name": "zre_p3_0p5g",
+   "unit": "ohm",
+   "spice": ".meas ac zre_p3_0p5g FIND vre(h_p3) AT=0.5e9"
+  },
+  {
+   "name": "zim_p3_0p5g",
+   "unit": "ohm",
+   "spice": ".meas ac zim_p3_0p5g FIND vim(h_p3) AT=0.5e9"
+  },
+  {
+   "name": "zre_p3_1g",
+   "unit": "ohm",
+   "spice": ".meas ac zre_p3_1g FIND vre(h_p3) AT=1e9"
+  },
+  {
+   "name": "zim_p3_1g",
+   "unit": "ohm",
+   "spice": ".meas ac zim_p3_1g FIND vim(h_p3) AT=1e9"
+  },
+  {
+   "name": "zre_p3_2g",
+   "unit": "ohm",
+   "spice": ".meas ac zre_p3_2g FIND vre(h_p3) AT=2e9"
+  },
+  {
+   "name": "zim_p3_2g",
+   "unit": "ohm",
+   "spice": ".meas ac zim_p3_2g FIND vim(h_p3) AT=2e9"
+  },
+  {
+   "name": "zre_p3_3g",
+   "unit": "ohm",
+   "spice": ".meas ac zre_p3_3g FIND vre(h_p3) AT=3e9"
+  },
+  {
+   "name": "zim_p3_3g",
+   "unit": "ohm",
+   "spice": ".meas ac zim_p3_3g FIND vim(h_p3) AT=3e9"
+  },
+  {
+   "name": "zre_p3_4g",
+   "unit": "ohm",
+   "spice": ".meas ac zre_p3_4g FIND vre(h_p3) AT=4e9"
+  },
+  {
+   "name": "zim_p3_4g",
+   "unit": "ohm",
+   "spice": ".meas ac zim_p3_4g FIND vim(h_p3) AT=4e9"
+  },
+  {
+   "name": "zre_p3_4p5g",
+   "unit": "ohm",
+   "spice": ".meas ac zre_p3_4p5g FIND vre(h_p3) AT=4.5e9"
+  },
+  {
+   "name": "zim_p3_4p5g",
+   "unit": "ohm",
+   "spice": ".meas ac zim_p3_4p5g FIND vim(h_p3) AT=4.5e9"
+  },
+  {
+   "name": "zre_p3_5g",
+   "unit": "ohm",
+   "spice": ".meas ac zre_p3_5g FIND vre(h_p3) AT=5e9"
+  },
+  {
+   "name": "zim_p3_5g",
+   "unit": "ohm",
+   "spice": ".meas ac zim_p3_5g FIND vim(h_p3) AT=5e9"
+  },
+  {
+   "name": "zre_p3_5p5g",
+   "unit": "ohm",
+   "spice": ".meas ac zre_p3_5p5g FIND vre(h_p3) AT=5.5e9"
+  },
+  {
+   "name": "zim_p3_5p5g",
+   "unit": "ohm",
+   "spice": ".meas ac zim_p3_5p5g FIND vim(h_p3) AT=5.5e9"
+  },
+  {
+   "name": "zre_p3_6g",
+   "unit": "ohm",
+   "spice": ".meas ac zre_p3_6g FIND vre(h_p3) AT=6e9"
+  },
+  {
+   "name": "zim_p3_6g",
+   "unit": "ohm",
+   "spice": ".meas ac zim_p3_6g FIND vim(h_p3) AT=6e9"
+  },
+  {
+   "name": "zre_p3_7g",
+   "unit": "ohm",
+   "spice": ".meas ac zre_p3_7g FIND vre(h_p3) AT=7e9"
+  },
+  {
+   "name": "zim_p3_7g",
+   "unit": "ohm",
+   "spice": ".meas ac zim_p3_7g FIND vim(h_p3) AT=7e9"
+  },
+  {
+   "name": "zre_p3_8g",
+   "unit": "ohm",
+   "spice": ".meas ac zre_p3_8g FIND vre(h_p3) AT=8e9"
+  },
+  {
+   "name": "zim_p3_8g",
+   "unit": "ohm",
+   "spice": ".meas ac zim_p3_8g FIND vim(h_p3) AT=8e9"
+  },
+  {
+   "name": "zre_p3_10g",
+   "unit": "ohm",
+   "spice": ".meas ac zre_p3_10g FIND vre(h_p3) AT=10e9"
+  },
+  {
+   "name": "zim_p3_10g",
+   "unit": "ohm",
+   "spice": ".meas ac zim_p3_10g FIND vim(h_p3) AT=10e9"
+  },
+  {
+   "name": "zre_p3_15g",
+   "unit": "ohm",
+   "spice": ".meas ac zre_p3_15g FIND vre(h_p3) AT=15e9"
+  },
+  {
+   "name": "zim_p3_15g",
+   "unit": "ohm",
+   "spice": ".meas ac zim_p3_15g FIND vim(h_p3) AT=15e9"
+  },
+  {
+   "name": "zre_p3_20g",
+   "unit": "ohm",
+   "spice": ".meas ac zre_p3_20g FIND vre(h_p3) AT=20e9"
+  },
+  {
+   "name": "zim_p3_20g",
+   "unit": "ohm",
+   "spice": ".meas ac zim_p3_20g FIND vim(h_p3) AT=20e9"
+  },
+  {
+   "name": "zre_p4_0p5g",
+   "unit": "ohm",
+   "spice": ".meas ac zre_p4_0p5g FIND vre(h_p4) AT=0.5e9"
+  },
+  {
+   "name": "zim_p4_0p5g",
+   "unit": "ohm",
+   "spice": ".meas ac zim_p4_0p5g FIND vim(h_p4) AT=0.5e9"
+  },
+  {
+   "name": "zre_p4_1g",
+   "unit": "ohm",
+   "spice": ".meas ac zre_p4_1g FIND vre(h_p4) AT=1e9"
+  },
+  {
+   "name": "zim_p4_1g",
+   "unit": "ohm",
+   "spice": ".meas ac zim_p4_1g FIND vim(h_p4) AT=1e9"
+  },
+  {
+   "name": "zre_p4_2g",
+   "unit": "ohm",
+   "spice": ".meas ac zre_p4_2g FIND vre(h_p4) AT=2e9"
+  },
+  {
+   "name": "zim_p4_2g",
+   "unit": "ohm",
+   "spice": ".meas ac zim_p4_2g FIND vim(h_p4) AT=2e9"
+  },
+  {
+   "name": "zre_p4_3g",
+   "unit": "ohm",
+   "spice": ".meas ac zre_p4_3g FIND vre(h_p4) AT=3e9"
+  },
+  {
+   "name": "zim_p4_3g",
+   "unit": "ohm",
+   "spice": ".meas ac zim_p4_3g FIND vim(h_p4) AT=3e9"
+  },
+  {
+   "name": "zre_p4_4g",
+   "unit": "ohm",
+   "spice": ".meas ac zre_p4_4g FIND vre(h_p4) AT=4e9"
+  },
+  {
+   "name": "zim_p4_4g",
+   "unit": "ohm",
+   "spice": ".meas ac zim_p4_4g FIND vim(h_p4) AT=4e9"
+  },
+  {
+   "name": "zre_p4_4p5g",
+   "unit": "ohm",
+   "spice": ".meas ac zre_p4_4p5g FIND vre(h_p4) AT=4.5e9"
+  },
+  {
+   "name": "zim_p4_4p5g",
+   "unit": "ohm",
+   "spice": ".meas ac zim_p4_4p5g FIND vim(h_p4) AT=4.5e9"
+  },
+  {
+   "name": "zre_p4_5g",
+   "unit": "ohm",
+   "spice": ".meas ac zre_p4_5g FIND vre(h_p4) AT=5e9"
+  },
+  {
+   "name": "zim_p4_5g",
+   "unit": "ohm",
+   "spice": ".meas ac zim_p4_5g FIND vim(h_p4) AT=5e9"
+  },
+  {
+   "name": "zre_p4_5p5g",
+   "unit": "ohm",
+   "spice": ".meas ac zre_p4_5p5g FIND vre(h_p4) AT=5.5e9"
+  },
+  {
+   "name": "zim_p4_5p5g",
+   "unit": "ohm",
+   "spice": ".meas ac zim_p4_5p5g FIND vim(h_p4) AT=5.5e9"
+  },
+  {
+   "name": "zre_p4_6g",
+   "unit": "ohm",
+   "spice": ".meas ac zre_p4_6g FIND vre(h_p4) AT=6e9"
+  },
+  {
+   "name": "zim_p4_6g",
+   "unit": "ohm",
+   "spice": ".meas ac zim_p4_6g FIND vim(h_p4) AT=6e9"
+  },
+  {
+   "name": "zre_p4_7g",
+   "unit": "ohm",
+   "spice": ".meas ac zre_p4_7g FIND vre(h_p4) AT=7e9"
+  },
+  {
+   "name": "zim_p4_7g",
+   "unit": "ohm",
+   "spice": ".meas ac zim_p4_7g FIND vim(h_p4) AT=7e9"
+  },
+  {
+   "name": "zre_p4_8g",
+   "unit": "ohm",
+   "spice": ".meas ac zre_p4_8g FIND vre(h_p4) AT=8e9"
+  },
+  {
+   "name": "zim_p4_8g",
+   "unit": "ohm",
+   "spice": ".meas ac zim_p4_8g FIND vim(h_p4) AT=8e9"
+  },
+  {
+   "name": "zre_p4_10g",
+   "unit": "ohm",
+   "spice": ".meas ac zre_p4_10g FIND vre(h_p4) AT=10e9"
+  },
+  {
+   "name": "zim_p4_10g",
+   "unit": "ohm",
+   "spice": ".meas ac zim_p4_10g FIND vim(h_p4) AT=10e9"
+  },
+  {
+   "name": "zre_p4_15g",
+   "unit": "ohm",
+   "spice": ".meas ac zre_p4_15g FIND vre(h_p4) AT=15e9"
+  },
+  {
+   "name": "zim_p4_15g",
+   "unit": "ohm",
+   "spice": ".meas ac zim_p4_15g FIND vim(h_p4) AT=15e9"
+  },
+  {
+   "name": "zre_p4_20g",
+   "unit": "ohm",
+   "spice": ".meas ac zre_p4_20g FIND vre(h_p4) AT=20e9"
+  },
+  {
+   "name": "zim_p4_20g",
+   "unit": "ohm",
+   "spice": ".meas ac zim_p4_20g FIND vim(h_p4) AT=20e9"
+  },
+  {
+   "name": "zre_p5_0p5g",
+   "unit": "ohm",
+   "spice": ".meas ac zre_p5_0p5g FIND vre(h_p5) AT=0.5e9"
+  },
+  {
+   "name": "zim_p5_0p5g",
+   "unit": "ohm",
+   "spice": ".meas ac zim_p5_0p5g FIND vim(h_p5) AT=0.5e9"
+  },
+  {
+   "name": "zre_p5_1g",
+   "unit": "ohm",
+   "spice": ".meas ac zre_p5_1g FIND vre(h_p5) AT=1e9"
+  },
+  {
+   "name": "zim_p5_1g",
+   "unit": "ohm",
+   "spice": ".meas ac zim_p5_1g FIND vim(h_p5) AT=1e9"
+  },
+  {
+   "name": "zre_p5_2g",
+   "unit": "ohm",
+   "spice": ".meas ac zre_p5_2g FIND vre(h_p5) AT=2e9"
+  },
+  {
+   "name": "zim_p5_2g",
+   "unit": "ohm",
+   "spice": ".meas ac zim_p5_2g FIND vim(h_p5) AT=2e9"
+  },
+  {
+   "name": "zre_p5_3g",
+   "unit": "ohm",
+   "spice": ".meas ac zre_p5_3g FIND vre(h_p5) AT=3e9"
+  },
+  {
+   "name": "zim_p5_3g",
+   "unit": "ohm",
+   "spice": ".meas ac zim_p5_3g FIND vim(h_p5) AT=3e9"
+  },
+  {
+   "name": "zre_p5_4g",
+   "unit": "ohm",
+   "spice": ".meas ac zre_p5_4g FIND vre(h_p5) AT=4e9"
+  },
+  {
+   "name": "zim_p5_4g",
+   "unit": "ohm",
+   "spice": ".meas ac zim_p5_4g FIND vim(h_p5) AT=4e9"
+  },
+  {
+   "name": "zre_p5_4p5g",
+   "unit": "ohm",
+   "spice": ".meas ac zre_p5_4p5g FIND vre(h_p5) AT=4.5e9"
+  },
+  {
+   "name": "zim_p5_4p5g",
+   "unit": "ohm",
+   "spice": ".meas ac zim_p5_4p5g FIND vim(h_p5) AT=4.5e9"
+  },
+  {
+   "name": "zre_p5_5g",
+   "unit": "ohm",
+   "spice": ".meas ac zre_p5_5g FIND vre(h_p5) AT=5e9"
+  },
+  {
+   "name": "zim_p5_5g",
+   "unit": "ohm",
+   "spice": ".meas ac zim_p5_5g FIND vim(h_p5) AT=5e9"
+  },
+  {
+   "name": "zre_p5_5p5g",
+   "unit": "ohm",
+   "spice": ".meas ac zre_p5_5p5g FIND vre(h_p5) AT=5.5e9"
+  },
+  {
+   "name": "zim_p5_5p5g",
+   "unit": "ohm",
+   "spice": ".meas ac zim_p5_5p5g FIND vim(h_p5) AT=5.5e9"
+  },
+  {
+   "name": "zre_p5_6g",
+   "unit": "ohm",
+   "spice": ".meas ac zre_p5_6g FIND vre(h_p5) AT=6e9"
+  },
+  {
+   "name": "zim_p5_6g",
+   "unit": "ohm",
+   "spice": ".meas ac zim_p5_6g FIND vim(h_p5) AT=6e9"
+  },
+  {
+   "name": "zre_p5_7g",
+   "unit": "ohm",
+   "spice": ".meas ac zre_p5_7g FIND vre(h_p5) AT=7e9"
+  },
+  {
+   "name": "zim_p5_7g",
+   "unit": "ohm",
+   "spice": ".meas ac zim_p5_7g FIND vim(h_p5) AT=7e9"
+  },
+  {
+   "name": "zre_p5_8g",
+   "unit": "ohm",
+   "spice": ".meas ac zre_p5_8g FIND vre(h_p5) AT=8e9"
+  },
+  {
+   "name": "zim_p5_8g",
+   "unit": "ohm",
+   "spice": ".meas ac zim_p5_8g FIND vim(h_p5) AT=8e9"
+  },
+  {
+   "name": "zre_p5_10g",
+   "unit": "ohm",
+   "spice": ".meas ac zre_p5_10g FIND vre(h_p5) AT=10e9"
+  },
+  {
+   "name": "zim_p5_10g",
+   "unit": "ohm",
+   "spice": ".meas ac zim_p5_10g FIND vim(h_p5) AT=10e9"
+  },
+  {
+   "name": "zre_p5_15g",
+   "unit": "ohm",
+   "spice": ".meas ac zre_p5_15g FIND vre(h_p5) AT=15e9"
+  },
+  {
+   "name": "zim_p5_15g",
+   "unit": "ohm",
+   "spice": ".meas ac zim_p5_15g FIND vim(h_p5) AT=15e9"
+  },
+  {
+   "name": "zre_p5_20g",
+   "unit": "ohm",
+   "spice": ".meas ac zre_p5_20g FIND vre(h_p5) AT=20e9"
+  },
+  {
+   "name": "zim_p5_20g",
+   "unit": "ohm",
+   "spice": ".meas ac zim_p5_20g FIND vim(h_p5) AT=20e9"
+  },
+  {
+   "name": "zre_ref_0p5g",
+   "unit": "ohm",
+   "spice": ".meas ac zre_ref_0p5g FIND vre(ref) AT=0.5e9"
+  },
+  {
+   "name": "zim_ref_0p5g",
+   "unit": "ohm",
+   "spice": ".meas ac zim_ref_0p5g FIND vim(ref) AT=0.5e9"
+  },
+  {
+   "name": "zre_ref_1g",
+   "unit": "ohm",
+   "spice": ".meas ac zre_ref_1g FIND vre(ref) AT=1e9"
+  },
+  {
+   "name": "zim_ref_1g",
+   "unit": "ohm",
+   "spice": ".meas ac zim_ref_1g FIND vim(ref) AT=1e9"
+  },
+  {
+   "name": "zre_ref_2g",
+   "unit": "ohm",
+   "spice": ".meas ac zre_ref_2g FIND vre(ref) AT=2e9"
+  },
+  {
+   "name": "zim_ref_2g",
+   "unit": "ohm",
+   "spice": ".meas ac zim_ref_2g FIND vim(ref) AT=2e9"
+  },
+  {
+   "name": "zre_ref_3g",
+   "unit": "ohm",
+   "spice": ".meas ac zre_ref_3g FIND vre(ref) AT=3e9"
+  },
+  {
+   "name": "zim_ref_3g",
+   "unit": "ohm",
+   "spice": ".meas ac zim_ref_3g FIND vim(ref) AT=3e9"
+  },
+  {
+   "name": "zre_ref_4g",
+   "unit": "ohm",
+   "spice": ".meas ac zre_ref_4g FIND vre(ref) AT=4e9"
+  },
+  {
+   "name": "zim_ref_4g",
+   "unit": "ohm",
+   "spice": ".meas ac zim_ref_4g FIND vim(ref) AT=4e9"
+  },
+  {
+   "name": "zre_ref_4p5g",
+   "unit": "ohm",
+   "spice": ".meas ac zre_ref_4p5g FIND vre(ref) AT=4.5e9"
+  },
+  {
+   "name": "zim_ref_4p5g",
+   "unit": "ohm",
+   "spice": ".meas ac zim_ref_4p5g FIND vim(ref) AT=4.5e9"
+  },
+  {
+   "name": "zre_ref_5g",
+   "unit": "ohm",
+   "spice": ".meas ac zre_ref_5g FIND vre(ref) AT=5e9"
+  },
+  {
+   "name": "zim_ref_5g",
+   "unit": "ohm",
+   "spice": ".meas ac zim_ref_5g FIND vim(ref) AT=5e9"
+  },
+  {
+   "name": "zre_ref_5p5g",
+   "unit": "ohm",
+   "spice": ".meas ac zre_ref_5p5g FIND vre(ref) AT=5.5e9"
+  },
+  {
+   "name": "zim_ref_5p5g",
+   "unit": "ohm",
+   "spice": ".meas ac zim_ref_5p5g FIND vim(ref) AT=5.5e9"
+  },
+  {
+   "name": "zre_ref_6g",
+   "unit": "ohm",
+   "spice": ".meas ac zre_ref_6g FIND vre(ref) AT=6e9"
+  },
+  {
+   "name": "zim_ref_6g",
+   "unit": "ohm",
+   "spice": ".meas ac zim_ref_6g FIND vim(ref) AT=6e9"
+  },
+  {
+   "name": "zre_ref_7g",
+   "unit": "ohm",
+   "spice": ".meas ac zre_ref_7g FIND vre(ref) AT=7e9"
+  },
+  {
+   "name": "zim_ref_7g",
+   "unit": "ohm",
+   "spice": ".meas ac zim_ref_7g FIND vim(ref) AT=7e9"
+  },
+  {
+   "name": "zre_ref_8g",
+   "unit": "ohm",
+   "spice": ".meas ac zre_ref_8g FIND vre(ref) AT=8e9"
+  },
+  {
+   "name": "zim_ref_8g",
+   "unit": "ohm",
+   "spice": ".meas ac zim_ref_8g FIND vim(ref) AT=8e9"
+  },
+  {
+   "name": "zre_ref_10g",
+   "unit": "ohm",
+   "spice": ".meas ac zre_ref_10g FIND vre(ref) AT=10e9"
+  },
+  {
+   "name": "zim_ref_10g",
+   "unit": "ohm",
+   "spice": ".meas ac zim_ref_10g FIND vim(ref) AT=10e9"
+  },
+  {
+   "name": "zre_ref_15g",
+   "unit": "ohm",
+   "spice": ".meas ac zre_ref_15g FIND vre(ref) AT=15e9"
+  },
+  {
+   "name": "zim_ref_15g",
+   "unit": "ohm",
+   "spice": ".meas ac zim_ref_15g FIND vim(ref) AT=15e9"
+  },
+  {
+   "name": "zre_ref_20g",
+   "unit": "ohm",
+   "spice": ".meas ac zre_ref_20g FIND vre(ref) AT=20e9"
+  },
+  {
+   "name": "zim_ref_20g",
+   "unit": "ohm",
+   "spice": ".meas ac zim_ref_20g FIND vim(ref) AT=20e9"
+  }
+ ],
+ "options": {
+  "timeout_s": 480,
+  "keep_artifacts": true,
+  "osdi_preload": [
+   "$PDK_ROOT/ihp-sg13g2/libs.tech/ngspice/osdi/mosvar.osdi"
+  ]
+ }
+}

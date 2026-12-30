@@ -1,0 +1,68 @@
+{
+  "schema_version": 1,
+  "status": "pass",
+  "request_count": 3,
+  "max_in_flight": 3,
+  "submitted": 3,
+  "refused": 0,
+  "refused_codes": [],
+  "requests": [
+    {
+      "index": 0,
+      "request": "/home/ubuntu/GitHub/sg13g2-vco/.loom/worktrees/issue-664/sim/build/varactor-characterization/dr006-device-bench-664b/inputs/request-substrate-a.json",
+      "status": "pass",
+      "exit_code": 0,
+      "job_id": "klt-sim-384ffc7fcd0d",
+      "job_ids": [
+        "klt-sim-384ffc7fcd0d"
+      ],
+      "report": "/home/ubuntu/GitHub/sg13g2-vco/.loom/worktrees/issue-664/sim/build/varactor-characterization/dr006-device-bench-664b/run/request-substrate-a/report.json",
+      "error": null,
+      "shards": [
+        {
+          "job_id": "klt-sim-384ffc7fcd0d",
+          "last_state": "done",
+          "interrupted_observations": 0
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "request": "/home/ubuntu/GitHub/sg13g2-vco/.loom/worktrees/issue-664/sim/build/varactor-characterization/dr006-device-bench-664b/inputs/request-substrate-b.json",
+      "status": "pass",
+      "exit_code": 0,
+      "job_id": "klt-sim-b4dfa4db51e3",
+      "job_ids": [
+        "klt-sim-b4dfa4db51e3"
+      ],
+      "report": "/home/ubuntu/GitHub/sg13g2-vco/.loom/worktrees/issue-664/sim/build/varactor-characterization/dr006-device-bench-664b/run/request-substrate-b/report.json",
+      "error": null,
+      "shards": [
+        {
+          "job_id": "klt-sim-b4dfa4db51e3",
+          "last_state": "done",
+          "interrupted_observations": 0
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "request": "/home/ubuntu/GitHub/sg13g2-vco/.loom/worktrees/issue-664/sim/build/varactor-characterization/dr006-device-bench-664b/inputs/request-tied.json",
+      "status": "pass",
+      "exit_code": 0,
+      "job_id": "klt-sim-622aae8f5e77",
+      "job_ids": [
+        "klt-sim-622aae8f5e77"
+      ],
+      "report": "/home/ubuntu/GitHub/sg13g2-vco/.loom/worktrees/issue-664/sim/build/varactor-characterization/dr006-device-bench-664b/run/request-tied/report.json",
+      "error": null,
+      "shards": [
+        {
+          "job_id": "klt-sim-622aae8f5e77",
+          "last_state": "done",
+          "interrupted_observations": 0
+        }
+      ]
+    }
+  ]
+}
