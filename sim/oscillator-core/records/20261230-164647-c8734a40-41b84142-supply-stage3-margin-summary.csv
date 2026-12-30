@@ -1,0 +1,59 @@
+corner,mos,cap,hbt,temp_c,itail_nominal_a,itail_last_osc_a,itail_first_fail_a,margin_lower_bound,margin_upper_bound,row6_verdict,row6_bound,ngspice_rc,model_error,vsup_v
+s3_tt_cap_typ_hbt_typ_27c_2.970v,tt,cap_typ,hbt_typ,27,1.772837e-04,6.632840e-05,5.041200e-05,2.67282,3.5167,STRADDLES BOUND,3.0,rc=0,model_error=0,2.970
+s3_ss_cap_bcs_hbt_bcs_-40c_2.970v,ss,cap_bcs,hbt_bcs,-40,1.734074e-04,4.929336e-05,3.322037e-05,3.51787,5.21991,MET,3.0,rc=0,model_error=0,2.970
+s3_ss_cap_bcs_hbt_bcs_125c_2.970v,ss,cap_bcs,hbt_bcs,125,1.856341e-04,1.012738e-04,6.950485e-05,1.83299,2.67081,NOT MET,3.0,rc=0,model_error=0,2.970
+s3_ss_cap_bcs_hbt_wcs_-40c_2.970v,ss,cap_bcs,hbt_wcs,-40,1.721796e-04,4.893867e-05,3.298405e-05,3.51827,5.22009,MET,3.0,rc=0,model_error=0,2.970
+s3_ss_cap_bcs_hbt_wcs_125c_2.970v,ss,cap_bcs,hbt_wcs,125,1.829890e-04,9.984285e-05,6.852695e-05,1.83277,2.67032,NOT MET,3.0,rc=0,model_error=0,2.970
+s3_ss_cap_wcs_hbt_bcs_-40c_2.970v,ss,cap_wcs,hbt_bcs,-40,1.732980e-04,4.926647e-05,3.321004e-05,3.51756,5.21824,MET,3.0,rc=0,model_error=0,2.970
+s3_ss_cap_wcs_hbt_bcs_125c_2.970v,ss,cap_wcs,hbt_bcs,125,1.856123e-04,1.012705e-04,6.950200e-05,1.83284,2.6706,NOT MET,3.0,rc=0,model_error=0,2.970
+s3_ff_cap_bcs_hbt_wcs_-40c_2.970v,ff,cap_bcs,hbt_wcs,-40,1.721660e-04,4.893413e-05,3.298260e-05,3.51832,5.2199,MET,3.0,rc=0,model_error=0,2.970
+s3_ff_cap_bcs_hbt_wcs_125c_2.970v,ff,cap_bcs,hbt_wcs,125,1.829946e-04,9.984465e-05,6.852675e-05,1.83279,2.67041,NOT MET,3.0,rc=0,model_error=0,2.970
+s3_ff_cap_wcs_hbt_bcs_-40c_2.970v,ff,cap_wcs,hbt_bcs,-40,1.732749e-04,4.926749e-05,3.320964e-05,3.51702,5.21761,MET,3.0,rc=0,model_error=0,2.970
+s3_ff_cap_wcs_hbt_bcs_125c_2.970v,ff,cap_wcs,hbt_bcs,125,1.856178e-04,1.012711e-04,6.950185e-05,1.83288,2.67069,NOT MET,3.0,rc=0,model_error=0,2.970
+s3_ff_cap_wcs_hbt_wcs_-40c_2.970v,ff,cap_wcs,hbt_wcs,-40,1.720318e-04,4.892680e-05,3.297804e-05,3.51611,5.21656,MET,3.0,rc=0,model_error=0,2.970
+s3_ff_cap_wcs_hbt_wcs_125c_2.970v,ff,cap_wcs,hbt_wcs,125,1.830124e-04,9.984340e-05,6.852605e-05,1.83299,2.6707,NOT MET,3.0,rc=0,model_error=0,2.970
+s3_sf_cap_bcs_hbt_bcs_-40c_2.970v,sf,cap_bcs,hbt_bcs,-40,1.734092e-04,4.929349e-05,3.322043e-05,3.51789,5.21996,MET,3.0,rc=0,model_error=0,2.970
+s3_sf_cap_bcs_hbt_bcs_125c_2.970v,sf,cap_bcs,hbt_bcs,125,1.856327e-04,1.012738e-04,6.950480e-05,1.83298,2.67079,NOT MET,3.0,rc=0,model_error=0,2.970
+s3_sf_cap_bcs_hbt_wcs_-40c_2.970v,sf,cap_bcs,hbt_wcs,-40,1.721790e-04,4.893888e-05,3.298408e-05,3.51825,5.22006,MET,3.0,rc=0,model_error=0,2.970
+s3_sf_cap_bcs_hbt_wcs_125c_2.970v,sf,cap_bcs,hbt_wcs,125,1.829894e-04,9.984310e-05,6.852690e-05,1.83277,2.67033,NOT MET,3.0,rc=0,model_error=0,2.970
+s3_sf_cap_wcs_hbt_bcs_-40c_2.970v,sf,cap_wcs,hbt_bcs,-40,1.732948e-04,4.926719e-05,3.320994e-05,3.51745,5.21816,MET,3.0,rc=0,model_error=0,2.970
+s3_sf_cap_wcs_hbt_bcs_125c_2.970v,sf,cap_wcs,hbt_bcs,125,1.856125e-04,1.012707e-04,6.950205e-05,1.83284,2.6706,NOT MET,3.0,rc=0,model_error=0,2.970
+s3_sf_cap_wcs_hbt_wcs_-40c_2.970v,sf,cap_wcs,hbt_wcs,-40,1.720139e-04,4.892600e-05,3.297805e-05,3.5158,5.21601,MET,3.0,rc=0,model_error=0,2.970
+s3_sf_cap_wcs_hbt_wcs_125c_2.970v,sf,cap_wcs,hbt_wcs,125,1.830226e-04,9.984645e-05,6.852615e-05,1.83304,2.67084,NOT MET,3.0,rc=0,model_error=0,2.970
+s3_fs_cap_bcs_hbt_bcs_-40c_2.970v,fs,cap_bcs,hbt_bcs,-40,1.734237e-04,4.929193e-05,3.321941e-05,3.5183,5.22055,MET,3.0,rc=0,model_error=0,2.970
+s3_fs_cap_bcs_hbt_bcs_125c_2.970v,fs,cap_bcs,hbt_bcs,125,1.856157e-04,1.012681e-04,6.950390e-05,1.83291,2.67058,NOT MET,3.0,rc=0,model_error=0,2.970
+s3_fs_cap_bcs_hbt_wcs_-40c_2.970v,fs,cap_bcs,hbt_wcs,-40,1.721685e-04,4.893466e-05,3.298258e-05,3.51833,5.21998,MET,3.0,rc=0,model_error=0,2.970
+s3_fs_cap_bcs_hbt_wcs_125c_2.970v,fs,cap_bcs,hbt_wcs,125,1.829933e-04,9.984425e-05,6.852680e-05,1.83279,2.67039,NOT MET,3.0,rc=0,model_error=0,2.970
+s3_fs_cap_wcs_hbt_bcs_-40c_2.970v,fs,cap_wcs,hbt_bcs,-40,1.732763e-04,4.926761e-05,3.320979e-05,3.51704,5.21763,MET,3.0,rc=0,model_error=0,2.970
+s3_fs_cap_wcs_hbt_bcs_125c_2.970v,fs,cap_wcs,hbt_bcs,125,1.856173e-04,1.012709e-04,6.950190e-05,1.83288,2.67068,NOT MET,3.0,rc=0,model_error=0,2.970
+s3_fs_cap_wcs_hbt_wcs_-40c_2.970v,fs,cap_wcs,hbt_wcs,-40,1.720280e-04,4.892698e-05,3.297804e-05,3.51602,5.21644,MET,3.0,rc=0,model_error=0,2.970
+s3_fs_cap_wcs_hbt_wcs_125c_2.970v,fs,cap_wcs,hbt_wcs,125,1.830140e-04,9.984385e-05,6.852610e-05,1.833,2.67072,NOT MET,3.0,rc=0,model_error=0,2.970
+s3_tt_cap_typ_hbt_typ_27c_3.630v,tt,cap_typ,hbt_typ,27,2.311525e-04,6.597025e-05,4.452244e-05,3.50389,5.19182,MET,3.0,rc=0,model_error=0,3.630
+s3_ss_cap_bcs_hbt_bcs_-40c_3.630v,ss,cap_bcs,hbt_bcs,-40,2.272525e-04,4.377454e-05,3.297110e-05,5.19143,6.89248,MET,3.0,rc=0,model_error=0,3.630
+s3_ss_cap_bcs_hbt_bcs_125c_3.630v,ss,cap_bcs,hbt_bcs,125,2.393121e-04,8.994055e-05,6.846425e-05,2.66078,3.49543,STRADDLES BOUND,3.0,rc=0,model_error=0,3.630
+s3_ss_cap_bcs_hbt_wcs_-40c_3.630v,ss,cap_bcs,hbt_wcs,-40,2.259028e-04,4.350593e-05,3.276859e-05,5.19246,6.89388,MET,3.0,rc=0,model_error=0,3.630
+s3_ss_cap_bcs_hbt_wcs_125c_3.630v,ss,cap_bcs,hbt_wcs,125,2.363683e-04,8.877765e-05,6.756735e-05,2.66248,3.49826,STRADDLES BOUND,3.0,rc=0,model_error=0,3.630
+s3_ss_cap_wcs_hbt_bcs_-40c_3.630v,ss,cap_wcs,hbt_bcs,-40,2.272779e-04,4.377696e-05,3.297607e-05,5.19172,6.89221,MET,3.0,rc=0,model_error=0,3.630
+s3_ss_cap_wcs_hbt_bcs_125c_3.630v,ss,cap_wcs,hbt_bcs,125,2.394279e-04,8.995765e-05,6.846840e-05,2.66156,3.49691,STRADDLES BOUND,3.0,rc=0,model_error=0,3.630
+s3_ff_cap_bcs_hbt_wcs_-40c_3.630v,ff,cap_bcs,hbt_wcs,-40,2.259153e-04,4.350511e-05,3.276916e-05,5.19285,6.89414,MET,3.0,rc=0,model_error=0,3.630
+s3_ff_cap_bcs_hbt_wcs_125c_3.630v,ff,cap_bcs,hbt_wcs,125,2.364084e-04,8.878155e-05,6.756800e-05,2.66281,3.49882,STRADDLES BOUND,3.0,rc=0,model_error=0,3.630
+s3_ff_cap_wcs_hbt_bcs_-40c_3.630v,ff,cap_wcs,hbt_bcs,-40,2.272608e-04,4.378032e-05,3.297763e-05,5.19094,6.89136,MET,3.0,rc=0,model_error=0,3.630
+s3_ff_cap_wcs_hbt_bcs_125c_3.630v,ff,cap_wcs,hbt_bcs,125,2.394199e-04,8.995525e-05,6.846765e-05,2.66154,3.49683,STRADDLES BOUND,3.0,rc=0,model_error=0,3.630
+s3_ff_cap_wcs_hbt_wcs_-40c_3.630v,ff,cap_wcs,hbt_wcs,-40,2.258899e-04,4.351996e-05,3.277669e-05,5.19049,6.89178,MET,3.0,rc=0,model_error=0,3.630
+s3_ff_cap_wcs_hbt_wcs_125c_3.630v,ff,cap_wcs,hbt_wcs,125,2.363309e-04,8.876935e-05,6.756420e-05,2.6623,3.49787,STRADDLES BOUND,3.0,rc=0,model_error=0,3.630
+s3_sf_cap_bcs_hbt_bcs_-40c_3.630v,sf,cap_bcs,hbt_bcs,-40,2.272570e-04,4.377471e-05,3.297106e-05,5.19151,6.89262,MET,3.0,rc=0,model_error=0,3.630
+s3_sf_cap_bcs_hbt_bcs_125c_3.630v,sf,cap_bcs,hbt_bcs,125,2.393104e-04,8.994040e-05,6.846425e-05,2.66077,3.49541,STRADDLES BOUND,3.0,rc=0,model_error=0,3.630
+s3_sf_cap_bcs_hbt_wcs_-40c_3.630v,sf,cap_bcs,hbt_wcs,-40,2.259039e-04,4.350617e-05,3.276878e-05,5.19246,6.89388,MET,3.0,rc=0,model_error=0,3.630
+s3_sf_cap_bcs_hbt_wcs_125c_3.630v,sf,cap_bcs,hbt_wcs,125,2.363747e-04,8.877800e-05,6.756735e-05,2.66254,3.49836,STRADDLES BOUND,3.0,rc=0,model_error=0,3.630
+s3_sf_cap_wcs_hbt_bcs_-40c_3.630v,sf,cap_wcs,hbt_bcs,-40,2.272748e-04,4.377753e-05,3.297613e-05,5.19159,6.8921,MET,3.0,rc=0,model_error=0,3.630
+s3_sf_cap_wcs_hbt_bcs_125c_3.630v,sf,cap_wcs,hbt_bcs,125,2.394283e-04,8.995735e-05,6.846825e-05,2.66158,3.49692,STRADDLES BOUND,3.0,rc=0,model_error=0,3.630
+s3_sf_cap_wcs_hbt_wcs_-40c_3.630v,sf,cap_wcs,hbt_wcs,-40,2.258536e-04,4.351782e-05,3.277623e-05,5.18991,6.89077,MET,3.0,rc=0,model_error=0,3.630
+s3_sf_cap_wcs_hbt_wcs_125c_3.630v,sf,cap_wcs,hbt_wcs,125,2.363635e-04,8.877290e-05,6.756520e-05,2.66256,3.4983,STRADDLES BOUND,3.0,rc=0,model_error=0,3.630
+s3_fs_cap_bcs_hbt_bcs_-40c_3.630v,fs,cap_bcs,hbt_bcs,-40,2.272802e-04,4.377548e-05,3.297169e-05,5.19195,6.89319,MET,3.0,rc=0,model_error=0,3.630
+s3_fs_cap_bcs_hbt_bcs_125c_3.630v,fs,cap_bcs,hbt_bcs,125,2.393028e-04,8.994055e-05,6.846475e-05,2.66068,3.49527,STRADDLES BOUND,3.0,rc=0,model_error=0,3.630
+s3_fs_cap_bcs_hbt_wcs_-40c_3.630v,fs,cap_bcs,hbt_wcs,-40,2.259132e-04,4.350526e-05,3.276886e-05,5.19278,6.89414,MET,3.0,rc=0,model_error=0,3.630
+s3_fs_cap_bcs_hbt_wcs_125c_3.630v,fs,cap_bcs,hbt_wcs,125,2.364003e-04,8.878060e-05,6.756790e-05,2.66275,3.49871,STRADDLES BOUND,3.0,rc=0,model_error=0,3.630
+s3_fs_cap_wcs_hbt_bcs_-40c_3.630v,fs,cap_wcs,hbt_bcs,-40,2.272633e-04,4.377953e-05,3.297725e-05,5.19109,6.89152,MET,3.0,rc=0,model_error=0,3.630
+s3_fs_cap_wcs_hbt_bcs_125c_3.630v,fs,cap_wcs,hbt_bcs,125,2.394210e-04,8.995590e-05,6.846765e-05,2.66154,3.49685,STRADDLES BOUND,3.0,rc=0,model_error=0,3.630
+s3_fs_cap_wcs_hbt_wcs_-40c_3.630v,fs,cap_wcs,hbt_wcs,-40,2.258791e-04,4.351948e-05,3.277662e-05,5.1903,6.89147,MET,3.0,rc=0,model_error=0,3.630
+s3_fs_cap_wcs_hbt_wcs_125c_3.630v,fs,cap_wcs,hbt_wcs,125,2.363384e-04,8.876975e-05,6.756445e-05,2.66238,3.49797,STRADDLES BOUND,3.0,rc=0,model_error=0,3.630
