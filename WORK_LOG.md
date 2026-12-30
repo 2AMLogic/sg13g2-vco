@@ -14,6 +14,7 @@ Guide maintenance PRs are excluded.
 ### 2026-12-29
 
 - **PR #665**: chore(loom): resync installed Loom to v0.20.203
+- **Issue #601** (closed): Route the DR-009 stage-3 run to a batch submit worker
 - **PR #663**: chore(loom): resync installed Loom to v0.20.200
 - **PR #662**: chore(loom): resync installed Loom to v0.20.199
 

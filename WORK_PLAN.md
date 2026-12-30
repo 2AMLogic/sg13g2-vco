@@ -6,7 +6,7 @@ See each issue for its current dependencies. The generated region changes
 only when label state changes and the Guide debounce window has elapsed.
 
 <!-- guide:plan-body:start -->
-_Generated: 2026-12-29T22:55:32Z (snapshot; compare against live labels)_
+_Generated: 2026-12-30T00:27:36Z (snapshot; compare against live labels)_
 ## Operator Attention: Merge-Risk-Hold Pileup
 
 Judge-approved PRs under a hold (`loom:blocked` or `loom:operator`) — a human merge decision, or the prerequisite shown, is missing.
@@ -26,7 +26,8 @@ _None._
 - **#53**: sim: run the graded row-10/11 phase-noise grid for design/vco.sch (spec row 4) and widen the ISF impulse spacing *(held)*
 - **#62**: layout: LVS closure + signoff manifest refresh for sg13g2-vco (T1 item 1/2, part 3/3) *(held)*
 - **#162**: lvs: runset strict top-port check logs 3 port-name findings ('LA,VDD' vs 'VDD') after the cross-reference matches *(held)*
-- **#595**: Run DR-009 stage 3: the 405-point supply cross on the batch fleet *(held)*
+- **#595**: Run DR-009 stage 3: the 405-point supply cross on the batch fleet
+- **#664**: Finish the varactor device bench that recorded zero of 26 results *(held)*
 
 ## Ready
 
@@ -44,7 +45,7 @@ _None._
 
 Issues currently being built (`loom:building`).
 
-- **#664**: Finish the varactor device bench that recorded zero of 26 results
+_None._
 
 ## PRs Awaiting Review
 
@@ -66,10 +67,9 @@ Issues carrying `loom:curated`.
 - **#53**: sim: run the graded row-10/11 phase-noise grid for design/vco.sch (spec row 4) and widen the ISF impulse spacing *(curated)* *(held)*
 - **#59**: layout: draw and commit sg13g2-vco GDS/OASIS (T1 item 1/2, analog full-custom) — unblocked now that #57/DR-004 landed *(curated)* *(held)*
 - **#62**: layout: LVS closure + signoff manifest refresh for sg13g2-vco (T1 item 1/2, part 3/3) *(curated)* *(held)*
-- **#260**: T1 item 7 (post-layout verification): klt pex of layout/vco.gds against the ratified oscillator rows *(curated)* *(held)*
-- **#595**: Run DR-009 stage 3: the 405-point supply cross on the batch fleet *(curated)* *(held)*
+- **#595**: Run DR-009 stage 3: the 405-point supply cross on the batch fleet *(curated)*
 - **#655**: ci: friction-upstream ledger drift repair *(curated)*
-- **#664**: Finish the varactor device bench that recorded zero of 26 results *(curated)*
+- **#664**: Finish the varactor device bench that recorded zero of 26 results *(curated)* *(held)*
 
 ## Proposed (Architect / Hermit)
 
@@ -85,13 +85,13 @@ _None._
 |------|-------|
 | Operator merge-risk holds | 0 |
 | Very important | 0 |
-| Important | 4 |
+| Important | 5 |
 | Ready (`loom:issue`, net of holds/building/open-linked-PRs) | 0 |
-| In Progress (`loom:building`) | 1 |
-| Held, no other bucket | 5 |
+| In Progress (`loom:building`) | 0 |
+| Held, no other bucket | 6 |
 | PRs awaiting review | 0 |
 | Approved PRs awaiting merge | 0 |
-| Curated | 8 |
+| Curated | 7 |
 | Architect / Hermit proposals | 1 |
 | Active epics | 0 |
 <!-- guide:plan-body:end -->
