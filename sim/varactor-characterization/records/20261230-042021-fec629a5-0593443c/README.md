@@ -18,15 +18,16 @@ At 5 GHz, substrate-connected, oscillator Vctrl 3.3 V / 0 V:
 | p4 | 26.771 / 18.855 | 1.4198 | misses | 16.75 / 15.29 | 50.2 / 38.7 |
 | p5 | 27.414 / 18.486 | 1.4830 | meets | 19.15 / 21.17 | 45.0 / 27.4 |
 
-Every meeting cell is wider or longer than the control, and the loss comes with it: P3 has the largest ratio and
+P1-P3 keep the control's `w` and `l` and raise multiplicity `Nx` to 2, 3 and 4; P5 lengthens the channel `l`.
+The loss comes with it: P3 has the largest ratio and
 the lowest Q (7.39 at 3.3 V). P4 misses by 0.0072. `r_eff` alone satisfies none of DR-006's admission conditions
 (bank, fixed C, loaded Q, centre, ten corners).
 
-**Junction.** J(Vctrl) = C_sub(Vctrl) - C_tied(source = 3.3 - Vctrl) is flat over all 13 biases, within 0.0003 fF:
-small 8.360, p1 9.247, p2 10.126, p3 11.004, p4 11.217, p5 8.678 fF (`junction.csv`). Each is the card's series-R
-figure at 3.3 V reverse bias to 0.0001 fF.
+**Junction.** J(Vctrl) = C_sub(Vctrl) - C_tied(source = 3.3 - Vctrl) is flat over all 13 biases, varying by less than 0.0003 fF peak to peak:
+small 8.360, p1 9.247, p2 10.126, p3 11.004, p4 11.217, p5 8.678 fF (`junction.csv`). Across all biases and cells,
+J differs from the card's series-R figure at 3.3 V reverse bias (`card_j_eff_5ghz_ff`) by at most 0.00022 fF.
 
-**Controls.** The well-tied `small` reproduces `20260909-231619-de50891` to within 0.001 % in C and Q at all nine
+**Controls.** The well-tied `small` reproduces `20260909-231619-de50891` to within 0.00043 % in C and 0.0011 % in Q at all nine
 shared biases and four frequencies, although that record used a different `mosvar.osdi` and ngspice-46. The
 substrate-connected `small` is within 0.011 % of DR-006's card figures (18.81 / 13.93 fF, 1.3506)
 (`control-comparison.csv`).

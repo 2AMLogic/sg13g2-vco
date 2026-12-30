@@ -56,8 +56,8 @@ See [`klt-sim/dr006-device-bench/README.md`](klt-sim/dr006-device-bench/README.m
 | p4 | 26.771 / 18.855 | 1.4198 | misses | 16.75 / 15.29 | 50.2 / 38.7 |
 | p5 | 27.414 / 18.486 | 1.4830 | meets | 19.15 / 21.17 | 45.0 / 27.4 |
 
-J is flat over the bias sweep (small 8.360 to p4 11.217 fF) and equals the card's series-R figure, and the
-well-tied control reproduces the committed record to within 0.001 %. This is a device screen at one corner: no
+J is flat over the bias sweep (small 8.360 to p4 11.217 fF) and matches the card's series-R figure within 0.00022 fF, and the
+well-tied control reproduces the committed record to within 0.00043 % in C and 0.0011 % in Q. This is a device screen at one corner: no
 bank, loaded Q or centre is evaluated, and no cell is admitted to the ten clearing corners by it. The earlier
 record `20261225-234750-861910e1-393a32c8` (0 of 26 units, every cell `open`) is preserved.
 

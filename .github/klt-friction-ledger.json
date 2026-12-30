@@ -449,8 +449,8 @@
     {
       "number": 11336,
       "gap": "klt sim batch: the published image-pointer read has a fixed 5 s budget and any timeout degrades to published_runner unknown, so a loaded client host's dry run carries no runner identity and its warning cannot say why.",
-      "status": "open",
-      "status_checked_on": "2026-12-26",
+      "status": "closed",
+      "status_checked_on": "2026-12-30",
       "klt_version_verified": "0.10.10",
       "workarounds": [
         "sim/oscillator-core/klt-sim/supply-stage3/README.md"
@@ -471,8 +471,8 @@
     {
       "number": 11337,
       "gap": "klt signoff: the deck_drift disclosure makes the --manifest render host-dependent for a klayout-engine report whose deck is an absolute path from the producing host: state current with a running hash where that path exists, unverifiable with null elsewhere, so the byte-compared verdict of record depends on the grading machine.",
-      "status": "open",
-      "status_checked_on": "2026-12-26",
+      "status": "closed",
+      "status_checked_on": "2026-12-30",
       "klt_version_verified": "0.10.10",
       "workarounds": [
         ".github/scripts/signoff_report.py",

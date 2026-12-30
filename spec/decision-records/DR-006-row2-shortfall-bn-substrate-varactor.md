@@ -524,7 +524,7 @@ centre, tuning and loaded Q remain open for all five.
 Record [`20261230-042021-fec629a5-0593443c`](../../sim/varactor-characterization/records/20261230-042021-fec629a5-0593443c/README.md)
 measured all 26 units at TT/+27 °C. At 5 GHz the directed substrate-connected ratio is 1.4775 (P1), 1.5383
 (P2), 1.5649 (P3) and 1.4830 (P5), which meet 1.427; small (1.3506) and P4 (1.4198) miss. At oscillator
-Vctrl 3.3 / 0 V the meeting cells' Q is 18.1 / 22.7, 11.5 / 18.3, 7.4 / 13.3 and 19.2 / 21.2. J is flat
+Vctrl 3.3 / 0 V the meeting cells' Q is 18.1 / 22.7, 11.5 / 18.3, 7.4 / 13.3 and 19.1 / 21.2. J is flat
 over bias and matches the card's series-R figure. This is evidence for candidates 14–18 as devices only.
 It admits no cell to the #198 campaign: item 3's bank, F, loaded-Q, centre and ten-corner gates are
 unevaluated, and the decision above is unchanged.
