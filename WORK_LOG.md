@@ -11,6 +11,16 @@ Guide maintenance PRs are excluded.
 
 ## Entries
 
+### 2026-12-30
+
+- **Issue #595** (closed): Run DR-009 stage 3: the 405-point supply cross on the batch fleet
+- **PR #671**: sim: complete the DR-009 stage-3 supply cross (issue #595)
+- **Issue #655** (closed): ci: friction-upstream ledger drift repair
+- **Issue #664** (closed): Finish the varactor device bench that recorded zero of 26 results
+- **PR #669**: sim(varactor): measure the DR-006 device bench, 26 of 26 units
+- **PR #670**: sim: partial DR-009 stage-3 collection, 367 of 2520 units (#595)
+- **Issue #667** (closed): Route the DR-006 device bench to a worker with batch and artifact access
+
 ### 2026-12-29
 
 - **PR #665**: chore(loom): resync installed Loom to v0.20.203
